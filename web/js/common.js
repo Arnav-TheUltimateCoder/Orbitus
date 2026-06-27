@@ -61,7 +61,7 @@ function renderSidebar(user) {
     adminNav = `
       <a href="admin.html" class="nav-link ${isActive("admin.html")}">
         <span class="nav-icon">⚙️</span>
-        <span>Admin Panel</span>
+        <span>Principal Desk</span>
       </a>
     `;
   }
@@ -128,6 +128,8 @@ function renderTopbar(user) {
   if (hours >= 12 && hours < 17) timeGreeting = "Good afternoon";
   else if (hours >= 17) timeGreeting = "Good evening";
 
+  const displayRole = user.role === "admin" ? "Principal / HM" : user.role;
+
   topbar.innerHTML = `
     <div>
       <h1 id="greeting">${timeGreeting}, ${user.name.split(" ")[0]}.</h1>
@@ -136,7 +138,7 @@ function renderTopbar(user) {
 
     <div class="topbar-actions">
       <div class="role-badge">
-        <span>Logged as: <strong style="text-transform: uppercase; color: var(--accent-strong);">${user.role}</strong></span>
+        <span>Logged as: <strong style="text-transform: uppercase; color: var(--accent-strong);">${displayRole}</strong></span>
       </div>
       <button id="themeToggle" class="icon-button" aria-label="Toggle Theme">🌗</button>
     </div>

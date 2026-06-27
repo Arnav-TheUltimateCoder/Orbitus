@@ -1036,3 +1036,100 @@ select {
   text-transform: uppercase;
 }
 
+/* === Two-Factor Authentication (2FA) Styles === */
+.two-fa-tabs {
+  display: flex;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 25px;
+  border: 1px solid var(--line);
+}
+
+.two-fa-tab {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 200ms ease;
+}
+
+.two-fa-tab.active {
+  background: var(--surface-strong);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.qr-code-box {
+  width: 160px;
+  height: 160px;
+  margin: 0 auto 20px;
+  padding: 12px;
+  background: white;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.passkey-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 10px;
+  text-align: center;
+}
+
+.biometric-scanner {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  background: var(--accent-soft);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border: 2px dashed var(--accent);
+  cursor: pointer;
+}
+
+.biometric-scanner svg {
+  fill: var(--accent-strong);
+  transition: fill 200ms ease;
+}
+
+.biometric-scanner.scanning::after {
+  content: '';
+  position: absolute;
+  left: 10%;
+  top: 10%;
+  width: 80%;
+  height: 2px;
+  background: var(--accent-strong);
+  box-shadow: 0 0 8px var(--accent-strong);
+  animation: scan-move 1.5s infinite linear;
+}
+
+@keyframes scan-move {
+  0% { top: 15%; }
+  50% { top: 85%; }
+  100% { top: 15%; }
+}
+
+.biometric-scanner.success {
+  background: #daf5ef;
+  border-color: #2ecc71;
+}
+
+.biometric-scanner.success svg {
+  fill: #0b5d55;
+}
+
+

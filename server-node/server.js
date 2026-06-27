@@ -58,3 +58,20 @@ bindSocketHub(server);
 server.listen(PORT, () => {
   console.log(`Orbitus SaaS Gatekeeper running on HTTP port ${PORT}`);
 });
+
+// Handle graceful shutdowns in production (Render)
+process.on("SIGTERM", () => {
+  console.log("SIGTERM received. Closing HTTP server...");
+  server.close(() => {
+    console.log("HTTP server closed.");
+    process.exit(0);
+  });
+});
+
+process.on("SIGINT", () => {
+  console.log("SIGINT received. Closing HTTP server...");
+  server.close(() => {
+    console.log("HTTP server closed.");
+    process.exit(0);
+  });
+});

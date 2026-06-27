@@ -1,15 +1,16 @@
 const path = require("path");
 const fs = require("fs");
 const bcrypt = require("bcryptjs");
+const { Pool } = require("pg");
 
 const DB_FILE = path.join(__dirname, "campus_aura.db");
 const FALLBACK_FILE = path.join(__dirname, "campus_db_fallback.json");
 
-let isFallback = false;
-let dbInstance = null;
+let dbMode = "sqlite"; // "postgres", "sqlite", "fallback"
+let pgPool = null;
+let sqliteDb = null;
 let fallbackStore = {};
 
-// Pre-hash password "password123" to guarantee fast and safe startup
 const HASHED_PASSWORD = bcrypt.hashSync("password123", 8);
 
 const initialSeedData = {
@@ -61,137 +62,70 @@ const initialSeedData = {
   ]
 };
 
+// SQL query placeholder translator (? -> $1)
+function translateSql(sql) {
+  if (dbMode !== "postgres") return sql;
+  let index = 1;
+  return sql.replace(/\?/g, () => `$${index++}`);
+}
+
+// Table creation script translator
+function translateSchema(sql) {
+  if (dbMode !== "postgres") return sql;
+  // Translate AUTOINCREMENT and types to Postgres standard
+  return sql
+    .replace(/INTEGER PRIMARY KEY AUTOINCREMENT/g, "SERIAL PRIMARY KEY")
+    .replace(/REAL/g, "DOUBLE PRECISION");
+}
+
+async function initPostgres() {
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL environment variable missing.");
+  }
+
+  console.log("Found DATABASE_URL. Attempting to bind to Render cloud database...");
+  pgPool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false } // Required for cloud providers like Neon / Render
+  });
+
+  // Verify connection
+  const client = await pgPool.connect();
+  client.release();
+  dbMode = "postgres";
+  console.log("🚀 Connected to Render PostgreSQL Database.");
+
+  // Build tables
+  await executeSchema();
+  await seedDatabaseIfEmpty();
+}
+
 function initSqlite() {
   const sqlite3 = require("sqlite3").verbose();
-  dbInstance = new sqlite3.Database(DB_FILE);
+  sqliteDb = new sqlite3.Database(DB_FILE);
+  dbMode = "sqlite";
+  console.log("Connected to local SQLite Database.");
 
   return new Promise((resolve, reject) => {
-    dbInstance.serialize(() => {
-      dbInstance.run(`CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        email TEXT UNIQUE,
-        username TEXT UNIQUE,
-        password TEXT,
-        role TEXT,
-        name TEXT
-      )`);
-
-      dbInstance.run(`CREATE TABLE IF NOT EXISTS students_parents (
-        student_id INTEGER,
-        parent_id INTEGER
-      )`);
-
-      dbInstance.run(`CREATE TABLE IF NOT EXISTS attendance (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        student_id INTEGER,
-        subject TEXT,
-        date TEXT,
-        status TEXT
-      )`);
-
-      dbInstance.run(`CREATE TABLE IF NOT EXISTS grades (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        student_id INTEGER,
-        subject TEXT,
-        grade TEXT,
-        marks INTEGER,
-        comments TEXT
-      )`);
-
-      dbInstance.run(`CREATE TABLE IF NOT EXISTS notices (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        title TEXT,
-        body TEXT,
-        priority TEXT,
-        target_role TEXT,
-        created_at TEXT
-      )`);
-
-      dbInstance.run(`CREATE TABLE IF NOT EXISTS billing (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        student_id INTEGER,
-        amount REAL,
-        description TEXT,
-        status TEXT,
-        due_date TEXT
-      )`);
-
-      dbInstance.run(`CREATE TABLE IF NOT EXISTS chat_messages (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        sender_name TEXT,
-        message TEXT,
-        timestamp TEXT
-      )`);
-
-      dbInstance.run(`CREATE TABLE IF NOT EXISTS moderation_alerts (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        username TEXT,
-        message TEXT,
-        timestamp TEXT
-      )`);
-
-      // Seed Check
-      dbInstance.get("SELECT COUNT(*) as count FROM users", (err, row) => {
-        if (err) return reject(err);
-        if (row.count === 0) {
-          console.log("Database empty, seeding default data...");
-
-          // Seed users
-          const stmtUser = dbInstance.prepare("INSERT INTO users (id, email, username, password, role, name) VALUES (?, ?, ?, ?, ?, ?)");
-          initialSeedData.users.forEach(u => stmtUser.run(u.id, u.email, u.username, u.password, u.role, u.name));
-          stmtUser.finalize();
-
-          // Seed relations
-          const stmtSP = dbInstance.prepare("INSERT INTO students_parents (student_id, parent_id) VALUES (?, ?)");
-          initialSeedData.students_parents.forEach(sp => stmtSP.run(sp.student_id, sp.parent_id));
-          stmtSP.finalize();
-
-          // Seed attendance
-          const stmtAtt = dbInstance.prepare("INSERT INTO attendance (id, student_id, subject, date, status) VALUES (?, ?, ?, ?, ?)");
-          initialSeedData.attendance.forEach(a => stmtAtt.run(a.id, a.student_id, a.subject, a.date, a.status));
-          stmtAtt.finalize();
-
-          // Seed grades
-          const stmtGrd = dbInstance.prepare("INSERT INTO grades (id, student_id, subject, grade, marks, comments) VALUES (?, ?, ?, ?, ?, ?)");
-          initialSeedData.grades.forEach(g => stmtGrd.run(g.id, g.student_id, g.subject, g.grade, g.marks, g.comments));
-          stmtGrd.finalize();
-
-          // Seed notices
-          const stmtNot = dbInstance.prepare("INSERT INTO notices (id, title, body, priority, target_role, created_at) VALUES (?, ?, ?, ?, ?, ?)");
-          initialSeedData.notices.forEach(n => stmtNot.run(n.id, n.title, n.body, n.priority, n.target_role, n.created_at));
-          stmtNot.finalize();
-
-          // Seed billing
-          const stmtBill = dbInstance.prepare("INSERT INTO billing (id, student_id, amount, description, status, due_date) VALUES (?, ?, ?, ?, ?, ?)");
-          initialSeedData.billing.forEach(b => stmtBill.run(b.id, b.student_id, b.amount, b.description, b.status, b.due_date));
-          stmtBill.finalize();
-
-          // Seed chat
-          const stmtChat = dbInstance.prepare("INSERT INTO chat_messages (id, sender_name, message, timestamp) VALUES (?, ?, ?, ?)");
-          initialSeedData.chat_messages.forEach(cm => stmtChat.run(cm.id, cm.sender_name, cm.message, cm.timestamp));
-          stmtChat.finalize();
-
-          // Seed alerts
-          const stmtMod = dbInstance.prepare("INSERT INTO moderation_alerts (id, username, message, timestamp) VALUES (?, ?, ?, ?)");
-          initialSeedData.moderation_alerts.forEach(ma => stmtMod.run(ma.id, ma.username, ma.message, ma.timestamp));
-          stmtMod.finalize();
-
-          console.log("Database seeded successfully.");
-        }
+    sqliteDb.serialize(async () => {
+      try {
+        await executeSchema();
+        await seedDatabaseIfEmpty();
         resolve();
-      });
+      } catch (e) {
+        reject(e);
+      }
     });
   });
 }
 
 function initFallback() {
-  isFallback = true;
-  console.warn("⚠️ SQLite loading failed. Initializing JSON memory store database fallback.");
+  dbMode = "fallback";
+  console.warn("⚠️ SQLite/Postgres unavailable. Falling back to JSON memory store database.");
   if (fs.existsSync(FALLBACK_FILE)) {
     try {
       fallbackStore = JSON.parse(fs.readFileSync(FALLBACK_FILE, "utf8"));
     } catch (e) {
-      console.error("Failed to read JSON fallback database. Resetting schema.");
       fallbackStore = initialSeedData;
       saveFallback();
     }
@@ -205,74 +139,248 @@ function saveFallback() {
   try {
     fs.writeFileSync(FALLBACK_FILE, JSON.stringify(fallbackStore, null, 2), "utf8");
   } catch (e) {
-    console.error("Failed to save JSON fallback store to disk", e);
+    console.error("Failed to write JSON fallback file", e);
   }
 }
 
-// Database boot sequence
-try {
-  initSqlite()
-    .then(() => console.log("SQLite relational store operational."))
-    .catch((err) => {
-      console.error("SQLite initialization failed:", err);
-      initFallback();
-    });
-} catch (e) {
-  initFallback();
+async function executeSchema() {
+  const ddlStatements = [
+    `CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT UNIQUE,
+      username TEXT UNIQUE,
+      password TEXT,
+      role TEXT,
+      name TEXT
+    )`,
+    `CREATE TABLE IF NOT EXISTS students_parents (
+      student_id INTEGER,
+      parent_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS attendance (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER,
+      subject TEXT,
+      date TEXT,
+      status TEXT
+    )`,
+    `CREATE TABLE IF NOT EXISTS grades (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER,
+      subject TEXT,
+      grade TEXT,
+      marks INTEGER,
+      comments TEXT
+    )`,
+    `CREATE TABLE IF NOT EXISTS notices (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT,
+      body TEXT,
+      priority TEXT,
+      target_role TEXT,
+      created_at TEXT
+    )`,
+    `CREATE TABLE IF NOT EXISTS billing (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER,
+      amount REAL,
+      description TEXT,
+      status TEXT,
+      due_date TEXT
+    )`,
+    `CREATE TABLE IF NOT EXISTS chat_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sender_name TEXT,
+      message TEXT,
+      timestamp TEXT
+    )`,
+    `CREATE TABLE IF NOT EXISTS moderation_alerts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT,
+      message TEXT,
+      timestamp TEXT
+    )`
+  ];
+
+  for (let ddl of ddlStatements) {
+    const query = translateSchema(ddl);
+    if (dbMode === "postgres") {
+      await pgPool.query(query);
+    } else {
+      await new Promise((res, rej) => {
+        sqliteDb.run(query, (err) => err ? rej(err) : res());
+      });
+    }
+  }
 }
 
-// Promise based execution layer
+async function seedDatabaseIfEmpty() {
+  const usersCount = await queryInterface.get("SELECT COUNT(*) as count FROM users");
+  if (parseInt(usersCount.count) === 0) {
+    console.log("Database empty. Seeding defaults...");
+
+    // Seed users
+    for (const u of initialSeedData.users) {
+      await queryInterface.run(
+        "INSERT INTO users (id, email, username, password, role, name) VALUES (?, ?, ?, ?, ?, ?)",
+        [u.id, u.email, u.username, u.password, u.role, u.name]
+      );
+    }
+
+    // Seed student parent mapping
+    for (const sp of initialSeedData.students_parents) {
+      await queryInterface.run(
+        "INSERT INTO students_parents (student_id, parent_id) VALUES (?, ?)",
+        [sp.student_id, sp.parent_id]
+      );
+    }
+
+    // Seed attendance logs
+    for (const a of initialSeedData.attendance) {
+      await queryInterface.run(
+        "INSERT INTO attendance (id, student_id, subject, date, status) VALUES (?, ?, ?, ?, ?)",
+        [a.id, a.student_id, a.subject, a.date, a.status]
+      );
+    }
+
+    // Seed grades logs
+    for (const g of initialSeedData.grades) {
+      await queryInterface.run(
+        "INSERT INTO grades (id, student_id, subject, grade, marks, comments) VALUES (?, ?, ?, ?, ?, ?)",
+        [g.id, g.student_id, g.subject, g.grade, g.marks, g.comments]
+      );
+    }
+
+    // Seed notice bulletins
+    for (const n of initialSeedData.notices) {
+      await queryInterface.run(
+        "INSERT INTO notices (id, title, body, priority, target_role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        [n.id, n.title, n.body, n.priority, n.target_role, n.created_at]
+      );
+    }
+
+    // Seed bills invoices
+    for (const b of initialSeedData.billing) {
+      await queryInterface.run(
+        "INSERT INTO billing (id, student_id, amount, description, status, due_date) VALUES (?, ?, ?, ?, ?, ?)",
+        [b.id, b.student_id, b.amount, b.description, b.status, b.due_date]
+      );
+    }
+
+    // Seed chat discussion records
+    for (const cm of initialSeedData.chat_messages) {
+      await queryInterface.run(
+        "INSERT INTO chat_messages (id, sender_name, message, timestamp) VALUES (?, ?, ?, ?)",
+        [cm.id, cm.sender_name, cm.message, cm.timestamp]
+      );
+    }
+
+    // Seed moderation checks
+    for (const ma of initialSeedData.moderation_alerts) {
+      await queryInterface.run(
+        "INSERT INTO moderation_alerts (id, username, message, timestamp) VALUES (?, ?, ?, ?)",
+        [ma.id, ma.username, ma.message, ma.timestamp]
+      );
+    }
+
+    console.log("Database seeded successfully.");
+  }
+}
+
+// Initial Boot Runner
+async function bootstrap() {
+  try {
+    await initPostgres();
+  } catch (pgError) {
+    console.warn("Postgres binding failed:", pgError.message);
+    try {
+      await initSqlite();
+    } catch (sqliteError) {
+      console.warn("SQLite binding failed:", sqliteError.message);
+      initFallback();
+    }
+  }
+}
+
+bootstrap();
+
+// Async Query Wrapper Interfaces
 const queryInterface = {
   all: (sql, params = []) => {
-    if (isFallback) {
-      return new Promise((resolve) => {
-        const result = mockQueryRouter(sql, params);
-        resolve(JSON.parse(JSON.stringify(result)));
+    const query = translateSql(sql);
+
+    if (dbMode === "postgres") {
+      return pgPool.query(query, params).then(res => res.rows);
+    }
+
+    if (dbMode === "sqlite") {
+      return new Promise((res, rej) => {
+        sqliteDb.all(query, params, (err, rows) => err ? rej(err) : res(rows));
       });
     }
 
-    return new Promise((resolve, reject) => {
-      dbInstance.all(sql, params, (err, rows) => {
-        if (err) return reject(err);
-        resolve(rows);
-      });
+    // fallback
+    return new Promise((res) => {
+      const rows = mockQueryRouter(sql, params);
+      res(JSON.parse(JSON.stringify(rows)));
     });
   },
 
   get: (sql, params = []) => {
-    if (isFallback) {
-      return new Promise((resolve) => {
-        const rows = mockQueryRouter(sql, params);
-        resolve(rows.length > 0 ? JSON.parse(JSON.stringify(rows[0])) : null);
+    const query = translateSql(sql);
+
+    if (dbMode === "postgres") {
+      return pgPool.query(query, params).then(res => res.rows[0] || null);
+    }
+
+    if (dbMode === "sqlite") {
+      return new Promise((res, rej) => {
+        sqliteDb.get(query, params, (err, row) => err ? rej(err) : res(row));
       });
     }
 
-    return new Promise((resolve, reject) => {
-      dbInstance.get(sql, params, (err, row) => {
-        if (err) return reject(err);
-        resolve(row);
-      });
+    // fallback
+    return new Promise((res) => {
+      const rows = mockQueryRouter(sql, params);
+      res(rows.length > 0 ? JSON.parse(JSON.stringify(rows[0])) : null);
     });
   },
 
   run: (sql, params = []) => {
-    if (isFallback) {
-      return new Promise((resolve) => {
-        const result = mockExecRouter(sql, params);
-        resolve(result);
+    const query = translateSql(sql);
+
+    if (dbMode === "postgres") {
+      // In Postgres, INSERT commands can support RETURNING id to match lastID behavior.
+      // If we insert, append RETURNING id
+      let pgQuery = query;
+      if (pgQuery.startsWith("INSERT INTO") && !pgQuery.includes("RETURNING")) {
+        pgQuery += " RETURNING id";
+      }
+
+      return pgPool.query(pgQuery, params).then(res => {
+        const lastID = res.rows[0] ? res.rows[0].id : null;
+        return { lastID, changes: res.rowCount };
       });
     }
 
-    return new Promise((resolve, reject) => {
-      dbInstance.run(sql, params, function (err) {
-        if (err) return reject(err);
-        resolve({ lastID: this.lastID, changes: this.changes });
+    if (dbMode === "sqlite") {
+      return new Promise((res, rej) => {
+        sqliteDb.run(query, params, function (err) {
+          if (err) return rej(err);
+          res({ lastID: this.lastID, changes: this.changes });
+        });
       });
+    }
+
+    // fallback
+    return new Promise((res) => {
+      const result = mockExecRouter(sql, params);
+      res(result);
     });
   }
 };
 
-// JSON Mock Store Parser
+// Fallback Mock Routers (Identical to previous implementation)
 function mockQueryRouter(sql, params) {
   const cleanSql = sql.replace(/\s+/g, " ").trim();
 
