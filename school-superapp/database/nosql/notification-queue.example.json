@@ -1,0 +1,19 @@
+{
+  "queue": "push-notifications",
+  "items": [
+    {
+      "topic": "homework",
+      "audience": ["student:grade-10-a", "parent:grade-10-a"],
+      "title": "Physics DPP assigned",
+      "body": "Submit by 8:00 PM today.",
+      "priority": "normal"
+    },
+    {
+      "topic": "transport",
+      "audience": ["route:12"],
+      "title": "Bus route update",
+      "body": "Bus 12 is running 6 minutes late.",
+      "priority": "high"
+    }
+  ]
+}

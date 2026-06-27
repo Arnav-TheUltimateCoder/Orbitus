@@ -1,0 +1,21 @@
+{
+  "name": "campus-aura-suite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Split file system hackathon project for a modern digital campus app.",
+  "scripts": {
+    "web": "node server-node/server.js",
+    "api": "node server-node/server.js",
+    "python:report": "python tools-python/impact_report.py",
+    "c:build": "gcc native-c/attendance_score.c -o native-c/attendance_score.exe",
+    "c:run": "native-c\\attendance_score.exe"
+  },
+  "keywords": [
+    "hackathon",
+    "education",
+    "dashboard",
+    "pwa"
+  ],
+  "author": "",
+  "license": "MIT"
+}
