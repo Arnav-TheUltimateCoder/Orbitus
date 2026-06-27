@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbitus - Tuition Fees & Billing</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation Shell -->
+    <aside class="sidebar glass-panel" id="sidebarContainer"></aside>
+
+    <!-- Main stage -->
+    <main class="main-stage">
+      <!-- Topbar Shell -->
+      <header class="topbar glass-panel" id="topbarContainer"></header>
+
+      <!-- View Title -->
+      <div class="panel glass-panel" style="margin-bottom: 22px;">
+        <h2>Tuition Fee & Billing Dashboard</h2>
+        <p>Review active invoices, check payment records, download receipts, and process fees.</p>
+      </div>
+
+      <!-- Admin View: Invoice Generator (Only visible to admin) -->
+      <div class="panel glass-panel" id="adminBillingSection" style="display: none; margin-bottom: 22px;">
+        <h3>Generate Tuition / College Invoice</h3>
+        <p style="margin-bottom: 15px; color: var(--muted);">Issue a new fee bill or tuition invoice to a student account.</p>
+        
+        <div class="form-error" id="billingFormError"></div>
+        <div style="background: rgba(11,93,85,0.06); border: 1px solid var(--line); border-radius:12px; padding:10px; margin-bottom: 15px; color: var(--accent-strong); display:none;" id="billingFormSuccess">Fee invoice created successfully!</div>
+
+        <form id="billingForm" onsubmit="createInvoice(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="bilStudent">Student Account</label>
+              <select id="bilStudent" class="form-select" required>
+                <!-- Filled via JS -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="bilAmount">Fee Amount (INR)</label>
+              <input type="number" id="bilAmount" class="form-input" min="1" placeholder="e.g. 1500" required>
+            </div>
+            <div class="form-group">
+              <label for="bilDescription">Invoice Description</label>
+              <input type="text" id="bilDescription" class="form-input" placeholder="e.g. Term 2 Tuition Fee" required>
+            </div>
+            <div class="form-group">
+              <label for="bilDueDate">Due Date</label>
+              <input type="date" id="bilDueDate" class="form-input" required>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary" style="margin-top: 15px; max-width: 220px;">Generate Invoice</button>
+        </form>
+      </div>
+
+      <!-- Invoices Section -->
+      <div class="panel glass-panel">
+        <div class="section-head">
+          <h3 id="billingTitle">Pending Invoices & Dues</h3>
+          <div id="billingSummaryBadge" class="status-badge paid" style="font-size: 0.9rem; font-weight:800;">Total Dues: ₹0</div>
+        </div>
+
+        <div class="invoice-grid" id="invoiceGrid">
+          <!-- Filled via JS -->
+          <p style="color: var(--muted); padding: 15px; grid-column: 1/-1;">Loading fee invoices...</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/billing.js"></script>
+</body>
+</html>

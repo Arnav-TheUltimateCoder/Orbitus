@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbitus - Live Transit Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    /* CSS specifically for the transit page map */
+    .map-widget-container {
+      display: flex;
+      flex-direction: column;
+      height: 450px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--surface-strong);
+      overflow: hidden;
+    }
+    .map-canvas-container {
+      position: relative;
+      flex: 1;
+      background: radial-gradient(circle, var(--accent-soft) 20%, transparent 80%), #e8eaf6;
+      border-bottom: 1px solid var(--line);
+    }
+    [data-theme="dark"] .map-canvas-container {
+      background: radial-gradient(circle, var(--bg-soft) 20%, transparent 80%), #1a237e;
+    }
+    .bus-marker {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-strong);
+      border: 3px solid white;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.25);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      transition: top 1s linear, left 1s linear;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+    .bus-pulse {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      animation: pulse-ring 2s infinite ease-out;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: top 1s linear, left 1s linear;
+    }
+    @keyframes pulse-ring {
+      0% { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
+    }
+    .map-meta-bar {
+      padding: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      font-size: 0.9rem;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #aaa;
+      margin-right: 6px;
+    }
+    .status-dot.connected {
+      background: #2ecc71;
+      box-shadow: 0 0 8px #2ecc71;
+    }
+    .status-dot.disconnected {
+      background: #e74c3c;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation Shell -->
+    <aside class="sidebar glass-panel" id="sidebarContainer"></aside>
+
+    <!-- Main stage -->
+    <main class="main-stage">
+      <!-- Topbar Shell -->
+      <header class="topbar glass-panel" id="topbarContainer"></header>
+
+      <!-- View Title -->
+      <div class="panel glass-panel" style="margin-bottom: 22px;">
+        <h2>Live GPS Transit Tracker</h2>
+        <p>Monitor bus routing, speed metrics, and active GPS coordinates streamed in real-time.</p>
+      </div>
+
+      <!-- Transit Live Tracker Widget -->
+      <div class="map-widget-container glass-panel">
+        <div class="section-head" style="padding: 20px 20px 0;">
+          <h3>Live Transit Vehicle Tracker</h3>
+          <span class="chip" style="background: var(--accent-soft); color: var(--accent-strong);">GPS Microservice</span>
+        </div>
+        
+        <div class="map-canvas-container" id="mapContainer">
+          <svg width="100%" height="100%" style="position: absolute; top:0; left:0;">
+            <!-- Simulated road path -->
+            <path d="M 50,220 Q 200,80 400,280 T 700,150" fill="none" stroke="var(--muted)" stroke-width="6" stroke-dasharray="10 5" opacity="0.3" id="roadPath" />
+          </svg>
+          <!-- Moving Marker -->
+          <div class="bus-marker" id="busMarker">12</div>
+          <div class="bus-pulse" id="busPulse"></div>
+        </div>
+
+        <div class="map-meta-bar">
+          <div>
+            <strong>Bus 12 (Sector 18 Greenfield Route)</strong><br>
+            <small id="gpsCoords" style="color: var(--muted); font-family: monospace;">Latitude: 28.6139, Longitude: 77.2090</small>
+          </div>
+          <div>
+            <strong>Current Speed:</strong> <span id="busSpeed" style="font-size: 1.25rem; font-weight:800;">30</span> km/h
+          </div>
+        </div>
+        
+        <div style="padding: 12px 18px; background: var(--bg); border-top: 1px solid var(--line); font-size: 0.82rem;">
+          <span class="status-dot" id="transitStatusDot"></span> Status: <span id="transitStatusText">Connecting to GPS service...</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/transit.js"></script>
+</body>
+</html>

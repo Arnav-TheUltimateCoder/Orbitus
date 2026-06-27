@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbitus - Student Council Discussion</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    /* CSS specific to Chat and Panic trigger layouts */
+    .ws-test-container {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .ws-test-container {
+        grid-template-columns: 1fr;
+      }
+    }
+    .panic-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(242, 213, 223, 0.4), rgba(242, 213, 223, 0.1));
+      border: 2px dashed rgba(242, 213, 223, 0.8);
+      text-align: center;
+    }
+    .panic-btn {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff4d4d, #cc0000);
+      color: white;
+      font-size: 1.25rem;
+      font-weight: 900;
+      border: 6px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 10px 25px rgba(204, 0, 0, 0.4);
+      cursor: pointer;
+      transition: transform 150ms ease, box-shadow 150ms ease;
+    }
+    .panic-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 15px 30px rgba(204, 0, 0, 0.6);
+    }
+    .panic-btn:active {
+      transform: scale(0.95);
+    }
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      height: 480px;
+      border-radius: var(--radius);
+      background: var(--surface-strong);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .chat-msg {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+    .chat-msg.system {
+      align-self: center;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-weight: 700;
+      font-size: 0.78rem;
+      border-radius: 8px;
+      padding: 4px 10px;
+    }
+    .chat-msg.received {
+      align-self: flex-start;
+      background: var(--bg);
+      border: 1px solid var(--line);
+    }
+    .chat-msg.sent {
+      align-self: flex-end;
+      background: var(--accent-strong);
+      color: white;
+    }
+    .chat-msg.policy-warning {
+      align-self: center;
+      background: rgba(204, 0, 0, 0.08);
+      color: #cc0000;
+      border: 1px solid rgba(204, 0, 0, 0.15);
+      font-weight: bold;
+      border-radius: 10px;
+    }
+    .chat-input-bar {
+      display: flex;
+      padding: 12px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      gap: 10px;
+    }
+    .chat-input-bar input {
+      flex: 1;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      outline: none;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #aaa;
+      margin-right: 6px;
+    }
+    .status-dot.connected {
+      background: #2ecc71;
+      box-shadow: 0 0 8px #2ecc71;
+    }
+    .status-dot.disconnected {
+      background: #e74c3c;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation Shell -->
+    <aside class="sidebar glass-panel" id="sidebarContainer"></aside>
+
+    <!-- Main stage -->
+    <main class="main-stage">
+      <!-- Topbar Shell -->
+      <header class="topbar glass-panel" id="topbarContainer"></header>
+
+      <!-- View Title -->
+      <div class="panel glass-panel" style="margin-bottom: 22px;">
+        <h2>Safety System & Campus Chat</h2>
+        <p>Broadcast security alert banners and test real-time P2P message filters.</p>
+      </div>
+
+      <!-- Split Layout: Panic Broadcast vs Discussion Chat -->
+      <div class="ws-test-container">
+        
+        <!-- Big Panic Trigger Card -->
+        <div class="panic-container glass-panel">
+          <h3>⚡ Campus Safety Alert Broadcast</h3>
+          <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 20px;">
+            Triggers a global emergency banner across all active browser sessions connected to the hub.
+          </p>
+          <div style="margin: 15px 0;">
+            <button class="panic-btn" onclick="sendPanic()">PANIC</button>
+          </div>
+          <div style="font-size: 0.8rem; color: var(--muted); margin-top: 15px;">
+            <span class="status-dot" id="emergencyStatusDot"></span> Emergency Hub Status: <span id="emergencyStatusText">Connecting...</span>
+          </div>
+        </div>
+
+        <!-- P2P Messaging Chat Room -->
+        <div class="chat-box glass-panel">
+          <div class="section-head" style="padding: 20px 20px 0;">
+            <h3>Student Council Chat Room</h3>
+            <span class="chip" style="background: var(--accent-soft); color: var(--accent-strong);">Auto-Moderated</span>
+          </div>
+          
+          <div class="chat-messages" id="chatMessages">
+            <div class="chat-msg system">Initiating secure council session...</div>
+          </div>
+
+          <div class="chat-input-bar">
+            <input type="text" id="chatInput" placeholder="Type a message (violating words 'cheat' or 'leak' are blocked)..." onkeydown="if(event.key === 'Enter') sendChatMessage()">
+            <button class="btn-primary" style="padding: 10px 20px; width: auto;" onclick="sendChatMessage()">Send</button>
+          </div>
+
+          <div style="padding: 10px 16px; background: var(--bg); border-top: 1px solid var(--line); font-size: 0.78rem; display: flex; justify-content: space-between; align-items:center;">
+            <div>
+              <span class="status-dot" id="chatStatusDot"></span> Status: <span id="chatStatusText">Connecting...</span>
+            </div>
+            <div style="color: var(--muted); font-size: 0.72rem; font-weight:700;">
+              Banned: cheat, leak, hack, abuse
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/chat.js"></script>
+</body>
+</html>

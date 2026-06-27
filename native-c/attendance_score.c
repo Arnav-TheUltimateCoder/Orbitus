@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 
 double attendance_percentage(int present_days, int total_days) {
     if (total_days <= 0) {
@@ -24,9 +25,15 @@ const char *attendance_status(double percentage) {
     return "Critical";
 }
 
-int main(void) {
+int main(int argc, char *argv[]) {
     int present_days = 87;
     int total_days = 92;
+
+    if (argc >= 3) {
+        present_days = atoi(argv[1]);
+        total_days = atoi(argv[2]);
+    }
+
     double percentage = attendance_percentage(present_days, total_days);
 
     printf("Campus Aura attendance calculator\n");

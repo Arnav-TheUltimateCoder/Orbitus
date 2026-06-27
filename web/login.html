@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbitus - Login</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+
+  <div class="login-container">
+    <div class="login-card glass-panel">
+      <div class="brand-mark" style="width: 60px; height: 60px; font-size: 1.8rem; margin: 0 auto 10px;">OB</div>
+      <h2>Sign in to Orbitus</h2>
+
+      <div class="form-error" id="formError">Invalid username or password.</div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <!-- Hidden role selection input -->
+        <input type="hidden" id="selectedRole" value="student">
+        
+        <div class="role-selector">
+          <div class="role-option selected" data-role="student">
+            <span class="role-icon">🎓</span>
+            <span>Student</span>
+          </div>
+          <div class="role-option" data-role="parent">
+            <span class="role-icon">👪</span>
+            <span>Parent</span>
+          </div>
+          <div class="role-option" data-role="teacher">
+            <span class="role-icon">🧑‍🏫</span>
+            <span>Teacher</span>
+          </div>
+          <div class="role-option" data-role="admin">
+            <span class="role-icon">🛠️</span>
+            <span>Admin</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="username">Email or Username</label>
+          <input type="text" id="username" class="form-input" placeholder="e.g. student@school.test" required autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn-primary" style="margin-top: 10px;">Login</button>
+      </form>
+      
+      <div style="margin-top: 25px; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 15px;">
+        <strong>Demo Accounts (Password: <code>password123</code>)</strong><br>
+        <span style="cursor: pointer; text-decoration: underline;" onclick="autofill('student@school.test', 'student')">Student</span> | 
+        <span style="cursor: pointer; text-decoration: underline;" onclick="autofill('parent@school.test', 'parent')">Parent</span> | 
+        <span style="cursor: pointer; text-decoration: underline;" onclick="autofill('teacher@school.test', 'teacher')">Teacher</span> | 
+        <span style="cursor: pointer; text-decoration: underline;" onclick="autofill('admin@school.test', 'admin')">Admin</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

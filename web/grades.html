@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbitus - Grade Pulse</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation Shell -->
+    <aside class="sidebar glass-panel" id="sidebarContainer"></aside>
+
+    <!-- Main stage -->
+    <main class="main-stage">
+      <!-- Topbar Shell -->
+      <header class="topbar glass-panel" id="topbarContainer"></header>
+
+      <!-- View Title -->
+      <div class="panel glass-panel" style="margin-bottom: 22px;">
+        <div class="section-head">
+          <div>
+            <h2>Term Report Cards & Gradebook</h2>
+            <p>Subject performance and GPA calculations are processed dynamically.</p>
+          </div>
+          <button class="primary-button" id="gradesSummaryBtn">Generate AI Grade Report</button>
+        </div>
+      </div>
+
+      <!-- Teacher/Admin Form (Only visible to teachers/admins) -->
+      <div class="panel glass-panel" id="teacherGradeSection" style="display: none; margin-bottom: 22px;">
+        <h3>Record Grades & Marks</h3>
+        <p style="margin-bottom: 15px; color: var(--muted);">Record subject grades, marks, and descriptive feedback comments for students.</p>
+        
+        <div class="form-error" id="gradesFormError"></div>
+        <div style="background: rgba(11,93,85,0.06); border: 1px solid var(--line); border-radius:12px; padding:10px; margin-bottom: 15px; color: var(--accent-strong); display:none;" id="gradesFormSuccess">Grade saved successfully!</div>
+
+        <form id="gradesForm" onsubmit="submitGrade(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="grdStudent">Student Account</label>
+              <select id="grdStudent" class="form-select" required>
+                <!-- Filled via JS -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="grdSubject">Subject Name</label>
+              <select id="grdSubject" class="form-select" required>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Physics">Physics</option>
+                <option value="English">English</option>
+                <option value="Computer Science">Computer Science</option>
+                <option value="History">History</option>
+                <option value="Economics">Economics</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="grdGrade">Letter Grade</label>
+              <select id="grdGrade" class="form-select" required>
+                <option value="A">A (Excellent)</option>
+                <option value="A-">A- (Very Good)</option>
+                <option value="B+">B+ (Good)</option>
+                <option value="B">B (Satisfactory)</option>
+                <option value="B-">B- (Needs Improvement)</option>
+                <option value="C+">C+ (Pass)</option>
+                <option value="C">C (Pass)</option>
+                <option value="F">F (Fail)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="grdMarks">Marks Obtained (0-100)</label>
+              <input type="number" id="grdMarks" class="form-input" min="0" max="100" placeholder="e.g. 95" required>
+            </div>
+          </div>
+          <div class="form-group" style="margin-top: 10px;">
+            <label for="grdComments">Teacher Remarks / Feedback</label>
+            <textarea id="grdComments" class="form-textarea" placeholder="Describe student performance, areas of strength, and topics for improvement..."></textarea>
+          </div>
+          <button type="submit" class="btn-primary" style="margin-top: 15px; max-width: 220px;">Save Grade</button>
+        </form>
+      </div>
+
+      <!-- Student View: Grades Board -->
+      <div id="studentGradesSection">
+        <div class="grade-board" id="gradeBoard" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+          <!-- Filled via JS -->
+        </div>
+      </div>
+
+      <!-- Teacher View: Grades list table -->
+      <div class="panel glass-panel" id="teacherGradesSection" style="display: none;">
+        <h3>All Student Grades</h3>
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Subject</th>
+                <th>Marks</th>
+                <th>Grade</th>
+                <th>Feedback Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="allGradesTable">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Dialog -->
+  <dialog id="actionModal" class="glass-panel" style="border-radius: var(--radius); padding: 30px; border: 1px solid var(--line); width: min(500px, 90%);">
+    <h3 id="modalTitle" style="margin-top: 0; font-size: 1.4rem;">Summary</h3>
+    <p id="modalBody" style="color: var(--muted); line-height: 1.6; margin-bottom: 20px;"></p>
+    <div style="padding: 16px; background: var(--bg); border-radius: 12px; border: 1px solid var(--line); margin-bottom: 20px; font-family: monospace; font-size: 0.88rem;">
+      <strong style="font-family: var(--font);">AI Message Preview:</strong>
+      <p id="modalPreview" style="margin: 8px 0 0; white-space: pre-wrap;"></p>
+    </div>
+    <div style="display: flex; justify-content: flex-end; gap: 10px;">
+      <button class="primary-button" onclick="document.querySelector('#actionModal').close()">Approve</button>
+      <button class="ghost-button" onclick="document.querySelector('#actionModal').close()">Close</button>
+    </div>
+  </dialog>
+
+  <script src="js/common.js"></script>
+  <script src="js/grades.js"></script>
+</body>
+</html>

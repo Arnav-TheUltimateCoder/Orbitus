@@ -4,11 +4,22 @@
   "private": true,
   "description": "Split file system hackathon project for a modern digital campus app.",
   "scripts": {
+    "start": "node server-node/server.js",
     "web": "node server-node/server.js",
     "api": "node server-node/server.js",
     "python:report": "python tools-python/impact_report.py",
-    "c:build": "gcc native-c/attendance_score.c -o native-c/attendance_score.exe",
+    "c:build": "gcc native-c/attendance_score.c -o native-c/attendance_score",
+    "c:build:win": "gcc native-c/attendance_score.c -o native-c/attendance_score.exe",
     "c:run": "native-c\\attendance_score.exe"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "sqlite3": "^5.1.7",
+    "ws": "^8.17.0"
   },
   "keywords": [
     "hackathon",

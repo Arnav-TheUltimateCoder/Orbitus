@@ -1,3 +1,4 @@
+import sys
 from dataclasses import dataclass
 
 
@@ -28,13 +29,27 @@ def risk_score(attendance_percent: float, grade_drop_percent: float, unread_noti
 
 
 def main() -> None:
+    # Default values
+    att = 91.8
+    grade_drop = 7.5
+    notices = 3
+
+    # Parse arguments if available
+    if len(sys.argv) >= 4:
+        try:
+            att = float(sys.argv[1])
+            grade_drop = float(sys.argv[2])
+            notices = int(sys.argv[3])
+        except ValueError:
+            pass  # Fall back to default on parse error
+
     impact = CampusImpact(
         manual_followups_per_week=42,
         minutes_per_followup=12,
         automation_reduction=0.472,
         admin_hourly_cost=450,
     )
-    score = risk_score(attendance_percent=91.8, grade_drop_percent=7.5, unread_notices=3)
+    score = risk_score(attendance_percent=att, grade_drop_percent=grade_drop, unread_notices=notices)
 
     print("Campus Pulse Autopilot impact report")
     print(f"Weekly admin hours saved: {impact.weekly_hours_saved():.1f}")

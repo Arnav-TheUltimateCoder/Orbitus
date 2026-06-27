@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbitus - System Admin panel</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation Shell -->
+    <aside class="sidebar glass-panel" id="sidebarContainer"></aside>
+
+    <!-- Main stage -->
+    <main class="main-stage">
+      <!-- Topbar Shell -->
+      <header class="topbar glass-panel" id="topbarContainer"></header>
+
+      <!-- View Title -->
+      <div class="panel glass-panel" style="margin-bottom: 22px;">
+        <h2>System Administration Portal</h2>
+        <p>Configure user accounts, edit system settings, and manage registrations for Orbitus SaaS.</p>
+      </div>
+
+      <!-- Add New User Form -->
+      <div class="panel glass-panel" style="margin-bottom: 22px;">
+        <h3>Register New Account</h3>
+        <p style="margin-bottom: 15px; color: var(--muted);">Create student, parent, teacher, or administrative accounts.</p>
+        
+        <div class="form-error" id="userFormError"></div>
+        <div style="background: rgba(11,93,85,0.06); border: 1px solid var(--line); border-radius:12px; padding:10px; margin-bottom: 15px; color: var(--accent-strong); display:none;" id="userFormSuccess">User registered successfully!</div>
+
+        <form id="userForm" onsubmit="registerUser(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="usrName">Full Name</label>
+              <input type="text" id="usrName" class="form-input" placeholder="e.g. Aarav Mehta" required>
+            </div>
+            <div class="form-group">
+              <label for="usrEmail">Email Address</label>
+              <input type="email" id="usrEmail" class="form-input" placeholder="e.g. student@school.test" required autocomplete="email">
+            </div>
+            <div class="form-group">
+              <label for="usrUsername">Username</label>
+              <input type="text" id="usrUsername" class="form-input" placeholder="e.g. aarav.mehta" required autocomplete="username">
+            </div>
+            <div class="form-group">
+              <label for="usrPassword">Password</label>
+              <input type="password" id="usrPassword" class="form-input" placeholder="••••••••" required autocomplete="new-password">
+            </div>
+            <div class="form-group">
+              <label for="usrRole">System Role</label>
+              <select id="usrRole" class="form-select" onchange="toggleParentField(this.value)" required>
+                <option value="student">Student</option>
+                <option value="parent">Parent</option>
+                <option value="teacher">Teacher</option>
+                <option value="admin">Administrator</option>
+              </select>
+            </div>
+            <div class="form-group" id="parentEmailGroup">
+              <label for="usrParentEmail">Parent Email Address (Optional)</label>
+              <input type="email" id="usrParentEmail" class="form-input" placeholder="e.g. parent@school.test">
+            </div>
+          </div>
+          <button type="submit" class="btn-primary" style="margin-top: 15px; max-width: 220px;">Register Account</button>
+        </form>
+      </div>
+
+      <!-- User Accounts Table -->
+      <div class="panel glass-panel">
+        <h3>System Accounts Directory</h3>
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Full Name</th>
+                <th>Email Address</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersDirectoryTable">
+              <!-- Rendered via JS -->
+              <tr>
+                <td colspan="6" style="text-align: center; color: var(--muted);">Loading account directory...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
