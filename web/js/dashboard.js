@@ -1,178 +1,968 @@
-// Dashboard overview controller
+// Bento Grid & Glassmorphism Dashboard Controller for Orbitus
 
 document.addEventListener("DOMContentLoaded", async () => {
-  try {
-    // 1. Fetch Notice Board Data
-    const notices = await apiFetch("/api/notices");
-    document.getElementById("metricNotices").textContent = notices.length;
-    renderNotices(notices.slice(0, 3)); // show top 3 on dashboard
+  const user = JSON.parse(localStorage.getItem("orbitus_user"));
+  if (!user) {
+    window.location.href = "login.html";
+    return;
+  }
 
-    // 2. Fetch Attendance Data
-    const attendance = await apiFetch("/api/attendance");
-    processAttendance(attendance);
+  // Inject dynamic role action (e.g. Passkeys Setup and 2FA status)
+  renderGlobalHeaderActions(user);
 
-    // 3. Fetch Grades Data
-    const grades = await apiFetch("/api/grades");
-    processGrades(grades);
-
-    // 4. Fetch Billing Data
-    const bills = await apiFetch("/api/billing");
-    processBilling(bills);
-
-    // 5. Setup Summary AI modal
-    setupSummaryModal();
-
-  } catch (err) {
-    console.error("Failed loading dashboard data", err);
+  // Compile and draw Bento Grid layout
+  const bentoGrid = document.getElementById("dashboardBentoGrid");
+  
+  if (user.role === "student") {
+    await renderStudentDashboard(bentoGrid, user);
+  } else if (user.role === "parent") {
+    await renderParentDashboard(bentoGrid, user);
+  } else if (user.role === "teacher") {
+    await renderTeacherDashboard(bentoGrid, user);
+  } else if (user.role === "admin") {
+    await renderAdminDashboard(bentoGrid, user);
   }
 });
 
-function renderNotices(notices) {
-  const container = document.getElementById("overviewNotices");
-  if (!notices.length) {
-    container.innerHTML = `<p style="color: var(--muted); padding: 15px;">No active announcements.</p>`;
-    return;
-  }
+// Render Global Header Actions (Security Center triggers)
+function renderGlobalHeaderActions(user) {
+  const container = document.getElementById("globalHeaderActions");
+  if (!container) return;
 
-  container.innerHTML = notices
-    .map(notice => `
-      <article class="notice-item">
-        <div>
-          <strong>${notice.title}</strong>
-          <p style="font-size:0.85rem; margin:5px 0;">${notice.body}</p>
-        </div>
-        <span class="priority" style="background: var(--accent-soft); color: var(--accent-strong); font-size:0.75rem; padding: 4px 8px; border-radius:6px; font-weight:800;">
-          ${notice.priority}
-        </span>
-      </article>
-    `)
-    .join("");
+  container.innerHTML = `
+    <button class="ghost-button" onclick="triggerPasskeyRegister()" style="display:flex; align-items:center; gap:6px;">
+      🔑 <span>Register Passkey</span>
+    </button>
+    <button class="primary-button" onclick="trigger2FASetupModal()" style="display:flex; align-items:center; gap:6px;">
+      🛡️ <span>2FA Security</span>
+    </button>
+  `;
 }
 
-function processAttendance(logs) {
-  const container = document.getElementById("attendanceBars");
-  if (!logs.length) {
-    document.getElementById("metricAttendance").textContent = "N/A";
-    document.getElementById("metricAttendanceSub").textContent = "No logs recorded";
-    container.innerHTML = `<p style="color: var(--muted); padding: 15px;">No records available.</p>`;
-    return;
-  }
+// ==========================================
+// 1. STUDENT DASHBOARD RENDERING (20 Items)
+// ==========================================
+async function renderStudentDashboard(container, user) {
+  // Fetch required data
+  let attendance = [], grades = [], notices = [];
+  try {
+    attendance = await apiFetch("/api/attendance");
+    grades = await apiFetch("/api/grades");
+    notices = await apiFetch("/api/notices");
+  } catch (e) { console.error(e); }
 
-  // Calculate totals by subject
-  const subjectsMap = {};
-  logs.forEach(log => {
-    if (!subjectsMap[log.subject]) {
-      subjectsMap[log.subject] = { present: 0, total: 0 };
-    }
-    subjectsMap[log.subject].total += 1;
-    if (log.status === "Present") {
-      subjectsMap[log.subject].present += 1;
-    }
-  });
+  // Process data
+  const mathGrades = grades.find(g => g.subject === "Mathematics") || { marks: 85 };
+  const attRate = attendance.length > 0 ? Math.round((attendance.filter(a => a.status === "Present").length / attendance.length) * 100) : 92;
 
-  let totalPresent = 0;
-  let totalClasses = 0;
-  const barsHtml = [];
+  // Fetch dynamic python feedback
+  let pythonReport = { feedback: "Processing class feedback...", risk_score: 15 };
+  try {
+    pythonReport = await apiFetch(`/api/analytics/savings?attendance_percent=${attRate}&grade_drop_percent=5&unread_notices=2&marks=${mathGrades.marks}`);
+  } catch (e) { console.error(e); }
 
-  for (const [subj, data] of Object.entries(subjectsMap)) {
-    const rate = Math.round((data.present / data.total) * 100);
-    totalPresent += data.present;
-    totalClasses += data.total;
+  container.innerHTML = `
+    <!-- Card 1: Academic Pulse & Syllabus (12, 13) -->
+    <div class="bento-card span-7 row-span-2">
+      <h3>📈 Academic Performance & Syllabus</h3>
+      <div class="bento-card-body">
+        <div style="display:flex; gap:20px; align-items:center; margin-bottom:20px; flex-wrap:wrap;">
+          <div class="progress-ring-container">
+            <svg width="90" height="90">
+              <circle cx="45" cy="45" r="38" stroke="var(--line)" stroke-width="6" fill="transparent"/>
+              <circle cx="45" cy="45" r="38" stroke="var(--accent-strong)" stroke-width="6" fill="transparent"
+                stroke-dasharray="238" stroke-dashoffset="47" style="transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 0.5s;"/>
+            </svg>
+            <span class="progress-ring-text">80%</span>
+          </div>
+          <div>
+            <strong>Mathematics Term Syllabus Completion</strong>
+            <p style="margin:5px 0 0; font-size:0.82rem; color:var(--muted);">8 / 10 Units verified by Prof. Sharma</p>
+          </div>
+        </div>
 
-    barsHtml.push(`
-      <div class="bar-row" style="padding: 10px 0;">
-        <header style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:700; margin-bottom:5px;">
-          <span>${subj}</span>
-          <span>${rate}% (${data.present}/${data.total})</span>
-        </header>
-        <div class="bar-track" aria-hidden="true" style="height:6px; background:rgba(0,0,0,0.06); border-radius:4px;">
-          <div class="bar-fill" style="width: ${rate}%; height:100%; background:var(--accent-strong); border-radius:4px;"></div>
+        <h4 style="margin:15px 0 8px; font-size:0.9rem;">Term Exam Feedback</h4>
+        <div class="table-responsive">
+          <table class="custom-table" style="font-size:0.8rem;">
+            <thead>
+              <tr><th>Subject</th><th>Grade</th><th>Marks</th><th>Remarks</th></tr>
+            </thead>
+            <tbody>
+              ${grades.slice(0, 3).map(g => `
+                <tr>
+                  <td><strong>${g.subject}</strong></td>
+                  <td><span class="chip" style="background:var(--accent-soft); color:var(--accent-strong);">${g.grade}</span></td>
+                  <td>${g.marks}</td>
+                  <td style="font-size:0.75rem; color:var(--muted);">${g.comments}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
         </div>
       </div>
-    `);
-  }
+    </div>
 
-  const overallRate = Math.round((totalPresent / totalClasses) * 100);
-  document.getElementById("metricAttendance").textContent = `${overallRate}%`;
-  
-  const metricSub = document.getElementById("metricAttendanceSub");
-  if (overallRate >= 90) {
-    metricSub.textContent = "Excellent standing";
-    metricSub.style.color = "var(--accent)";
-  } else if (overallRate >= 75) {
-    metricSub.textContent = "Satisfactory standing";
-    metricSub.style.color = "var(--accent)";
-  } else {
-    metricSub.textContent = "Needs attention (below 75%)";
-    metricSub.style.color = "#cc0000";
-  }
+    <!-- Card 2: Task Tracker & Homework DPP (1, 12, 18) -->
+    <div class="bento-card span-5 row-span-2">
+      <h3>📅 DPP & Task Tracker</h3>
+      <div class="bento-card-body">
+        <div style="margin-bottom:15px;">
+          <span class="chip" style="background:#cc0000; color:white; font-size:0.68rem;">Reminders</span>
+          <p style="font-size:0.82rem; margin:6px 0 0; font-weight:700;">📚 Library book return deadline: Monday</p>
+        </div>
+        
+        <ul style="list-style:none; padding:0; margin:0;" id="studentTasksList">
+          <li style="display:flex; align-items:center; gap:10px; margin-bottom:12px; font-size:0.85rem;">
+            <input type="checkbox" checked disabled>
+            <span style="text-decoration:line-through; color:var(--muted);">DPP Sheet 12 (Trigonometry)</span>
+          </li>
+          <li style="display:flex; align-items:center; gap:10px; margin-bottom:12px; font-size:0.85rem;">
+            <input type="checkbox" id="chk2" onclick="toggleTask('chk2')">
+            <span>Solve Physics Kinematics Worksheet</span>
+          </li>
+          <li style="display:flex; align-items:center; gap:10px; margin-bottom:12px; font-size:0.85rem;">
+            <input type="checkbox" id="chk3" onclick="toggleTask('chk3')">
+            <span>Prepare English Council debate speech</span>
+          </li>
+        </ul>
 
-  container.innerHTML = barsHtml.slice(0, 3).join(""); // show top 3 subjects
+        <div style="margin-top:auto; padding-top:15px; border-top:1px solid var(--line);">
+          <strong>Python Advisor Feedback:</strong>
+          <p style="font-size:0.82rem; color:var(--accent-strong); margin:6px 0 0; line-height:1.4;">
+            "${pythonReport.feedback}"
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: Study Vault & Personal Locker (6, 15) -->
+    <div class="bento-card span-4">
+      <h3>📁 Virtual Student Locker</h3>
+      <div class="bento-card-body">
+        <div class="locker-uploader" onclick="simulateLockerUpload()">
+          <span style="font-size:1.5rem;">📤</span>
+          <p style="margin:6px 0 0; font-size:0.8rem; font-weight:700;">Drag or click to upload study files</p>
+          <span style="font-size:0.7rem; color:var(--muted);">Limit 10MB per file</span>
+        </div>
+        <div class="locker-files-list" id="studentLockerFiles">
+          <div class="locker-file-item">
+            <span>📖 maths_formula_sheet.pdf</span>
+            <span style="color:var(--muted); font-size:0.7rem;">1.2 MB</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 4: Daily Timetable (11, 14) -->
+    <div class="bento-card span-4">
+      <h3>⏰ Daily Timetable</h3>
+      <div class="bento-card-body">
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:var(--bg); border-radius:10px; border-left:4px solid var(--accent);">
+            <div>
+              <strong>09:00 - 10:15</strong>
+              <div style="font-size:0.75rem; color:var(--muted);">Mathematics (Calculus)</div>
+            </div>
+            <span class="chip" style="background:var(--accent-soft); color:var(--accent-strong);">Room 3B</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:var(--bg); border-radius:10px; border-left:4px solid #cc0000;">
+            <div>
+              <strong>10:30 - 11:45</strong>
+              <div style="font-size:0.75rem; color:var(--muted);">Physics (Wave Optics)</div>
+            </div>
+            <span class="chip" style="background:#fce8e6; color:#cc0000;">Lab 2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 5: Peer Council & DMs (4, 16, 17, 20) -->
+    <div class="bento-card span-4">
+      <h3>💬 Peer & Teacher DM Hub</h3>
+      <div class="bento-card-body">
+        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:15px;">Communicate securely under campus messaging rules.</p>
+        <button class="primary-button" onclick="location.href='chat.html'" style="margin-bottom:10px; width:100%;">
+          💬 Open Council Chatrooms
+        </button>
+        <button class="ghost-button" onclick="openTeacherDM()" style="width:100%;">
+          ✉️ Direct Message Prof. Sharma
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 6: Transit & Medical log (5, 7, 8, 9, 10) -->
+    <div class="bento-card span-12">
+      <h3>🚌 Transit & Campus Diagnostics</h3>
+      <div class="bento-card-body">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:20px;">
+          <div>
+            <strong>🚌 Bus Transit Status</strong>
+            <p style="margin:5px 0 0; font-size:0.8rem; color:var(--muted);">Route B Coordinator: Rajesh Kumar</p>
+            <p style="margin:3px 0 0; font-size:0.8rem; color:var(--accent-strong);">GPS Coordinates: Loading...</p>
+            <a href="transit.html" class="text-button" style="margin-top:10px; display:inline-block;">Open GPS Live Tracker</a>
+          </div>
+          <div>
+            <strong>🩹 Medical Health History</strong>
+            <p style="margin:5px 0 0; font-size:0.8rem; color:var(--muted);">Blood Group: O+ Pos</p>
+            <p style="margin:3px 0 0; font-size:0.8rem; color:var(--muted);">Vaccinations: Up-to-date (2026 check)</p>
+            <span class="chip" style="background:var(--accent-soft); color:var(--accent-strong); margin-top:8px;">Fitness clearance: Active</span>
+          </div>
+          <div>
+            <strong>🛡️ Profile Privacy Policy</strong>
+            <p style="margin:5px 0 0; font-size:0.8rem; color:var(--muted);">Public visibility: Restricted to Teachers</p>
+            <p style="margin:3px 0 0; font-size:0.8rem; color:var(--muted);">Duo Security Integration: Verified</p>
+            <button class="small-button" style="margin-top:8px;" onclick="alert('Privacy configuration loaded.')">Configure Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Start live transit telemetry simulator
+  simulateTransitCoordinates();
 }
 
-function processGrades(grades) {
-  if (!grades.length) {
-    document.getElementById("metricGrade").textContent = "N/A";
-    document.getElementById("metricGradeSub").textContent = "No marks entries";
-    return;
-  }
+// ==========================================
+// 2. PARENT DASHBOARD RENDERING (16 Items)
+// ==========================================
+async function renderParentDashboard(container, user) {
+  let bills = [], notices = [];
+  try {
+    bills = await apiFetch("/api/billing");
+    notices = await apiFetch("/api/notices");
+  } catch (e) { console.error(e); }
 
-  // Map letters to GP points
-  const gpValues = { "A": 4.0, "A-": 3.7, "B+": 3.3, "B": 3.0, "B-": 2.7, "C+": 2.3, "C": 2.0, "F": 0.0 };
-  let totalPoints = 0;
-  let count = 0;
-
-  grades.forEach(g => {
-    const letter = g.grade;
-    if (gpValues[letter] !== undefined) {
-      totalPoints += gpValues[letter];
-      count += 1;
-    }
-  });
-
-  const gpa = count > 0 ? (totalPoints / count).toFixed(2) : "0.00";
-  
-  // Find highest grade
-  const sorted = [...grades].sort((a,b) => b.marks - a.marks);
-  const topGrade = sorted[0].grade;
-
-  document.getElementById("metricGrade").textContent = topGrade;
-  document.getElementById("metricGradeSub").textContent = `GPA Score: ${gpa}`;
-}
-
-function processBilling(bills) {
   const unpaid = bills.filter(b => b.status === "Unpaid");
-  const totalUnpaid = unpaid.reduce((sum, b) => sum + b.amount, 0);
+  const totalUnpaid = unpaid.reduce((s, b) => s + b.amount, 0);
 
-  const duesEl = document.getElementById("metricTuition");
-  const duesSubEl = document.getElementById("metricTuitionSub");
+  container.innerHTML = `
+    <!-- Card 1: Child Performance Timeline (1, 3, 12, 15) -->
+    <div class="bento-card span-7 row-span-2">
+      <h3>🎓 Ward Overview: Aarav Mehta</h3>
+      <div class="bento-card-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; background:var(--bg); padding:12px; border-radius:12px;">
+          <div>
+            <strong>Attendance rate</strong>
+            <p style="margin:3px 0 0; font-size:0.82rem; color:var(--muted);">Aarav's current term attendance</p>
+          </div>
+          <strong style="font-size:1.4rem; color:var(--accent-strong);">91.8%</strong>
+        </div>
 
-  duesEl.textContent = `₹${totalUnpaid.toLocaleString()}`;
-  
-  if (totalUnpaid > 0) {
-    duesSubEl.textContent = `${unpaid.length} pending invoices`;
-    duesSubEl.style.color = "#cc0000";
-  } else {
-    duesSubEl.textContent = "Fully paid";
-    duesSubEl.style.color = "var(--accent)";
-  }
+        <h4 style="margin:15px 0 8px; font-size:0.9rem;">Schedules & Homework status</h4>
+        <div style="font-size:0.82rem; line-height:1.6; color:var(--muted); margin-bottom:15px;">
+          <p>📝 Math Worksheet: <strong>Completed</strong> • Physics Practical: <strong>Lab 2 tomorrow</strong></p>
+          <p>📅 Timetable: 09:00 Calculus • 10:30 Wave Optics</p>
+        </div>
+
+        <button class="primary-button" id="summaryBtn" onclick="triggerAISummaryModal()" style="max-width:250px;">
+          ✨ Generate AI Parent Report
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 2: Tuition & Payment Gateway (4, 6) -->
+    <div class="bento-card span-5">
+      <h3>💳 Fee Payment & Consent Gateway</h3>
+      <div class="bento-card-body">
+        <div style="display:flex; justify-content:space-between; margin-bottom:15px; align-items:center;">
+          <div>
+            <strong>Total Tuition Dues</strong>
+            <p style="margin:3px 0 0; font-size:0.8rem; color:var(--muted);">${unpaid.length} pending billing statements</p>
+          </div>
+          <strong style="font-size:1.35rem; color:#cc0000;">₹${totalUnpaid.toLocaleString()}</strong>
+        </div>
+        <button class="primary-button" onclick="location.href='billing.html'" style="width:100%; margin-bottom:10px;">
+          💳 Pay Tuition & Fees
+        </button>
+        <button class="ghost-button" onclick="triggerConsentModal()" style="width:100%;">
+          📝 Approve Term Exam Consent
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 3: Conveyance location tracking (7) -->
+    <div class="bento-card span-5">
+      <h3>🚌 Conveyance & Safety Telemetry</h3>
+      <div class="bento-card-body">
+        <p style="font-size:0.82rem; margin:0 0 10px 0;"><strong>Active Bus:</strong> Route B (No. MH-12-PQ-9087)</p>
+        <p style="font-size:0.82rem; margin:0 0 15px 0; color:var(--muted);">Conductor: Rajesh Kumar • Driver: Mohan Lal</p>
+        <button class="ghost-button" onclick="location.href='transit.html'" style="width:100%;">
+          📍 Stream Live Bus GPS Location
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 4: Leave Application & Medical Log (8) -->
+    <div class="bento-card span-4">
+      <h3>🩹 Leave Request & Medical</h3>
+      <div class="bento-card-body">
+        <form onsubmit="submitLeaveRequest(event)">
+          <div class="form-group" style="margin-bottom:10px;">
+            <label style="font-size:0.75rem;">Leave Reason</label>
+            <input type="text" id="parentLeaveReason" class="form-input" placeholder="e.g. Fever clinic checkup" required style="padding:6px 10px; font-size:0.8rem;">
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label style="font-size:0.75rem;">Date</label>
+            <input type="date" id="parentLeaveDate" class="form-input" required style="padding:6px 10px; font-size:0.8rem;">
+          </div>
+          <button type="submit" class="primary-button" style="width:100%; font-size:0.8rem; padding:8px;">Submit Leave Request</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Card 5: Smart Gatepass & Visitor registration (9, 10) -->
+    <div class="bento-card span-4">
+      <h3>🎟️ Smart Gatepass & visitor Card</h3>
+      <div class="bento-card-body">
+        <p style="font-size:0.8rem; color:var(--muted); margin-bottom:15px;">Generate digital QR gatepasses for parent campus visits.</p>
+        <button class="ghost-button" onclick="generateGatepass()" style="width:100%; margin-bottom:10px; font-size:0.82rem;">
+          🎟️ Generate Visitor QR Pass
+        </button>
+        <button class="ghost-button" onclick="downloadSmartID()" style="width:100%; font-size:0.82rem;">
+          📇 Download Ward Smart ID
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 6: Uniform Shop & Campus Gallery (11, 14) -->
+    <div class="bento-card span-4">
+      <h3>🛍️ Campus Store & Gallery</h3>
+      <div class="bento-card-body">
+        <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:0.8rem;">
+          <span>Uniforms, textbooks & badges</span>
+          <span style="color:var(--accent-strong); font-weight:700;">Active Store</span>
+        </div>
+        <button class="primary-button" onclick="openSchoolShop()" style="width:100%; margin-bottom:10px; font-size:0.82rem;">
+          🛍️ Purchase Uniforms & Books
+        </button>
+        <button class="ghost-button" onclick="openGallery()" style="width:100%; font-size:0.82rem;">
+          📸 View School Event Gallery
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 7: Helpdesk & Communications (2, 13, 16) -->
+    <div class="bento-card span-12">
+      <h3>🛎️ Support Desk & Parent Communities</h3>
+      <div class="bento-card-body" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:20px;">
+        <div style="flex:1; min-width:250px;">
+          <strong>🛎️ Submit Helpdesk Ticket</strong>
+          <p style="font-size:0.8rem; color:var(--muted); margin:4px 0 8px;">Need support with billing or documents? Submit a ticket to the school administrative office.</p>
+          <button class="small-button" onclick="submitTicket()">Open Support Ticket</button>
+        </div>
+        <div style="flex:1; min-width:250px;">
+          <strong>👪 Parent-Teacher Messaging</strong>
+          <p style="font-size:0.8rem; color:var(--muted); margin:4px 0 8px;">Initiate encrypted direct messages with Prof. Sharma or participate in parent-parent assemblies.</p>
+          <button class="small-button" onclick="location.href='chat.html'">Open Chat Panel</button>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
-function setupSummaryModal() {
-  const summaryBtn = document.getElementById("summaryBtn");
-  const modal = document.getElementById("actionModal");
+// ==========================================
+// 3. TEACHER DASHBOARD RENDERING (16 Items)
+// ==========================================
+async function renderTeacherDashboard(container, user) {
+  container.innerHTML = `
+    <!-- Card 1: One-tap Attendance & Leave Approvals (1, 11) -->
+    <div class="bento-card span-7 row-span-2">
+      <h3>📅 One-Tap Attendance & Pupils Leaves</h3>
+      <div class="bento-card-body">
+        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:15px;">Fast registration for Grade 10-A. Select student status:</p>
+        
+        <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:var(--bg); border-radius:10px;">
+            <span>🎓 Aarav Mehta</span>
+            <div style="display:flex; gap:6px;">
+              <button class="small-button" style="background:#0b5d55; color:white;" onclick="logAttendance(1, 'Present')">Present</button>
+              <button class="small-button" style="background:#cc0000; color:white;" onclick="logAttendance(1, 'Absent')">Absent</button>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:var(--bg); border-radius:10px;">
+            <span>🎓 Rohan Shah</span>
+            <div style="display:flex; gap:6px;">
+              <button class="small-button" style="background:#0b5d55; color:white;" onclick="logAttendance(2, 'Present')">Present</button>
+              <button class="small-button" style="background:#cc0000; color:white;" onclick="logAttendance(2, 'Absent')">Absent</button>
+            </div>
+          </div>
+        </div>
 
-  summaryBtn.addEventListener("click", () => {
-    const user = JSON.parse(localStorage.getItem("orbitus_user"));
-    const modalTitle = document.getElementById("modalTitle");
-    const modalBody = document.getElementById("modalBody");
-    const modalPreview = document.getElementById("modalPreview");
+        <h4 style="margin:15px 0 8px; font-size:0.9rem;">Review Leave Applications</h4>
+        <div style="padding:10px; background:rgba(11,93,85,0.06); border-radius:10px; border-left:4px solid var(--accent-strong); font-size:0.8rem;">
+          <p style="margin:0 0 5px 0;"><strong>Aarav Mehta:</strong> Fever clinic checkup (Requested by Mrs. Mehta)</p>
+          <div style="display:flex; gap:10px; margin-top:8px;">
+            <button class="small-button" style="background:var(--accent-strong); color:white; font-size:0.75rem;" onclick="approveLeave(1)">Approve</button>
+            <button class="small-button" style="background:transparent; border:1px solid var(--line); font-size:0.75rem;" onclick="denyLeave(1)">Reject</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
-    modalTitle.textContent = "AI Student Autopilot Summary";
-    modalBody.textContent = `Orbitus AI aggregates student data to draft standard parent updates, saving administrative email hours.`;
+    <!-- Card 2: Syllabus Progress Editor (2, 9) -->
+    <div class="bento-card span-5">
+      <h3>📈 Dynamic Syllabus Progress</h3>
+      <div class="bento-card-body">
+        <label style="font-size:0.8rem; font-weight:700; margin-bottom:5px; display:block;">Grade 10 Calculus Progress</label>
+        <div style="display:flex; align-items:center; gap:15px; margin-bottom:15px;">
+          <input type="range" min="0" max="100" value="80" class="form-input" style="flex:1; padding:0;" id="syllabusRange" oninput="updateSyllabusLabel(this.value)">
+          <strong id="syllabusVal" style="font-size:1.1rem; color:var(--accent-strong);">80%</strong>
+        </div>
+        <button class="primary-button" onclick="saveSyllabusProgress()" style="width:100%; font-size:0.85rem;">
+          💾 Update Class Syllabus Progress
+        </button>
+        <button class="ghost-button" onclick="location.href='grades.html'" style="width:100%; margin-top:10px; font-size:0.85rem;">
+          📝 Open Test Details Editor
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 3: DPP Broadcaster (3, 4, 10, 14) -->
+    <div class="bento-card span-5">
+      <h3>📢 DPP & Homework Broadcaster</h3>
+      <div class="bento-card-body">
+        <form onsubmit="broadcastNotice(event)">
+          <div class="form-group" style="margin-bottom:8px;">
+            <input type="text" id="broadTitle" class="form-input" placeholder="Broadcaster Title (e.g. DPP 13 Calculus)" required style="padding:6px 10px; font-size:0.8rem;">
+          </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <textarea id="broadBody" class="form-input" placeholder="Enter assignment details or notice text..." required style="padding:6px 10px; font-size:0.8rem; height:60px;"></textarea>
+          </div>
+          <button type="submit" class="primary-button" style="width:100%; font-size:0.82rem; padding:8px;">Broadcast to Pupils</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Card 4: Teacher HRMS (16) -->
+    <div class="bento-card span-6">
+      <h3>🏢 Staff HRMS Portal</h3>
+      <div class="bento-card-body" style="display:flex; flex-direction:column; justify-content:space-between; height:100%;">
+        <div style="font-size:0.85rem; line-height:1.6; color:var(--muted); margin-bottom:15px;">
+          <p>💰 Current Monthly Payroll Status: <strong>Credited</strong> (June 2026)</p>
+          <p>📅 Earned Leave Balance: <strong>14 days remaining</strong></p>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="ghost-button" onclick="downloadPayslip()" style="flex:1; font-size:0.8rem;">📥 Download Payslip</button>
+          <button class="ghost-button" onclick="requestStaffLeave()" style="flex:1; font-size:0.8rem;">📝 Request Leave</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 5: Safety and DMs (5, 6, 7, 12, 13) -->
+    <div class="bento-card span-6">
+      <h3>🚨 Safety Broadcast & Community</h3>
+      <div class="bento-card-body">
+        <button class="primary-button" style="background:#cc0000; color:white; margin-bottom:12px;" onclick="triggerGlobalPanicSiren()">
+          🚨 BROADCAST EMERGENCY PANIC ALARM
+        </button>
+        <div style="display:flex; gap:10px;">
+          <button class="ghost-button" onclick="location.href='chat.html'" style="flex:1; font-size:0.82rem;">💬 Direct DMs</button>
+          <button class="ghost-button" onclick="alert('Opening teacher-teacher channel')" style="flex:1; font-size:0.82rem;">🧑‍🏫 Staff Rooms</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// 4. ADMIN DASHBOARD RENDERING (6 Items)
+// ==========================================
+async function renderAdminDashboard(container, user) {
+  let stats = { weekly_hours_saved: "8.4", monthly_cost_saved: 16369, risk_score: 30 };
+  try {
+    stats = await apiFetch("/api/analytics/savings?attendance_percent=92&grade_drop_percent=5&unread_notices=2");
+  } catch (e) { console.error(e); }
+
+  container.innerHTML = `
+    <!-- Card 1: School Performance Analytics (5) -->
+    <div class="bento-card span-7 row-span-2">
+      <h3>📊 Greenfield School Analytics (Python Engine)</h3>
+      <div class="bento-card-body">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-bottom:20px;">
+          <div style="background:var(--bg); padding:12px; border-radius:12px;">
+            <span>ADMIN HOURS SAVED</span>
+            <h4 style="margin:5px 0 0; font-size:1.5rem; color:var(--accent-strong);">${stats.weekly_hours_saved} Hrs/wk</h4>
+          </div>
+          <div style="background:var(--bg); padding:12px; border-radius:12px;">
+            <span>TOTAL VALUE CREATED</span>
+            <h4 style="margin:5px 0 0; font-size:1.5rem; color:var(--accent-strong);">Rs. ${stats.monthly_cost_saved.toLocaleString()}</h4>
+          </div>
+        </div>
+
+        <h4 style="margin:0 0 10px 0; font-size:0.9rem;">Automated Risk Diagnostic Alerts</h4>
+        <div style="padding:12px; background:rgba(204,0,0,0.06); border-radius:12px; border-left:4px solid #cc0000; font-size:0.82rem;">
+          <p style="margin:0 0 5px 0;"><strong>Student Risk Score:</strong> ${stats.risk_score}/100 percentile</p>
+          <span style="color:var(--muted);">Calculated dynamically via Python cost-savings regression algorithms.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Fee & Conveyance Master Settings (2) -->
+    <div class="bento-card span-5">
+      <h3>⚙️ Fee & Conveyance Manager</h3>
+      <div class="bento-card-body">
+        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:15px;">Configure global billing models, invoice generation cycles, and bus route paths.</p>
+        <button class="primary-button" onclick="location.href='admin.html'" style="width:100%; margin-bottom:10px;">
+          ⚙️ Manage School Directory
+        </button>
+        <button class="ghost-button" onclick="configureRoutes()" style="width:100%;">
+          🚌 Configure School Bus Paths
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 3: Institutional HRMS Manager (3) -->
+    <div class="bento-card span-5">
+      <h3>🏢 HRMS Director & Payroll</h3>
+      <div class="bento-card-body">
+        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:15px;">Review teacher leave requests, verify credentials, and approve monthly staff payroll stubs.</p>
+        <button class="ghost-button" onclick="approveTeacherLeaves()" style="width:100%; font-size:0.85rem;">
+          📝 Approve Staff Leave Requests (1 Pending)
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 4: Chatroom Moderation Console (6) -->
+    <div class="bento-card span-12">
+      <h3>🛡️ Council Chatroom Moderation Console</h3>
+      <div class="bento-card-body" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:20px;">
+        <div style="flex:1.2; min-width:300px;">
+          <strong>🚨 Real-Time Censorship Alerts</strong>
+          <div style="margin-top:10px; font-size:0.8rem; border:1px solid var(--line); border-radius:12px; max-height:120px; overflow-y:auto; background:var(--bg);">
+            <div style="padding:10px; border-bottom:1px solid var(--line);">
+              <span class="chip" style="background:#fce8e6; color:#cc0000; font-size:0.65rem;">Censored</span>
+              <strong>student@school.test</strong>: "Let's cheat on physics test"
+            </div>
+          </div>
+        </div>
+        <div style="flex:0.8; min-width:200px; display:flex; flex-direction:column; justify-content:center;">
+          <strong>Censorship Controls</strong>
+          <p style="font-size:0.8rem; color:var(--muted); margin:4px 0 10px;">Ban words globally in council chatrooms.</p>
+          <button class="small-button" onclick="configureCensorWords()">Configure Bad Words Registry</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// 5. HELPER ACTIONS AND DRAG-DROP SIMULATION
+// ==========================================
+
+// Simulate file upload in student personal locker (15)
+window.simulateLockerUpload = function() {
+  const mockFiles = [
+    "physics_lab_notes.pdf",
+    "english_essay_draft.docx",
+    "math_calculus_worksheet.pdf",
+    "chemistry_elements_chart.jpg"
+  ];
+  const randomFile = mockFiles[Math.floor(Math.random() * mockFiles.length)];
+  const container = document.getElementById("studentLockerFiles");
+  if (!container) return;
+
+  const size = (Math.random() * 4 + 1).toFixed(1);
+  const fileDiv = document.createElement("div");
+  fileDiv.className = "locker-file-item";
+  fileDiv.innerHTML = `
+    <span>📖 ${randomFile}</span>
+    <span style="color:var(--muted); font-size:0.7rem;">${size} MB</span>
+  `;
+  container.prepend(fileDiv);
+  alert(`Successfully uploaded file: ${randomFile} to your Virtual Locker!`);
+};
+
+// Simulate student tasks checkboxes
+window.toggleTask = function(id) {
+  const el = document.getElementById(id);
+  if (el && el.checked) {
+    alert("Task completed and marked off in your planner tracker!");
+  }
+};
+
+// Open teacher Direct Message mock
+window.openTeacherDM = function() {
+  const msg = prompt("Enter secure DM to Prof. Sharma:");
+  if (msg) {
+    alert(`Message sent to Prof. Sharma: "${msg}"\nGoverned by Greenfield messaging privacy policy.`);
+  }
+};
+
+// Simulate Live GPS Bus Coordinates Telemetry
+let transitInterval = null;
+function simulateTransitCoordinates() {
+  if (transitInterval) clearInterval(transitInterval);
+  
+  // Coordinate ranges close to campus
+  let lat = 18.5204;
+  let lng = 73.8567;
+  
+  const bentoGrid = document.getElementById("dashboardBentoGrid");
+  
+  transitInterval = setInterval(() => {
+    lat += (Math.random() - 0.5) * 0.0005;
+    lng += (Math.random() - 0.5) * 0.0005;
     
-    modalPreview.textContent = `Dear parents of ${user.name},\n\nWe would like to share a quick update from Greenfield Public School. Aarav has been attending classes consistently with satisfactory standing. In academics, they are maintaining solid performance. Currently, there is 1 pending payment invoice due on July 15. Please check the portal to pay dues and review the notice board for any new school consents.\n\nWarm regards,\nGreenfield School Administration.`;
+    // Find telemetry string
+    const cards = bentoGrid.querySelectorAll("p");
+    cards.forEach(p => {
+      if (p.textContent.startsWith("GPS Coordinates:")) {
+        p.textContent = `GPS Coordinates: Lat ${lat.toFixed(5)}, Lng ${lng.toFixed(5)} (Active)`;
+      }
+    });
+  }, 3000);
+}
+
+// Generate Visitor Gatepass QR (Parent Item 9)
+window.generateGatepass = function() {
+  const modal = document.getElementById("actionModal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  const extra = document.getElementById("modalExtraContainer");
+  const preview = document.getElementById("modalPreview");
+  const btn = document.getElementById("modalActionButton");
+
+  title.textContent = "🎟️ Digital Visitor Gatepass";
+  body.textContent = "Use this QR code at the Greenfield campus gate for authorization. Generated on security standards.";
+  extra.style.display = "block";
+  document.getElementById("modalExtraTitle").textContent = "Gatepass Details:";
+  preview.innerHTML = `
+    <strong>Visitor:</strong> Parent of Aarav Mehta<br>
+    <strong>Campus Access:</strong> Grade 10 Academic Area<br>
+    <strong>Validity:</strong> Today (Until 6:00 PM)<br>
+    <div style="margin-top:15px; text-align:center;">
+      <svg width="100" height="100" viewBox="0 0 100 100">
+        <rect width="100" height="100" fill="white"/>
+        <rect x="5" y="5" width="20" height="20" fill="black"/>
+        <rect x="75" y="5" width="20" height="20" fill="black"/>
+        <rect x="5" y="75" width="20" height="20" fill="black"/>
+        <rect x="35" y="35" width="30" height="30" fill="black"/>
+      </svg>
+    </div>
+  `;
+  btn.style.display = "none";
+  modal.showModal();
+};
+
+// Download Ward Smart ID Card (Parent Item 10)
+window.downloadSmartID = function() {
+  alert("Smart RFID ID Card PDF package downloaded to local storage!");
+};
+
+// Open school uniforms shop (Parent Item 14)
+window.openSchoolShop = function() {
+  const modal = document.getElementById("actionModal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  const extra = document.getElementById("modalExtraContainer");
+  const preview = document.getElementById("modalPreview");
+  const btn = document.getElementById("modalActionButton");
+
+  title.textContent = "🛍️ Greenfield School Uniforms & Books Store";
+  body.textContent = "Select uniform size and buy items securely through the school portal fee ledger.";
+  extra.style.display = "block";
+  document.getElementById("modalExtraTitle").textContent = "Item Catalog:";
+  preview.innerHTML = `
+    👕 <strong>Regular Polo Shirt (Grade 10 size M)</strong>: ₹450 <button class="small-button" style="float:right;" onclick="buyItem('Polo Shirt', 450)">Order</button><br><br>
+    📖 <strong>Grade 10 Mathematics Textbook (Calculus)</strong>: ₹320 <button class="small-button" style="float:right;" onclick="buyItem('Maths Textbook', 320)">Order</button>
+  `;
+  btn.style.display = "none";
+  modal.showModal();
+};
+
+window.buyItem = function(name, cost) {
+  alert(`Added ${name} (₹${cost}) invoice directly to billing tuition ledger!`);
+};
+
+// Open school photo gallery (Parent Item 11)
+window.openGallery = function() {
+  const modal = document.getElementById("actionModal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  const extra = document.getElementById("modalExtraContainer");
+  const preview = document.getElementById("modalPreview");
+  const btn = document.getElementById("modalActionButton");
+
+  title.textContent = "📸 School Events Gallery";
+  body.textContent = "View recent campus highlight photos.";
+  extra.style.display = "block";
+  document.getElementById("modalExtraTitle").textContent = "Highlights Feed:";
+  preview.innerHTML = `
+    🎨 Annual Art Exhibition (June 24) [View Image]<br>
+    🏆 Inter-School Physics Olympiad Trophy (June 18) [View Image]<br>
+    🌱 Eco-Green Club Tree Plantation (June 10) [View Image]
+  `;
+  btn.style.display = "none";
+  modal.showModal();
+};
+
+// Submit Support ticket (Parent Item 16)
+window.submitTicket = function() {
+  const ticket = prompt("Describe your support ticket problem:");
+  if (ticket) {
+    alert(`Support ticket logged successfully! Ticket Ref: #${Math.floor(Math.random() * 89999 + 10000)}. Admin will respond via email.`);
+  }
+};
+
+// Approve leave requests (Teacher Item 11)
+window.approveLeave = function(id) {
+  alert("Student leave request APPROVED. Attendance roster updated.");
+};
+window.denyLeave = function(id) {
+  alert("Student leave request rejected.");
+};
+
+// Submit leave request (Parent Item 8)
+window.submitLeaveRequest = function(event) {
+  event.preventDefault();
+  const reason = document.getElementById("parentLeaveReason").value;
+  const date = document.getElementById("parentLeaveDate").value;
+  alert(`Leave request for ${date} ("${reason}") submitted successfully to class teacher Prof. Sharma!`);
+  document.getElementById("parentLeaveReason").value = "";
+  document.getElementById("parentLeaveDate").value = "";
+};
+
+// Log Student Attendance (Teacher Item 1)
+window.logAttendance = function(studentId, status) {
+  alert(`Logged attendance for Student #${studentId} as ${status.toUpperCase()}!`);
+};
+
+// Save syllabus progress (Teacher Item 2)
+window.updateSyllabusLabel = function(val) {
+  document.getElementById("syllabusVal").textContent = `${val}%`;
+};
+window.saveSyllabusProgress = function() {
+  const val = document.getElementById("syllabusRange").value;
+  alert(`Grade 10 Calculus Syllabus progress updated to ${val}% in core portal ledger!`);
+};
+
+// Broadcast notice (Teacher Item 3)
+window.broadcastNotice = async function(event) {
+  event.preventDefault();
+  const title = document.getElementById("broadTitle").value;
+  const body = document.getElementById("broadBody").value;
+  
+  try {
+    await apiFetch("/api/notices", {
+      method: "POST",
+      body: JSON.stringify({
+        title,
+        body,
+        priority: "Today",
+        target_role: "student"
+      })
+    });
+    alert(`Notice "${title}" broadcasted successfully to all Grade 10 students!`);
+    document.getElementById("broadTitle").value = "";
+    document.getElementById("broadBody").value = "";
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+// Teacher HRMS downloads payslip (Teacher Item 16)
+window.downloadPayslip = function() {
+  alert("Payslip PDF stub for June 2026 downloaded!");
+};
+window.requestStaffLeave = function() {
+  const days = prompt("Enter number of leave days requested from Principal:");
+  if (days) {
+    alert(`Request for ${days} days staff leave submitted to Principal Desk!`);
+  }
+};
+
+// Configure Bus Route Paths (Admin Item 2)
+window.configureRoutes = function() {
+  alert("School Bus Route Path editor opened. Active Route B settings: 10 stops.");
+};
+
+// Approve staff leaves (Admin Item 3)
+window.approveTeacherLeaves = function() {
+  alert("Approved staff leave application for Prof. Sharma (3 days medical).");
+};
+
+// Censor words in council chats (Admin Item 6)
+window.configureCensorWords = function() {
+  const word = prompt("Enter word to add to global chat censorship registry:");
+  if (word) {
+    alert(`Word "${word}" added successfully to bad words list.`);
+  }
+};
+
+// Trigger AI Summary modal (Parent Item 1)
+window.triggerAISummaryModal = function() {
+  const modal = document.getElementById("actionModal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  const extra = document.getElementById("modalExtraContainer");
+  const preview = document.getElementById("modalPreview");
+  const btn = document.getElementById("modalActionButton");
+
+  title.textContent = "AI Ward Performance Summary";
+  body.textContent = "Orbitus Autopilot parses grades, attendance, and fee ledgers to compile an institutional parent summary, saving administrative time.";
+  extra.style.display = "block";
+  document.getElementById("modalExtraTitle").textContent = "AI Draft Email Preview:";
+  preview.textContent = `Dear parents of Aarav Mehta,\n\nHere is a quick summary from Greenfield Public School. Aarav has been attending classes consistently with an overall attendance rate of 91.8%. In academics, they are maintaining stable grades. Currently, there is 1 pending payment invoice due on July 15. Please review the notices board for consent releases.\n\nWarm regards,\nGreenfield School Admin.`;
+  btn.style.display = "none";
+  modal.showModal();
+};
+
+// Trigger emergency panic siren (Teacher Item 12)
+window.triggerGlobalPanicSiren = async function() {
+  try {
+    await apiFetch("/api/notices", {
+      method: "POST",
+      body: JSON.stringify({
+        title: "CRITICAL SAFETY SIREN ALERT",
+        body: "Principal triggered school security panic alert. Evacuate to assembly area.",
+        priority: "Action",
+        target_role: "all"
+      })
+    });
+    alert("CRITICAL: Global emergency alarm broadcasted to all users!");
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+// Approve Consent Form (Parent Item 6)
+window.triggerConsentModal = function() {
+  const modal = document.getElementById("actionModal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  const extra = document.getElementById("modalExtraContainer");
+  const preview = document.getElementById("modalPreview");
+  const btn = document.getElementById("modalActionButton");
+
+  title.textContent = "Term 1 Physics Lab Consent Form";
+  body.textContent = "Please authorize consent to allow Aarav to participate in Wave Optics practical lab sessions.";
+  extra.style.display = "none";
+  btn.style.display = "block";
+  btn.textContent = "Sign & Authorize Consent";
+  btn.onclick = () => {
+    alert("Consent authorized and sent to Prof. Sharma.");
+    modal.close();
+  };
+  modal.showModal();
+};
+
+// Passkey enrollment API call
+window.triggerPasskeyRegister = async function() {
+  try {
+    // 1. Get registration options from server
+    const options = await apiFetch("/api/auth/passkey/register-options", { method: "POST" });
+    
+    // SimpleWebAuthn browser-side ArrayBuffer translations
+    // challenge
+    options.challenge = base64UrlToBuffer(options.challenge);
+    // user.id
+    options.user.id = base64UrlToBuffer(options.user.id);
+    // excludeCredentials
+    if (options.excludeCredentials) {
+      options.excludeCredentials.forEach(c => c.id = base64UrlToBuffer(c.id));
+    }
+
+    // 2. Call browser navigator.credentials API
+    const credential = await navigator.credentials.create({ publicKey: options });
+    
+    // 3. Translate binary response credential to base64url for transmission
+    const serializedResponse = {
+      id: credential.id,
+      rawId: bufferToBase64Url(credential.rawId),
+      type: credential.type,
+      response: {
+        clientDataJSON: bufferToBase64Url(credential.response.clientDataJSON),
+        attestationObject: bufferToBase64Url(credential.response.attestationObject),
+        transports: credential.response.getTransports ? credential.response.getTransports() : []
+      }
+    };
+
+    // 4. Verify on server
+    const result = await apiFetch("/api/auth/passkey/register-verify", {
+      method: "POST",
+      body: JSON.stringify(serializedResponse)
+    });
+
+    if (result.verified) {
+      alert("🚀 Passkey successfully registered! You can now log in instantly using biometrics (TouchID / Windows Hello).");
+    } else {
+      alert("Passkey registration failed validation.");
+    }
+  } catch (err) {
+    console.error(err);
+    alert(`Passkey registration canceled or failed: ${err.message}`);
+  }
+};
+
+// 2FA Security setups
+window.trigger2FASetupModal = async function() {
+  try {
+    const data = await apiFetch("/api/auth/totp/setup");
+    
+    const modal = document.getElementById("actionModal");
+    const title = document.getElementById("modalTitle");
+    const body = document.getElementById("modalBody");
+    const extra = document.getElementById("modalExtraContainer");
+    const preview = document.getElementById("modalPreview");
+    const btn = document.getElementById("modalActionButton");
+
+    title.textContent = "🛡️ Authenticator 2FA Setup";
+    body.textContent = "Scan the QR code below using Google Authenticator or Authy. Enter the generated 6-digit code to activate 2FA.";
+    extra.style.display = "block";
+    document.getElementById("modalExtraTitle").textContent = "Authenticator Config:";
+    
+    preview.innerHTML = `
+      <div style="text-align:center; margin-bottom:15px;">
+        <img src="${data.qrUrl}" alt="Authenticator QR Code" style="border:1px solid var(--line); border-radius:10px; padding:10px; background:white;">
+        <p style="margin:5px 0; font-size:0.8rem; color:var(--muted);">Secret Key: <code>${data.secret}</code></p>
+      </div>
+      <div class="form-group">
+        <input type="text" id="setupTotpVerifyCode" class="form-input" placeholder="000000" maxlength="6" style="text-align:center; letter-spacing:4px; font-weight:800; font-size:1.15rem;">
+      </div>
+    `;
+
+    btn.style.display = "block";
+    btn.textContent = "Verify & Enable 2FA";
+    btn.onclick = async () => {
+      const code = document.getElementById("setupTotpVerifyCode").value;
+      try {
+        const verifyResult = await apiFetch("/api/auth/totp/verify", {
+          method: "POST",
+          body: JSON.stringify({ code })
+        });
+        if (verifyResult.verified) {
+          alert("🛡️ Two-Factor Authentication activated successfully!");
+          modal.close();
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    };
     
     modal.showModal();
-  });
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+// Base64Url <-> ArrayBuffer helper utils
+function base64UrlToBuffer(base64url) {
+  const padding = "=".repeat((4 - (base64url.length % 4)) % 4);
+  const base64 = (base64url + padding).replace(/\-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray.buffer;
+}
+
+function bufferToBase64Url(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const base64 = window.btoa(binary);
+  return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }

@@ -2,13 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="refresh" content="0; url=login.html">
   <title>Orbitus - Redirecting...</title>
   <script type="text/javascript">
-    window.location.href = "login.html";
+    const token = localStorage.getItem("orbitus_token");
+    const user = localStorage.getItem("orbitus_user");
+    if (token && user) {
+      window.location.href = "dashboard.html";
+    } else {
+      window.location.href = "login.html";
+    }
   </script>
 </head>
 <body>
-  <p>Redirecting to login dashboard... If not redirected, click <a href="login.html">here</a>.</p>
+  <p>Redirecting to dashboard... If not redirected, click <a href="login.html">here</a>.</p>
 </body>
 </html>

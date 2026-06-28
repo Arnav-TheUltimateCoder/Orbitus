@@ -1,7 +1,8 @@
-// Login page script for Orbitus with 2FA TOTP & Passkeys Simulation
+// Login page script for Orbitus with Real 2FA TOTP & Passkeys
 
 let tempToken = null;
 let tempUser = null;
+let tempUserId = null;
 
 document.addEventListener("DOMContentLoaded", () => {
   const roleOptions = document.querySelectorAll(".role-option");
@@ -14,6 +15,33 @@ document.addEventListener("DOMContentLoaded", () => {
       selectedRoleInput.value = option.dataset.role;
     });
   });
+
+  // Parse OIDC callback redirects from URL query params
+  const urlParams = new URLSearchParams(window.location.search);
+  const token = urlParams.get("token");
+  const userStr = urlParams.get("user");
+  const require2fa = urlParams.get("require2fa");
+  const userId = urlParams.get("userId");
+  const error = urlParams.get("error");
+
+  if (error) {
+    const errorDiv = document.getElementById("formError");
+    errorDiv.textContent = decodeURIComponent(error);
+    errorDiv.style.display = "block";
+  }
+
+  if (token && userStr) {
+    // Google OAuth Direct Log In Success
+    localStorage.setItem("orbitus_token", token);
+    localStorage.setItem("orbitus_user", decodeURIComponent(userStr));
+    window.location.href = "dashboard.html";
+  } else if (require2fa && userId) {
+    // Google OAuth requires 2FA step
+    tempUserId = userId;
+    document.getElementById("credentialsContainer").style.display = "none";
+    document.getElementById("twoFaContainer").style.display = "flex";
+    switch2FaTab("otp");
+  }
 });
 
 async function handleLogin(event) {
@@ -42,13 +70,18 @@ async function handleLogin(event) {
       throw new Error(data.error || "Authentication failed");
     }
 
-    // Cache credentials in temporary variables (Hold sign-in until 2FA completes)
-    tempToken = data.token;
-    tempUser = data.user;
-
-    // Transition to 2FA view
-    document.getElementById("credentialsContainer").style.display = "none";
-    document.getElementById("twoFaContainer").style.display = "flex";
+    if (data.require2FA) {
+      // Transition to 2FA view for code verification
+      tempUserId = data.userId;
+      document.getElementById("credentialsContainer").style.display = "none";
+      document.getElementById("twoFaContainer").style.display = "flex";
+      switch2FaTab("otp");
+    } else {
+      // Direct login complete (no 2FA setup yet)
+      localStorage.setItem("orbitus_token", data.token);
+      localStorage.setItem("orbitus_user", JSON.stringify(data.user));
+      window.location.href = "dashboard.html";
+    }
   } catch (err) {
     errorDiv.textContent = err.message;
     errorDiv.style.display = "block";
@@ -76,53 +109,119 @@ window.switch2FaTab = function(mode) {
 };
 
 // TOTP Verification Code
-window.handleOtpSubmit = function(event) {
+window.handleOtpSubmit = async function(event) {
   event.preventDefault();
   const codeInput = document.getElementById("otpCode");
   const errorDiv = document.getElementById("twoFaError");
   errorDiv.style.display = "none";
 
-  if (codeInput.value.trim() === "123456") {
-    // 2FA Success: Commit login
-    localStorage.setItem("orbitus_token", tempToken);
-    localStorage.setItem("orbitus_user", JSON.stringify(tempUser));
-    window.location.href = "dashboard.html";
-  } else {
-    errorDiv.textContent = "Invalid 2FA verification code. Please try again.";
+  try {
+    if (tempUserId) {
+      // Verify TOTP token dynamically on the server
+      const res = await fetch("/api/auth/totp/login-verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: tempUserId, code: codeInput.value })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+
+      localStorage.setItem("orbitus_token", data.token);
+      localStorage.setItem("orbitus_user", JSON.stringify(data.user));
+      window.location.href = "dashboard.html";
+    } else {
+      throw new Error("No active authentication session.");
+    }
+  } catch (err) {
+    errorDiv.textContent = err.message;
     errorDiv.style.display = "block";
     codeInput.value = "";
   }
 };
 
-// WebAuthn Passkey Scanner Simulation
-window.triggerPasskeyScan = function() {
+// WebAuthn Passkeys Login Assertion
+window.triggerPasskeyScan = async function() {
+  const username = document.getElementById("username").value.trim();
   const scanner = document.getElementById("fingerprintScanner");
   const status = document.getElementById("passkeyStatusText");
   const errorDiv = document.getElementById("twoFaError");
+
+  if (!username) {
+    alert("Please enter your Username or Email in the login field first.");
+    resetToLogin();
+    return;
+  }
 
   if (scanner.classList.contains("scanning") || scanner.classList.contains("success")) return;
 
   errorDiv.style.display = "none";
   scanner.className = "biometric-scanner scanning";
-  status.textContent = "Contacting local passkey authenticator... Press your security key or sensor.";
+  status.textContent = "Initiating hardware passkey handshake...";
 
-  // Simulate WebAuthn key verification prompt delay
-  setTimeout(() => {
-    status.textContent = "Verifying biometric signature key...";
-    
+  try {
+    // 1. Fetch challenge assertion options
+    const res = await fetch("/api/auth/passkey/login-options", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    status.textContent = "Touch your biometric sensor or insert security key...";
+
+    // 2. Decode challenge & credential IDs
+    data.options.challenge = base64UrlToBuffer(data.options.challenge);
+    if (data.options.allowCredentials) {
+      data.options.allowCredentials.forEach(c => c.id = base64UrlToBuffer(c.id));
+    }
+
+    // 3. Call browser WebAuthn API
+    const assertion = await navigator.credentials.get({ publicKey: data.options });
+    status.textContent = "Verifying cryptographic signature on cloud server...";
+
+    // 4. Serialize binary response to base64url
+    const serializedAssertion = {
+      id: assertion.id,
+      rawId: bufferToBase64Url(assertion.rawId),
+      type: assertion.type,
+      response: {
+        clientDataJSON: bufferToBase64Url(assertion.response.clientDataJSON),
+        authenticatorData: bufferToBase64Url(assertion.response.authenticatorData),
+        signature: bufferToBase64Url(assertion.response.signature),
+        userHandle: assertion.response.userHandle ? bufferToBase64Url(assertion.response.userHandle) : null
+      }
+    };
+
+    // 5. POST to verify assertion
+    const verifyRes = await fetch("/api/auth/passkey/login-verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: data.userId,
+        response: serializedAssertion
+      })
+    });
+    const verifyData = await verifyRes.json();
+    if (!verifyRes.ok) throw new Error(verifyData.error);
+
+    // Success!
+    scanner.className = "biometric-scanner success";
+    status.textContent = "Passkey verified! Access granted.";
+
     setTimeout(() => {
-      // Set Success states
-      scanner.className = "biometric-scanner success";
-      status.textContent = "Passkey verified successfully! Access granted.";
+      localStorage.setItem("orbitus_token", verifyData.token);
+      localStorage.setItem("orbitus_user", JSON.stringify(verifyData.user));
+      window.location.href = "dashboard.html";
+    }, 1000);
 
-      setTimeout(() => {
-        // Complete Sign-in
-        localStorage.setItem("orbitus_token", tempToken);
-        localStorage.setItem("orbitus_user", JSON.stringify(tempUser));
-        window.location.href = "dashboard.html";
-      }, 1000);
-    }, 1500);
-  }, 1500);
+  } catch (err) {
+    console.error(err);
+    scanner.className = "biometric-scanner";
+    status.textContent = "Passkey verification canceled or failed.";
+    errorDiv.textContent = err.message;
+    errorDiv.style.display = "block";
+  }
 };
 
 // Reset to credential card
@@ -212,4 +311,27 @@ window.addEventListener("message", async (event) => {
     }
   }
 });
+
+// Base64Url <-> ArrayBuffer helper utils
+function base64UrlToBuffer(base64url) {
+  const padding = "=".repeat((4 - (base64url.length % 4)) % 4);
+  const base64 = (base64url + padding).replace(/\-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray.buffer;
+}
+
+function bufferToBase64Url(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const base64 = window.btoa(binary);
+  return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+}
+
 

@@ -18,89 +18,40 @@
       <!-- Topbar Shell -->
       <header class="topbar glass-panel" id="topbarContainer"></header>
 
-      <!-- Dashboard Bento stage -->
-      <div class="hero-grid">
-        <div class="hero-card">
+      <!-- Welcome Banner -->
+      <div class="panel glass-panel" style="margin-bottom: 22px; padding: 20px 24px; background: linear-gradient(135deg, rgba(11, 93, 85, 0.15) 0%, rgba(11, 93, 85, 0.03) 100%);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px;">
           <div>
-            <h2>Campus Pulse Dashboard</h2>
-            <p class="hero-copy">Access grades, real-time bus tracking, fee invoices, and security alerts with a single dashboard login.</p>
+            <h2 style="margin: 0 0 6px 0; font-size: 1.45rem; font-weight: 800; color: var(--accent-strong);">Campus Pulse Hub</h2>
+            <p style="margin: 0; font-size: 0.9rem; color: var(--muted);">Bento Workspace • Frosted glass filters active • Secured via OIDC & Passkeys</p>
           </div>
-          <div class="hero-actions">
-            <button class="primary-button" id="summaryBtn">Generate AI Parent Summary</button>
-            <a href="chat.html" class="ghost-button">Open Council Chat</a>
+          <div style="display: flex; gap: 10px;" id="globalHeaderActions">
+            <!-- Dynamic global actions based on role -->
           </div>
-        </div>
-
-        <div class="focus-card">
-          <div>
-            <span class="chip" style="background: rgba(255, 255, 255, 0.2); color: white;">Safety System</span>
-            <h3 style="margin-top: 10px;">Safety Alert gatepass</h3>
-            <p style="font-size: 0.9rem;">Trigger immediate security broadcasts across the campus during emergencies.</p>
-          </div>
-          <button class="primary-button" style="background:#cc0000; color:white; width: 100%; margin-top: 10px;" onclick="location.href='chat.html'">Trigger Emergency Panel</button>
         </div>
       </div>
 
-      <!-- Metrics grid -->
-      <div class="metric-grid" style="margin-top: 22px;">
-        <div class="metric-card glass-panel">
-          <span>ATTENDANCE RATE</span>
-          <strong id="metricAttendance">--%</strong>
-          <p id="metricAttendanceSub" style="color:var(--accent);">Loading details...</p>
-        </div>
-        <div class="metric-card glass-panel">
-          <span>GRADE PULSE</span>
-          <strong id="metricGrade">--</strong>
-          <p id="metricGradeSub">Loading GPA...</p>
-        </div>
-        <div class="metric-card glass-panel">
-          <span>TUITION DUES</span>
-          <strong id="metricTuition">--</strong>
-          <p id="metricTuitionSub" style="color:var(--accent);">Loading invoices...</p>
-        </div>
-        <div class="metric-card glass-panel">
-          <span>ACTIVE NOTICES</span>
-          <strong id="metricNotices">--</strong>
-          <p id="metricNoticesSub">Recent updates</p>
-        </div>
-      </div>
-
-      <div class="content-grid" style="margin-top: 22px;">
-        <!-- notices summary -->
-        <div class="panel glass-panel">
-          <div class="section-head">
-            <h2>Recent Notices</h2>
-            <a href="notices.html" class="text-button">View All</a>
-          </div>
-          <div id="overviewNotices" class="notice-list">
-            <p style="color: var(--muted); padding: 15px;">Loading announcements...</p>
-          </div>
-        </div>
-
-        <!-- Subject Attendance summary -->
-        <div class="panel glass-panel">
-          <div class="section-head">
-            <h2>Attendance Breakdown</h2>
-            <a href="attendance.html" class="text-button">Details</a>
-          </div>
-          <div id="attendanceBars" style="padding-top: 10px;">
-            <p style="color: var(--muted); padding: 15px;">Loading subject records...</p>
-          </div>
+      <!-- Main Bento Grid Stage -->
+      <div class="bento-grid" id="dashboardBentoGrid">
+        <!-- Rendered dynamically via js/dashboard.js -->
+        <div style="grid-column: span 12; text-align: center; padding: 60px 0; color: var(--muted);">
+          <div class="spinner" style="margin: 0 auto 15px;"></div>
+          Loading your Bento Workspace...
         </div>
       </div>
     </main>
   </div>
 
-  <!-- Modal Dialog -->
-  <dialog id="actionModal" class="glass-panel" style="border-radius: var(--radius); padding: 30px; border: 1px solid var(--line); width: min(500px, 90%);">
-    <h3 id="modalTitle" style="margin-top: 0; font-size: 1.4rem;">Summary</h3>
-    <p id="modalBody" style="color: var(--muted); line-height: 1.6; margin-bottom: 20px;"></p>
-    <div style="padding: 16px; background: var(--bg); border-radius: 12px; border: 1px solid var(--line); margin-bottom: 20px; font-family: monospace; font-size: 0.88rem;">
-      <strong style="font-family: var(--font);">AI Message Preview:</strong>
-      <p id="modalPreview" style="margin: 8px 0 0; white-space: pre-wrap;"></p>
+  <!-- Dialog Modal -->
+  <dialog id="actionModal" class="glass-panel" style="border-radius: var(--radius); padding: 30px; border: 1px solid var(--line); width: min(500px, 90%); color: var(--text);">
+    <h3 id="modalTitle" style="margin-top: 0; font-size: 1.4rem;">Detail View</h3>
+    <div id="modalBody" style="color: var(--muted); line-height: 1.6; margin-bottom: 20px; font-size: 0.9rem;"></div>
+    <div id="modalExtraContainer" style="display: none; padding: 16px; background: var(--bg); border-radius: 12px; border: 1px solid var(--line); margin-bottom: 20px; font-family: monospace; font-size: 0.88rem;">
+      <strong id="modalExtraTitle">Preview:</strong>
+      <p id="modalPreview" style="margin: 8px 0 0; white-space: pre-wrap; color: var(--text);"></p>
     </div>
     <div style="display: flex; justify-content: flex-end; gap: 10px;">
-      <button class="primary-button" onclick="document.querySelector('#actionModal').close()">Approve</button>
+      <button class="primary-button" id="modalActionButton" style="display: none;">Approve</button>
       <button class="ghost-button" onclick="document.querySelector('#actionModal').close()">Close</button>
     </div>
   </dialog>

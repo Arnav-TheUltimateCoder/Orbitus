@@ -6,10 +6,15 @@ const { Pool } = require("pg");
 const DB_FILE = path.join(__dirname, "campus_aura.db");
 const FALLBACK_FILE = path.join(__dirname, "campus_db_fallback.json");
 
-let dbMode = "sqlite"; // "postgres", "sqlite", "fallback"
+let dbMode = "bootstrapping"; // "postgres", "sqlite", "fallback", "bootstrapping"
 let pgPool = null;
 let sqliteDb = null;
 let fallbackStore = {};
+
+let resolveDbReady;
+const dbReadyPromise = new Promise(resolve => {
+  resolveDbReady = resolve;
+});
 
 const HASHED_PASSWORD = bcrypt.hashSync("password123", 8);
 
@@ -94,6 +99,7 @@ async function initPostgres() {
   client.release();
   dbMode = "postgres";
   console.log("🚀 Connected to Render PostgreSQL Database.");
+  resolveDbReady(); // Resolve promise early to avoid deadlock during executeSchema/seeding
 
   // Build tables
   await executeSchema();
@@ -105,6 +111,7 @@ function initSqlite() {
   sqliteDb = new sqlite3.Database(DB_FILE);
   dbMode = "sqlite";
   console.log("Connected to local SQLite Database.");
+  resolveDbReady(); // Resolve promise early to avoid deadlock during executeSchema/seeding
 
   return new Promise((resolve, reject) => {
     sqliteDb.serialize(async () => {
@@ -122,6 +129,8 @@ function initSqlite() {
 function initFallback() {
   dbMode = "fallback";
   console.warn("⚠️ SQLite/Postgres unavailable. Falling back to JSON memory store database.");
+  resolveDbReady(); // Resolve promise early
+  
   if (fs.existsSync(FALLBACK_FILE)) {
     try {
       fallbackStore = JSON.parse(fs.readFileSync(FALLBACK_FILE, "utf8"));
@@ -151,7 +160,16 @@ async function executeSchema() {
       username TEXT UNIQUE,
       password TEXT,
       role TEXT,
-      name TEXT
+      name TEXT,
+      totp_secret TEXT,
+      totp_enabled INTEGER DEFAULT 0
+    )`,
+    `CREATE TABLE IF NOT EXISTS passkeys (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER,
+      public_key TEXT,
+      counter INTEGER,
+      transports TEXT
     )`,
     `CREATE TABLE IF NOT EXISTS students_parents (
       student_id INTEGER,
@@ -306,7 +324,8 @@ bootstrap();
 
 // Async Query Wrapper Interfaces
 const queryInterface = {
-  all: (sql, params = []) => {
+  all: async (sql, params = []) => {
+    await dbReadyPromise;
     const query = translateSql(sql);
 
     if (dbMode === "postgres") {
@@ -326,7 +345,8 @@ const queryInterface = {
     });
   },
 
-  get: (sql, params = []) => {
+  get: async (sql, params = []) => {
+    await dbReadyPromise;
     const query = translateSql(sql);
 
     if (dbMode === "postgres") {
@@ -346,19 +366,22 @@ const queryInterface = {
     });
   },
 
-  run: (sql, params = []) => {
+  run: async (sql, params = []) => {
+    await dbReadyPromise;
     const query = translateSql(sql);
 
     if (dbMode === "postgres") {
       // In Postgres, INSERT commands can support RETURNING id to match lastID behavior.
-      // If we insert, append RETURNING id
+      // If we insert, append RETURNING id (unless inserting into students_parents which lacks an id column)
       let pgQuery = query;
-      if (pgQuery.startsWith("INSERT INTO") && !pgQuery.includes("RETURNING")) {
+      const isInsert = pgQuery.trim().toUpperCase().startsWith("INSERT INTO");
+      const isStudentsParents = pgQuery.toLowerCase().includes("students_parents");
+      if (isInsert && !pgQuery.toUpperCase().includes("RETURNING") && !isStudentsParents) {
         pgQuery += " RETURNING id";
       }
 
       return pgPool.query(pgQuery, params).then(res => {
-        const lastID = res.rows[0] ? res.rows[0].id : null;
+        const lastID = (res.rows && res.rows[0]) ? res.rows[0].id : null;
         return { lastID, changes: res.rowCount };
       });
     }
