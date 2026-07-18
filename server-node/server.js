@@ -15,6 +15,7 @@ const noticesRouter = require("./routes/notices");
 const billingRouter = require("./routes/billing");
 const adminRouter = require("./routes/admin");
 const analyticsRouter = require("./routes/analytics");
+const platformRouter = require("./routes/platform");
 
 const PORT = process.env.PORT || 3000;
 const WEB_DIR = path.join(__dirname, "..", "web");
@@ -45,6 +46,7 @@ app.use("/api/notices", noticesRouter);
 app.use("/api/billing", billingRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/analytics", analyticsRouter);
+app.use("/api/platform", platformRouter);
 
 // Health check endpoint
 app.get("/api/health", (req, res) => {

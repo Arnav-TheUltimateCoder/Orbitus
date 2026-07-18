@@ -45,10 +45,14 @@ function renderGlobalHeaderActions(user) {
 async function renderStudentDashboard(container, user) {
   // Fetch required data
   let attendance = [], grades = [], notices = [];
+  let lockerFiles = [], timetable = [], transit = null;
   try {
     attendance = await apiFetch("/api/attendance");
     grades = await apiFetch("/api/grades");
     notices = await apiFetch("/api/notices");
+    lockerFiles = await apiFetch("/api/platform/locker");
+    timetable = await apiFetch("/api/platform/timetable");
+    transit = await apiFetch("/api/platform/transit");
   } catch (e) { console.error(e); }
 
   // Process data
@@ -141,16 +145,18 @@ async function renderStudentDashboard(container, user) {
     <div class="bento-card span-4">
       <h3>📁 Virtual Student Locker</h3>
       <div class="bento-card-body">
-        <div class="locker-uploader" onclick="simulateLockerUpload()">
+        <div class="locker-uploader" onclick="uploadLockerFile()">
           <span style="font-size:1.5rem;">📤</span>
-          <p style="margin:6px 0 0; font-size:0.8rem; font-weight:700;">Drag or click to upload study files</p>
-          <span style="font-size:0.7rem; color:var(--muted);">Limit 10MB per file</span>
+          <p style="margin:6px 0 0; font-size:0.8rem; font-weight:700;">Click to upload study files</p>
+          <span style="font-size:0.7rem; color:var(--muted);">Saves to cloud database</span>
         </div>
         <div class="locker-files-list" id="studentLockerFiles">
-          <div class="locker-file-item">
-            <span>📖 maths_formula_sheet.pdf</span>
-            <span style="color:var(--muted); font-size:0.7rem;">1.2 MB</span>
-          </div>
+          ${lockerFiles.map(f => `
+            <div class="locker-file-item">
+              <span>📖 ${f.filename}</span>
+              <span style="color:var(--muted); font-size:0.7rem;">${f.filesize}</span>
+            </div>
+          `).join("") || '<div style="color:var(--muted); font-size:0.85rem; padding:10px;">Locker is empty</div>'}
         </div>
       </div>
     </div>
@@ -160,20 +166,15 @@ async function renderStudentDashboard(container, user) {
       <h3>⏰ Daily Timetable</h3>
       <div class="bento-card-body">
         <div style="display:flex; flex-direction:column; gap:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:var(--bg); border-radius:10px; border-left:4px solid var(--accent);">
-            <div>
-              <strong>09:00 - 10:15</strong>
-              <div style="font-size:0.75rem; color:var(--muted);">Mathematics (Calculus)</div>
+          ${timetable.map(c => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:var(--bg); border-radius:10px; border-left:4px solid var(--accent);">
+              <div>
+                <strong>${c.start_time} - ${c.end_time}</strong>
+                <div style="font-size:0.75rem; color:var(--muted);">${c.subject}</div>
+              </div>
+              <span class="chip" style="background:var(--accent-soft); color:var(--accent-strong);">${c.room}</span>
             </div>
-            <span class="chip" style="background:var(--accent-soft); color:var(--accent-strong);">Room 3B</span>
-          </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:var(--bg); border-radius:10px; border-left:4px solid #cc0000;">
-            <div>
-              <strong>10:30 - 11:45</strong>
-              <div style="font-size:0.75rem; color:var(--muted);">Physics (Wave Optics)</div>
-            </div>
-            <span class="chip" style="background:#fce8e6; color:#cc0000;">Lab 2</span>
-          </div>
+          `).join("") || '<div style="color:var(--muted); font-size:0.85rem;">No classes today</div>'}
         </div>
       </div>
     </div>
@@ -199,8 +200,8 @@ async function renderStudentDashboard(container, user) {
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:20px;">
           <div>
             <strong>🚌 Bus Transit Status</strong>
-            <p style="margin:5px 0 0; font-size:0.8rem; color:var(--muted);">Route B Coordinator: Rajesh Kumar</p>
-            <p style="margin:3px 0 0; font-size:0.8rem; color:var(--accent-strong);">GPS Coordinates: Loading...</p>
+            <p style="margin:5px 0 0; font-size:0.8rem; color:var(--muted);">${transit ? transit.route : "Route B Telemetry"}</p>
+            <p style="margin:3px 0 0; font-size:0.8rem; color:var(--accent-strong);" id="transitCoordinatesText">GPS Coordinates: ${transit ? `${transit.lat.toFixed(4)}, ${transit.lng.toFixed(4)}` : "Unavailable"}</p>
             <a href="transit" class="text-button" style="margin-top:10px; display:inline-block;">Open GPS Live Tracker</a>
           </div>
           <div>
@@ -234,8 +235,8 @@ async function renderStudentDashboard(container, user) {
     </div>
   `;
 
-  // Start live transit telemetry simulator
-  simulateTransitCoordinates();
+  // Start live transit telemetry listener
+  listenTransitCoordinates();
 }
 
 // ==========================================
@@ -385,6 +386,11 @@ async function renderParentDashboard(container, user) {
 // 3. TEACHER DASHBOARD RENDERING (16 Items)
 // ==========================================
 async function renderTeacherDashboard(container, user) {
+  let leaves = [];
+  try {
+    leaves = await apiFetch("/api/platform/leave");
+  } catch (err) { console.error("Leaves failed:", err); }
+
   container.innerHTML = `
     <!-- Card 1: One-tap Attendance & Leave Approvals (1, 11) -->
     <div class="bento-card span-7 row-span-2">
@@ -411,12 +417,16 @@ async function renderTeacherDashboard(container, user) {
         </div>
 
         <h4 style="margin:15px 0 8px; font-size:0.9rem;">Review Leave Applications</h4>
-        <div style="padding:10px; background:rgba(11,93,85,0.06); border-radius:10px; border-left:4px solid var(--accent-strong); font-size:0.8rem;">
-          <p style="margin:0 0 5px 0;"><strong>Aarav Mehta:</strong> Fever clinic checkup (Requested by Mrs. Mehta)</p>
-          <div style="display:flex; gap:10px; margin-top:8px;">
-            <button class="small-button" style="background:var(--accent-strong); color:white; font-size:0.75rem;" onclick="approveLeave(1)">Approve</button>
-            <button class="small-button" style="background:transparent; border:1px solid var(--line); font-size:0.75rem;" onclick="denyLeave(1)">Reject</button>
-          </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          ${leaves.filter(l => l.status === "Pending").map(l => `
+            <div style="padding:10px; background:rgba(11,93,85,0.06); border-radius:10px; border-left:4px solid var(--accent-strong); font-size:0.8rem;">
+              <p style="margin:0 0 5px 0;"><strong>${l.student_name}:</strong> ${l.reason} (${l.date})</p>
+              <div style="display:flex; gap:10px; margin-top:8px;">
+                <button class="small-button" style="background:var(--accent-strong); color:white; font-size:0.75rem;" onclick="approveLeave(${l.id})">Approve</button>
+                <button class="small-button" style="background:transparent; border:1px solid var(--line); font-size:0.75rem;" onclick="denyLeave(${l.id})">Reject</button>
+              </div>
+            </div>
+          `).join("") || '<div style="color:var(--muted); font-size:0.8rem;">No pending leave applications</div>'}
         </div>
       </div>
     </div>
@@ -600,26 +610,20 @@ async function renderAdminDashboard(container, user) {
 // ==========================================
 
 // Simulate file upload in student personal locker (15)
-window.simulateLockerUpload = function() {
-  const mockFiles = [
-    "physics_lab_notes.pdf",
-    "english_essay_draft.docx",
-    "math_calculus_worksheet.pdf",
-    "chemistry_elements_chart.jpg"
-  ];
-  const randomFile = mockFiles[Math.floor(Math.random() * mockFiles.length)];
-  const container = document.getElementById("studentLockerFiles");
-  if (!container) return;
-
-  const size = (Math.random() * 4 + 1).toFixed(1);
-  const fileDiv = document.createElement("div");
-  fileDiv.className = "locker-file-item";
-  fileDiv.innerHTML = `
-    <span>📖 ${randomFile}</span>
-    <span style="color:var(--muted); font-size:0.7rem;">${size} MB</span>
-  `;
-  container.prepend(fileDiv);
-  alert(`Successfully uploaded file: ${randomFile} to your Virtual Locker!`);
+window.uploadLockerFile = async function() {
+  const filename = prompt("Enter file name to upload to cloud locker:");
+  if (!filename) return;
+  const size = (Math.random() * 4 + 1).toFixed(1) + " MB";
+  try {
+    await apiFetch("/api/platform/locker", {
+      method: "POST",
+      body: JSON.stringify({ filename, filesize: size })
+    });
+    alert(`File "${filename}" uploaded and saved to your cloud locker!`);
+    location.reload();
+  } catch (err) {
+    alert("Upload failed: " + err.message);
+  }
 };
 
 // Simulate student tasks checkboxes
@@ -638,29 +642,36 @@ window.openTeacherDM = function() {
   }
 };
 
-// Simulate Live GPS Bus Coordinates Telemetry
-let transitInterval = null;
-function simulateTransitCoordinates() {
-  if (transitInterval) clearInterval(transitInterval);
+// Listen to Live GPS Bus Coordinates Telemetry via WebSockets
+let dashboardTransitWS = null;
+function listenTransitCoordinates() {
+  if (dashboardTransitWS) {
+    try { dashboardTransitWS.close(); } catch(e){}
+  }
   
-  // Coordinate ranges close to campus
-  let lat = 18.5204;
-  let lng = 73.8567;
+  const host = window.location.host;
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const wsUrl = `${protocol}//${host}/v1/streaming/transit/live`;
   
-  const bentoGrid = document.getElementById("dashboardBentoGrid");
+  dashboardTransitWS = new WebSocket(wsUrl);
   
-  transitInterval = setInterval(() => {
-    lat += (Math.random() - 0.5) * 0.0005;
-    lng += (Math.random() - 0.5) * 0.0005;
-    
-    // Find telemetry string
-    const cards = bentoGrid.querySelectorAll("p");
-    cards.forEach(p => {
-      if (p.textContent.startsWith("GPS Coordinates:")) {
-        p.textContent = `GPS Coordinates: Lat ${lat.toFixed(5)}, Lng ${lng.toFixed(5)} (Active)`;
+  dashboardTransitWS.onopen = () => {
+    const user = JSON.parse(localStorage.getItem("orbitus_user") || "{}");
+    dashboardTransitWS.send(JSON.stringify({
+      type: "join",
+      orgId: user.org_id || 1
+    }));
+  };
+  
+  dashboardTransitWS.onmessage = (event) => {
+    try {
+      const update = JSON.parse(event.data);
+      const txt = document.getElementById("transitCoordinatesText");
+      if (txt) {
+        txt.textContent = `GPS Coordinates: ${update.latitude.toFixed(5)}, ${update.longitude.toFixed(5)} (${Math.round(update.speedKmph)} km/h)`;
       }
-    });
-  }, 3000);
+    } catch(e){}
+  };
 }
 
 // Generate Visitor Gatepass QR (Parent Item 9)
@@ -755,21 +766,47 @@ window.submitTicket = function() {
 };
 
 // Approve leave requests (Teacher Item 11)
-window.approveLeave = function(id) {
-  alert("Student leave request APPROVED. Attendance roster updated.");
+window.approveLeave = async function(id) {
+  try {
+    await apiFetch("/api/platform/leave/approve", {
+      method: "POST",
+      body: JSON.stringify({ id, status: "Approved" })
+    });
+    alert("Leave request approved!");
+    location.reload();
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
 };
-window.denyLeave = function(id) {
-  alert("Student leave request rejected.");
+window.denyLeave = async function(id) {
+  try {
+    await apiFetch("/api/platform/leave/approve", {
+      method: "POST",
+      body: JSON.stringify({ id, status: "Rejected" })
+    });
+    alert("Leave request rejected!");
+    location.reload();
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
 };
 
 // Submit leave request (Parent Item 8)
-window.submitLeaveRequest = function(event) {
+window.submitLeaveRequest = async function(event) {
   event.preventDefault();
   const reason = document.getElementById("parentLeaveReason").value;
   const date = document.getElementById("parentLeaveDate").value;
-  alert(`Leave request for ${date} ("${reason}") submitted successfully to class teacher Prof. Sharma!`);
-  document.getElementById("parentLeaveReason").value = "";
-  document.getElementById("parentLeaveDate").value = "";
+  try {
+    await apiFetch("/api/platform/leave", {
+      method: "POST",
+      body: JSON.stringify({ reason, date })
+    });
+    alert(`Leave request for ${date} ("${reason}") submitted successfully to class teacher!`);
+    document.getElementById("parentLeaveReason").value = "";
+    document.getElementById("parentLeaveDate").value = "";
+  } catch (err) {
+    alert("Leave request failed: " + err.message);
+  }
 };
 
 // Log Student Attendance (Teacher Item 1)
@@ -1146,5 +1183,60 @@ window.triggerSafetyAgent = async function() {
       .replace(/\n\n/g, "<br>");
   } catch (err) {
     resDiv.textContent = `Error: ${err.message}`;
+  }
+};
+
+window.configureRoutes = async function() {
+  const newPath = prompt("Enter new school bus route configuration:");
+  if (!newPath) return;
+  try {
+    await apiFetch("/api/platform/config", {
+      method: "POST",
+      body: JSON.stringify({ key: "bus_routes", value: newPath })
+    });
+    alert("Bus route configurations updated in database!");
+  } catch (err) {
+    alert("Failed to save: " + err.message);
+  }
+};
+
+window.configureCensorWords = async function() {
+  const newWords = prompt("Enter banned words (separated by commas):");
+  if (!newWords) return;
+  try {
+    await apiFetch("/api/platform/config", {
+      method: "POST",
+      body: JSON.stringify({ key: "banned_words", value: newWords })
+    });
+    alert("Banned words list updated in database!");
+  } catch (err) {
+    alert("Failed to save: " + err.message);
+  }
+};
+
+window.downloadPayslip = async function() {
+  try {
+    const slips = await apiFetch("/api/platform/payroll");
+    if (slips.length > 0) {
+      alert(`Payslip for ${slips[0].month} (Amount: ₹${slips[0].amount}) downloaded!`);
+    } else {
+      alert("No payroll records found for your teacher account.");
+    }
+  } catch (err) {
+    alert("Failed: " + err.message);
+  }
+};
+
+window.logAttendance = async function(studentId, status) {
+  const subject = "Mathematics";
+  const date = new Date().toISOString().split("T")[0];
+  try {
+    await apiFetch("/api/attendance", {
+      method: "POST",
+      body: JSON.stringify({ student_id: studentId, subject, date, status })
+    });
+    alert(`Logged attendance for Student #${studentId} as ${status} in database!`);
+  } catch (err) {
+    alert("Failed: " + err.message);
   }
 };

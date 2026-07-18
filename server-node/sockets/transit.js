@@ -1,34 +1,63 @@
 const WebSocket = require("ws");
+const db = require("../db");
 
 const transitConnections = new Set();
 
 function handleTransitConnection(ws) {
   transitConnections.add(ws);
 
-  let latitude = 28.6139;
-  let longitude = 77.2090;
+  let interval;
 
-  const interval = setInterval(() => {
-    if (ws.readyState !== WebSocket.OPEN) {
-      clearInterval(interval);
-      return;
+  ws.on("message", async (message) => {
+    try {
+      const payload = JSON.parse(message);
+
+      if (payload.type === "join") {
+        ws.orgId = parseInt(payload.orgId) || 1;
+
+        // Fetch starting coordinates from DB
+        let lat = 18.5204;
+        let lng = 73.8567;
+        let route = "Route B";
+
+        try {
+          const telemetry = await db.get("SELECT * FROM transit_telemetry WHERE org_id = ?", [ws.orgId]);
+          if (telemetry) {
+            lat = telemetry.lat;
+            lng = telemetry.lng;
+            route = telemetry.route;
+          }
+        } catch (err) {
+          console.error("Failed to fetch transit start coordinates:", err);
+        }
+
+        // Periodically broadcast updates
+        interval = setInterval(() => {
+          if (ws.readyState !== WebSocket.OPEN) {
+            clearInterval(interval);
+            return;
+          }
+
+          // Move the bus slightly
+          lat += 0.0001 + Math.random() * 0.0001;
+          lng += 0.0001 - Math.random() * 0.00005;
+          const speedKmph = 30 + Math.random() * 15;
+
+          ws.send(JSON.stringify({
+            busNumber: route,
+            latitude: lat,
+            longitude: lng,
+            speedKmph: speedKmph
+          }));
+        }, 1500);
+      }
+    } catch (err) {
+      console.error("Transit message error:", err);
     }
-
-    // Increment coordinates simulated movement
-    latitude += 0.0001 + Math.random() * 0.0001;
-    longitude += 0.0001 - Math.random() * 0.00005;
-    const speedKmph = 30 + Math.random() * 15;
-
-    ws.send(JSON.stringify({
-      busNumber: "12",
-      latitude,
-      longitude,
-      speedKmph
-    }));
-  }, 1500);
+  });
 
   ws.on("close", () => {
-    clearInterval(interval);
+    if (interval) clearInterval(interval);
     transitConnections.delete(ws);
   });
 }

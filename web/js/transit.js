@@ -22,6 +22,12 @@ function connectTransitWS() {
   transitWS.onopen = () => {
     dot.className = "status-dot connected";
     text.textContent = "Live GPS stream active";
+
+    const user = JSON.parse(localStorage.getItem("orbitus_user") || "{}");
+    transitWS.send(JSON.stringify({
+      type: "join",
+      orgId: user.org_id || 1
+    }));
   };
 
   transitWS.onmessage = (event) => {

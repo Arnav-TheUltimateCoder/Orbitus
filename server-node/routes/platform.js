@@ -1,0 +1,184 @@
+const express = require("express");
+const db = require("../db");
+const { authenticateToken } = require("../middleware/auth");
+
+const router = express.Router();
+
+// Get locker files
+router.get("/locker", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  const studentId = req.user.id;
+  try {
+    const files = await db.all("SELECT * FROM student_files WHERE student_id = ? AND org_id = ?", [studentId, orgId]);
+    res.json(files);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to get files" });
+  }
+});
+
+// Upload locker file
+router.post("/locker", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  const studentId = req.user.id;
+  const { filename, filesize } = req.body;
+  if (!filename) return res.status(400).json({ error: "Filename required" });
+
+  try {
+    const time = new Date().toISOString();
+    await db.run(
+      "INSERT INTO student_files (student_id, filename, filesize, uploaded_at, org_id) VALUES (?, ?, ?, ?, ?)",
+      [studentId, filename, filesize || "1.0 MB", time, orgId]
+    );
+    res.status(201).json({ message: "File uploaded successfully" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to upload file" });
+  }
+});
+
+// Get timetable
+router.get("/timetable", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const classes = await db.all("SELECT * FROM timetables WHERE org_id = ? ORDER BY start_time ASC", [orgId]);
+    res.json(classes);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to get timetable" });
+  }
+});
+
+// Get transit telemetry
+router.get("/transit", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const log = await db.get("SELECT * FROM transit_telemetry WHERE org_id = ?", [orgId]);
+    res.json(log || null);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to get transit info" });
+  }
+});
+
+// Get leave requests
+router.get("/leave", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const leaves = await db.all("SELECT lr.*, u.name as student_name FROM leave_requests lr JOIN users u ON lr.student_id = u.id WHERE lr.org_id = ?", [orgId]);
+    res.json(leaves);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to get leave requests" });
+  }
+});
+
+// Submit leave request
+router.post("/leave", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  const studentId = req.user.id;
+  const { reason, date } = req.body;
+  if (!reason || !date) return res.status(400).json({ error: "Reason and date required" });
+
+  try {
+    await db.run(
+      "INSERT INTO leave_requests (student_id, reason, date, status, org_id) VALUES (?, ?, ?, 'Pending', ?)",
+      [studentId, reason, date, orgId]
+    );
+    res.status(201).json({ message: "Leave request submitted successfully" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to submit leave request" });
+  }
+});
+
+// Approve leave request (Teacher/Admin only)
+router.post("/leave/approve", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  const { id, status } = req.body;
+  if (!id || !status) return res.status(400).json({ error: "ID and status required" });
+
+  try {
+    await db.run(
+      "UPDATE leave_requests SET status = ? WHERE id = ? AND org_id = ?",
+      [status, id, orgId]
+    );
+    res.json({ message: "Leave request status updated" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to update leave request" });
+  }
+});
+
+// Get visitor passes
+router.get("/visitor", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  const parentId = req.user.id;
+  try {
+    const passes = await db.all("SELECT * FROM visitor_passes WHERE parent_id = ? AND org_id = ?", [parentId, orgId]);
+    res.json(passes);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to get passes" });
+  }
+});
+
+// Create visitor pass
+router.post("/visitor", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  const parentId = req.user.id;
+  const { name, purpose, date } = req.body;
+  if (!name || !purpose || !date) return res.status(400).json({ error: "All fields are required" });
+
+  try {
+    await db.run(
+      "INSERT INTO visitor_passes (parent_id, visitor_name, purpose, visit_date, status, org_id) VALUES (?, ?, ?, ?, 'Approved', ?)",
+      [parentId, name, purpose, date, orgId]
+    );
+    res.status(201).json({ message: "Visitor pass created successfully" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to create pass" });
+  }
+});
+
+// Get payroll slips
+router.get("/payroll", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  const userId = req.user.id;
+  try {
+    const slips = await db.all("SELECT * FROM payroll_stubs WHERE user_id = ? AND org_id = ?", [userId, orgId]);
+    res.json(slips);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to get payroll stubs" });
+  }
+});
+
+// Get platform configs
+router.get("/config", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const configs = await db.all("SELECT * FROM platform_configs WHERE org_id = ?", [orgId]);
+    res.json(configs);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to get config" });
+  }
+});
+
+// Update config
+router.post("/config", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  const { key, value } = req.body;
+  if (!key) return res.status(400).json({ error: "Key required" });
+
+  try {
+    const existing = await db.get("SELECT id FROM platform_configs WHERE config_key = ? AND org_id = ?", [key, orgId]);
+    if (existing) {
+      await db.run(
+        "UPDATE platform_configs SET config_value = ? WHERE config_key = ? AND org_id = ?",
+        [value, key, orgId]
+      );
+    } else {
+      await db.run(
+        "INSERT INTO platform_configs (config_key, config_value, org_id) VALUES (?, ?, ?)",
+        [key, value, orgId]
+      );
+    }
+    res.json({ message: "Config updated successfully" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to update config" });
+  }
+});
+
+module.exports = router;

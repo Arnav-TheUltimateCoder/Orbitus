@@ -68,6 +68,27 @@ const initialSeedData = {
   ],
   moderation_alerts: [
     { id: 1, username: "student@school.test", message: "Let's cheat on physics test", timestamp: "2026-06-27T12:10:00Z", org_id: 1 }
+  ],
+  student_files: [
+    { id: 1, student_id: 1, filename: "maths_formula_sheet.pdf", filesize: "1.2 MB", uploaded_at: "2026-06-27T10:00:00Z", org_id: 1 }
+  ],
+  timetables: [
+    { id: 1, subject: "Mathematics (Calculus)", start_time: "09:00", end_time: "10:15", room: "Room 3B", org_id: 1 },
+    { id: 2, subject: "Physics (Wave Optics)", start_time: "10:30", end_time: "11:45", room: "Lab 2", org_id: 1 }
+  ],
+  transit_telemetry: [
+    { id: 1, route: "Route B (No. MH-12-PQ-9087)", lat: 18.5204, lng: 73.8567, conductor: "Rajesh Kumar", driver: "Mohan Lal", updated_at: "2026-06-27T12:00:00Z", org_id: 1 }
+  ],
+  visitor_passes: [],
+  leave_requests: [
+    { id: 1, student_id: 1, reason: "Fever clinic checkup", date: "2026-07-19", status: "Pending", org_id: 1 }
+  ],
+  payroll_stubs: [
+    { id: 1, user_id: 3, month: "June 2026", amount: 45000.0, status: "Credited", org_id: 1 }
+  ],
+  platform_configs: [
+    { id: 1, config_key: "banned_words", config_value: "cheat,hack,spam", org_id: 1 },
+    { id: 2, config_key: "bus_routes", config_value: "Route A: Camp -> City Center, Route B: North Zone -> High School", org_id: 1 }
   ]
 };
 
@@ -110,7 +131,7 @@ async function initPostgres() {
   await seedDatabaseIfEmpty();
 
   // Sync auto-increment sequences for Postgres manually seeded tables
-  const serialTables = ["users", "attendance", "grades", "notices", "billing", "chat_messages", "moderation_alerts"];
+  const serialTables = ["users", "attendance", "grades", "notices", "billing", "chat_messages", "moderation_alerts", "student_files", "timetables", "transit_telemetry", "visitor_passes", "leave_requests", "payroll_stubs", "platform_configs"];
   for (const t of serialTables) {
     try {
       await pgPool.query(`SELECT setval('${t}_id_seq', COALESCE((SELECT MAX(id) FROM ${t}), 0) + 1, false)`);
@@ -253,6 +274,63 @@ async function executeSchema() {
       message TEXT,
       timestamp TEXT,
       org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS student_files (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER,
+      filename TEXT,
+      filesize TEXT,
+      uploaded_at TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS timetables (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      subject TEXT,
+      start_time TEXT,
+      end_time TEXT,
+      room TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS transit_telemetry (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      route TEXT,
+      lat REAL,
+      lng REAL,
+      conductor TEXT,
+      driver TEXT,
+      updated_at TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS visitor_passes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      parent_id INTEGER,
+      visitor_name TEXT,
+      purpose TEXT,
+      visit_date TEXT,
+      status TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS leave_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER,
+      reason TEXT,
+      date TEXT,
+      status TEXT DEFAULT 'Pending',
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS payroll_stubs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      month TEXT,
+      amount REAL,
+      status TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS platform_configs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      config_key TEXT,
+      config_value TEXT,
+      org_id INTEGER
     )`
   ];
 
@@ -290,6 +368,19 @@ async function executeSchema() {
     } catch (e) {
       // Ignore column duplication or syntax errors
     }
+  }
+
+  // Update users to have org_id = 1 if they have null org_id (fixes default seeded accounts)
+  try {
+    if (dbMode === "postgres") {
+      await pgPool.query("UPDATE users SET org_id = 1 WHERE org_id IS NULL");
+    } else if (dbMode === "sqlite") {
+      await new Promise((res) => {
+        sqliteDb.run("UPDATE users SET org_id = 1 WHERE org_id IS NULL", () => res());
+      });
+    }
+  } catch (e) {
+    console.warn("Failed migrating user org IDs:", e.message);
   }
 }
 
@@ -370,8 +461,56 @@ async function seedDatabaseIfEmpty() {
       );
     }
 
+    // Seed student_files
+    for (const sf of initialSeedData.student_files) {
+      await queryInterface.run(
+        "INSERT INTO student_files (id, student_id, filename, filesize, uploaded_at, org_id) VALUES (?, ?, ?, ?, ?, ?)",
+        [sf.id, sf.student_id, sf.filename, sf.filesize, sf.uploaded_at, sf.org_id]
+      );
+    }
+
+    // Seed timetables
+    for (const tt of initialSeedData.timetables) {
+      await queryInterface.run(
+        "INSERT INTO timetables (id, subject, start_time, end_time, room, org_id) VALUES (?, ?, ?, ?, ?, ?)",
+        [tt.id, tt.subject, tt.start_time, tt.end_time, tt.room, tt.org_id]
+      );
+    }
+
+    // Seed transit_telemetry
+    for (const tr of initialSeedData.transit_telemetry) {
+      await queryInterface.run(
+        "INSERT INTO transit_telemetry (id, route, lat, lng, conductor, driver, updated_at, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [tr.id, tr.route, tr.lat, tr.lng, tr.conductor, tr.driver, tr.updated_at, tr.org_id]
+      );
+    }
+
+    // Seed leave_requests
+    for (const lr of initialSeedData.leave_requests) {
+      await queryInterface.run(
+        "INSERT INTO leave_requests (id, student_id, reason, date, status, org_id) VALUES (?, ?, ?, ?, ?, ?)",
+        [lr.id, lr.student_id, lr.reason, lr.date, lr.status, lr.org_id]
+      );
+    }
+
+    // Seed payroll_stubs
+    for (const ps of initialSeedData.payroll_stubs) {
+      await queryInterface.run(
+        "INSERT INTO payroll_stubs (id, user_id, month, amount, status, org_id) VALUES (?, ?, ?, ?, ?, ?)",
+        [ps.id, ps.user_id, ps.month, ps.amount, ps.status, ps.org_id]
+      );
+    }
+
+    // Seed platform_configs
+    for (const pc of initialSeedData.platform_configs) {
+      await queryInterface.run(
+        "INSERT INTO platform_configs (id, config_key, config_value, org_id) VALUES (?, ?, ?, ?)",
+        [pc.id, pc.config_key, pc.config_value, pc.org_id]
+      );
+    }
+
     if (dbMode === "postgres") {
-      const serialTables = ["organizations", "users", "attendance", "grades", "notices", "billing", "chat_messages", "moderation_alerts"];
+      const serialTables = ["organizations", "users", "attendance", "grades", "notices", "billing", "chat_messages", "moderation_alerts", "student_files", "timetables", "transit_telemetry", "visitor_passes", "leave_requests", "payroll_stubs", "platform_configs"];
       for (const t of serialTables) {
         try {
           await pgPool.query(`SELECT setval('${t}_id_seq', COALESCE((SELECT MAX(id)+1 FROM ${t}), 1), false)`);
@@ -382,6 +521,78 @@ async function seedDatabaseIfEmpty() {
     }
 
     console.log("Database seeded successfully.");
+  }
+
+  // Independent check for new tables to ensure they get seeded in existing databases
+  try {
+    const fileCount = await queryInterface.get("SELECT COUNT(*) as count FROM student_files");
+    if (parseInt(fileCount.count) === 0) {
+      for (const sf of initialSeedData.student_files) {
+        await queryInterface.run(
+          "INSERT INTO student_files (id, student_id, filename, filesize, uploaded_at, org_id) VALUES (?, ?, ?, ?, ?, ?)",
+          [sf.id, sf.student_id, sf.filename, sf.filesize, sf.uploaded_at, sf.org_id]
+        );
+      }
+    }
+  } catch (e) { console.warn("Failed seeding student_files:", e.message); }
+
+  try {
+    const ttCount = await queryInterface.get("SELECT COUNT(*) as count FROM timetables");
+    if (parseInt(ttCount.count) === 0) {
+      for (const tt of initialSeedData.timetables) {
+        await queryInterface.run(
+          "INSERT INTO timetables (id, subject, start_time, end_time, room, org_id) VALUES (?, ?, ?, ?, ?, ?)",
+          [tt.id, tt.subject, tt.start_time, tt.end_time, tt.room, tt.org_id]
+        );
+      }
+    }
+  } catch (e) { console.warn("Failed seeding timetables:", e.message); }
+
+  try {
+    const trCount = await queryInterface.get("SELECT COUNT(*) as count FROM transit_telemetry");
+    if (parseInt(trCount.count) === 0) {
+      for (const tr of initialSeedData.transit_telemetry) {
+        await queryInterface.run(
+          "INSERT INTO transit_telemetry (id, route, lat, lng, conductor, driver, updated_at, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          [tr.id, tr.route, tr.lat, tr.lng, tr.conductor, tr.driver, tr.updated_at, tr.org_id]
+        );
+      }
+    }
+  } catch (e) { console.warn("Failed seeding transit_telemetry:", e.message); }
+
+  try {
+    const psCount = await queryInterface.get("SELECT COUNT(*) as count FROM payroll_stubs");
+    if (parseInt(psCount.count) === 0) {
+      for (const ps of initialSeedData.payroll_stubs) {
+        await queryInterface.run(
+          "INSERT INTO payroll_stubs (id, user_id, month, amount, status, org_id) VALUES (?, ?, ?, ?, ?, ?)",
+          [ps.id, ps.user_id, ps.month, ps.amount, ps.status, ps.org_id]
+        );
+      }
+    }
+  } catch (e) { console.warn("Failed seeding payroll_stubs:", e.message); }
+
+  try {
+    const pcCount = await queryInterface.get("SELECT COUNT(*) as count FROM platform_configs");
+    if (parseInt(pcCount.count) === 0) {
+      for (const pc of initialSeedData.platform_configs) {
+        await queryInterface.run(
+          "INSERT INTO platform_configs (id, config_key, config_value, org_id) VALUES (?, ?, ?, ?)",
+          [pc.id, pc.config_key, pc.config_value, pc.org_id]
+        );
+      }
+    }
+  } catch (e) { console.warn("Failed seeding platform_configs:", e.message); }
+
+  if (dbMode === "postgres") {
+    const newSerialTables = ["student_files", "timetables", "transit_telemetry", "payroll_stubs", "platform_configs"];
+    for (const t of newSerialTables) {
+      try {
+        await pgPool.query(`SELECT setval('${t}_id_seq', COALESCE((SELECT MAX(id)+1 FROM ${t}), 1), false)`);
+      } catch (e) {
+        console.warn(`Failed resetting sequence for table ${t}:`, e.message);
+      }
+    }
   }
 }
 
