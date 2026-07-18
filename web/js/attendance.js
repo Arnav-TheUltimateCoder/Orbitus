@@ -80,15 +80,29 @@ async function loadPersonalLogs() {
       return;
     }
 
-    // Calculate overall percentage
+    // Calculate overall percentage using C binary
     const presentCount = logs.filter(l => l.status === "Present").length;
-    const rate = Math.round((presentCount / logs.length) * 100);
-    badge.textContent = `Rate: ${rate}%`;
-
-    if (rate >= 75) {
-      badge.className = "status-badge present";
-    } else {
-      badge.className = "status-badge absent";
+    const totalCount = logs.length;
+    
+    try {
+      const calcData = await apiFetch("/api/attendance/calculate", {
+        method: "POST",
+        body: JSON.stringify({ present_days: presentCount, total_days: totalCount })
+      });
+      badge.textContent = `Rate: ${calcData.attendance} (${calcData.status})`;
+      if (parseFloat(calcData.attendance) >= 75) {
+        badge.className = "status-badge present";
+      } else {
+        badge.className = "status-badge absent";
+      }
+    } catch (e) {
+      const rate = Math.round((presentCount / totalCount) * 100);
+      badge.textContent = `Rate: ${rate}%`;
+      if (rate >= 75) {
+        badge.className = "status-badge present";
+      } else {
+        badge.className = "status-badge absent";
+      }
     }
 
     tbody.innerHTML = logs

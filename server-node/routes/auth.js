@@ -14,9 +14,47 @@ const {
 const router = express.Router();
 const challengeCache = new Map(); // Simple server memory cache for WebAuthn challenges
 
+// === 0. Registration Endpoint ===
+router.post("/register", async (req, res) => {
+  const { name, email, password, role, org_id } = req.body;
+  if (!name || !email || !password || !role || !org_id) {
+    return res.status(400).json({ error: "Name, email, password, role, and organization are required." });
+  }
+
+  try {
+    // Check if account already exists
+    const existing = await db.get("SELECT * FROM users WHERE email = ? OR username = ?", [email, email]);
+    if (existing) {
+      return res.status(400).json({ error: "Email or username is already registered." });
+    }
+
+    const hashedPassword = bcrypt.hashSync(password, 8);
+    const result = await db.run(
+      "INSERT INTO users (name, email, username, password, role, org_id) VALUES (?, ?, ?, ?, ?, ?)",
+      [name, email, email, hashedPassword, role, parseInt(org_id)]
+    );
+
+    // Generate immediate login session token
+    const token = jwt.sign(
+      { id: result.lastID, email, role, name, org_id: parseInt(org_id) },
+      JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+
+    res.status(201).json({
+      token,
+      user: { id: result.lastID, email, role, name, org_id: parseInt(org_id) },
+      message: "Account registered successfully"
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Internal server registration failure." });
+  }
+});
+
 // === 1. Standard Login Endpoint ===
 router.post("/login", async (req, res) => {
-  const { username, password, role } = req.body;
+  const { username, password, role, org_id } = req.body;
   if (!username || !password) {
     return res.status(400).json({ error: "Username/Email and password required" });
   }
@@ -32,9 +70,22 @@ router.post("/login", async (req, res) => {
       return res.status(401).json({ error: `Account exists but is not registered as: ${role}` });
     }
 
+    // Tenant safety check
+    if (org_id && user.org_id && parseInt(user.org_id) !== parseInt(org_id)) {
+      return res.status(401).json({ error: "You are not registered under this organization workspace" });
+    }
+
     const validPassword = bcrypt.compareSync(password, user.password);
     if (!validPassword && user.password !== "oauth-user-no-pwd") {
       return res.status(401).json({ error: "Invalid credentials" });
+    }
+
+    // Verify organization status
+    if (user.org_id) {
+      const org = await db.get("SELECT status FROM organizations WHERE id = ?", [user.org_id]);
+      if (org && org.status === "Suspended") {
+        return res.status(403).json({ error: "Workspace Suspended. Contact school administration or billing." });
+      }
     }
 
     // Check if 2FA is active for this user
@@ -47,14 +98,14 @@ router.post("/login", async (req, res) => {
 
     // If no 2FA, complete login immediately
     const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role, name: user.name },
+      { id: user.id, email: user.email, role: user.role, name: user.name, org_id: user.org_id },
       JWT_SECRET,
       { expiresIn: "24h" }
     );
 
     res.json({
       token,
-      user: { id: user.id, email: user.email, role: user.role, name: user.name }
+      user: { id: user.id, email: user.email, role: user.role, name: user.name, org_id: user.org_id }
     });
   } catch (error) {
     console.error(error);
@@ -119,13 +170,13 @@ router.post("/totp/login-verify", async (req, res) => {
     const isVerified = verifyTOTP(code, user.totp_secret);
     if (isVerified) {
       const token = jwt.sign(
-        { id: user.id, email: user.email, role: user.role, name: user.name },
+        { id: user.id, email: user.email, role: user.role, name: user.name, org_id: user.org_id },
         JWT_SECRET,
         { expiresIn: "24h" }
       );
       res.json({
         token,
-        user: { id: user.id, email: user.email, role: user.role, name: user.name }
+        user: { id: user.id, email: user.email, role: user.role, name: user.name, org_id: user.org_id }
       });
     } else {
       res.status(400).json({ error: "Invalid 2FA verification code." });
@@ -280,7 +331,7 @@ router.post("/passkey/login-verify", async (req, res) => {
 
       // Complete login
       const token = jwt.sign(
-        { id: user.id, email: user.email, role: user.role, name: user.name },
+        { id: user.id, email: user.email, role: user.role, name: user.name, org_id: user.org_id },
         JWT_SECRET,
         { expiresIn: "24h" }
       );
@@ -288,7 +339,7 @@ router.post("/passkey/login-verify", async (req, res) => {
       res.json({
         verified: true,
         token,
-        user: { id: user.id, email: user.email, role: user.role, name: user.name }
+        user: { id: user.id, email: user.email, role: user.role, name: user.name, org_id: user.org_id }
       });
     } else {
       res.status(400).json({ error: "Passkey assertion check failed" });
@@ -310,7 +361,7 @@ router.get("/google", (req, res) => {
 
   if (!clientID) {
     // If no client credentials configured, route to mock chooser with instructions
-    return res.redirect(`/oauth-mock.html?error=no_credentials`);
+    return res.redirect(`/oauth-mock?error=no_credentials`);
   }
 
   const url = `https://accounts.google.com/o/oauth2/v2/auth?` +
@@ -326,7 +377,7 @@ router.get("/google", (req, res) => {
 // Google OAuth callback receiver
 router.get("/google/callback", async (req, res) => {
   const { code } = req.query;
-  if (!code) return res.redirect(`/login.html?error=${encodeURIComponent("Google auth canceled")}`);
+  if (!code) return res.redirect(`/login?error=${encodeURIComponent("Google auth canceled")}`);
 
   const clientID = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -370,20 +421,89 @@ router.get("/google/callback", async (req, res) => {
 
     // Check 2FA
     if (user.totp_enabled === 1) {
-      return res.redirect(`/login.html?require2fa=true&userId=${user.id}`);
+      return res.redirect(`/login?require2fa=true&userId=${user.id}`);
     }
 
     // Sign APP session token
     const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role, name: user.name },
+      { id: user.id, email: user.email, role: user.role, name: user.name, org_id: user.org_id },
       JWT_SECRET,
       { expiresIn: "24h" }
     );
 
-    res.redirect(`/login.html?token=${token}&user=${encodeURIComponent(JSON.stringify(user))}`);
+    res.redirect(`/login?token=${token}&user=${encodeURIComponent(JSON.stringify(user))}`);
   } catch (err) {
     console.error("Google callback exchange error:", err);
-    res.redirect(`/login.html?error=${encodeURIComponent(err.message)}`);
+    res.redirect(`/login?error=${encodeURIComponent(err.message)}`);
+  }
+});
+
+// Onboard School Workspace
+router.post("/register-org", async (req, res) => {
+  const { orgName, orgSlug, orgPlan, adminName, adminEmail, adminPassword } = req.body;
+  if (!orgName || !orgSlug || !orgPlan || !adminName || !adminEmail || !adminPassword) {
+    return res.status(400).json({ error: "All fields are required to onboard a workspace." });
+  }
+
+  try {
+    const existingOrg = await db.get("SELECT * FROM organizations WHERE slug = ?", [orgSlug.toLowerCase().trim()]);
+    if (existingOrg) {
+      return res.status(400).json({ error: "Workspace URL slug is already taken." });
+    }
+
+    const existingUser = await db.get("SELECT * FROM users WHERE email = ?", [adminEmail]);
+    if (existingUser) {
+      return res.status(400).json({ error: "Administrator email is already registered." });
+    }
+
+    // Insert Organization
+    const orgResult = await db.run(
+      "INSERT INTO organizations (name, slug, plan, status, created_at) VALUES (?, ?, ?, 'Active', ?)",
+      [orgName.trim(), orgSlug.toLowerCase().trim(), orgPlan, new Date().toISOString()]
+    );
+    const orgId = orgResult.lastID;
+
+    // Insert Administrator User
+    const hashedPwd = bcrypt.hashSync(adminPassword, 8);
+    const userResult = await db.run(
+      "INSERT INTO users (name, email, username, password, role, org_id) VALUES (?, ?, ?, ?, 'admin', ?)",
+      [adminName.trim(), adminEmail.trim(), adminEmail.trim(), hashedPwd, orgId]
+    );
+
+    // Create Initial Invoice
+    const price = orgPlan === "Growth" ? 49.0 : (orgPlan === "Enterprise" ? 199.0 : 0.0);
+    const nextDue = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+    await db.run(
+      "INSERT INTO tenant_billing (org_id, amount, status, due_date) VALUES (?, ?, 'Paid', ?)",
+      [orgId, price, nextDue]
+    );
+
+    // Sign Session
+    const token = jwt.sign(
+      { id: userResult.lastID, email: adminEmail, role: "admin", name: adminName, org_id: orgId },
+      JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+
+    res.status(201).json({
+      token,
+      user: { id: userResult.lastID, email: adminEmail, role: "admin", name: adminName, org_id: orgId },
+      message: "Workspace registered successfully"
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to onboard school workspace." });
+  }
+});
+
+// List all active school workspaces for login dropdown selection
+router.get("/organizations", async (req, res) => {
+  try {
+    const orgs = await db.all("SELECT id, name, slug FROM organizations WHERE status = 'Active'");
+    res.json({ organizations: orgs });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to retrieve organization list." });
   }
 });
 

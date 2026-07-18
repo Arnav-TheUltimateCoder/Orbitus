@@ -5,17 +5,17 @@ document.addEventListener("DOMContentLoaded", () => {
   const token = localStorage.getItem("orbitus_token");
   const userStr = localStorage.getItem("orbitus_user");
   const currentUser = userStr ? JSON.parse(userStr) : null;
-  const isLoginPage = window.location.pathname.includes("login.html") || window.location.pathname === "/";
+  const isLoginPage = window.location.pathname.includes("login") || window.location.pathname === "/" || window.location.pathname === "/login.html";
 
   // 1. Auth Route Guards
   if (!token || !currentUser) {
     if (!isLoginPage) {
-      window.location.href = "login.html";
+      window.location.href = "login";
       return;
     }
   } else {
     if (isLoginPage) {
-      window.location.href = "dashboard.html";
+      window.location.href = "dashboard";
       return;
     }
   }
@@ -54,12 +54,15 @@ function renderSidebar(user) {
   if (!sidebar) return;
 
   const currentPath = window.location.pathname;
-  const isActive = (path) => currentPath.includes(path) ? "active" : "";
+  const isActive = (path) => {
+    const base = path.replace(".html", "");
+    return currentPath.endsWith("/" + base) || currentPath.endsWith("/" + path) ? "active" : "";
+  };
 
   let adminNav = "";
   if (user.role === "admin") {
     adminNav = `
-      <a href="admin.html" class="nav-link ${isActive("admin.html")}">
+      <a href="admin" class="nav-link ${isActive("admin")}">
         <span class="nav-icon">⚙️</span>
         <span>Principal Desk</span>
       </a>
@@ -76,31 +79,31 @@ function renderSidebar(user) {
     </div>
 
     <nav class="nav-list">
-      <a href="dashboard.html" class="nav-link ${isActive("dashboard.html")}">
+      <a href="dashboard" class="nav-link ${isActive("dashboard")}">
         <span class="nav-icon">📊</span>
         <span>Overview</span>
       </a>
-      <a href="attendance.html" class="nav-link ${isActive("attendance.html")}">
+      <a href="attendance" class="nav-link ${isActive("attendance")}">
         <span class="nav-icon">📅</span>
         <span>Attendance</span>
       </a>
-      <a href="grades.html" class="nav-link ${isActive("grades.html")}">
+      <a href="grades" class="nav-link ${isActive("grades")}">
         <span class="nav-icon">📝</span>
         <span>Grade Pulse</span>
       </a>
-      <a href="notices.html" class="nav-link ${isActive("notices.html")}">
+      <a href="notices" class="nav-link ${isActive("notices")}">
         <span class="nav-icon">📢</span>
         <span>Notices</span>
       </a>
-      <a href="transit.html" class="nav-link ${isActive("transit.html")}">
+      <a href="transit" class="nav-link ${isActive("transit")}">
         <span class="nav-icon">🚌</span>
         <span>Live Transit</span>
       </a>
-      <a href="chat.html" class="nav-link ${isActive("chat.html")}">
+      <a href="chat" class="nav-link ${isActive("chat")}">
         <span class="nav-icon">💬</span>
         <span>Council Chat</span>
       </a>
-      <a href="billing.html" class="nav-link ${isActive("billing.html")}">
+      <a href="billing" class="nav-link ${isActive("billing")}">
         <span class="nav-icon">💳</span>
         <span>Tuition & Fees</span>
       </a>
@@ -212,7 +215,7 @@ window.clearEmergency = function() {
 window.logout = function() {
   localStorage.removeItem("orbitus_token");
   localStorage.removeItem("orbitus_user");
-  window.location.href = "login.html";
+  window.location.href = "login";
 };
 
 // Global API Fetch Helper with Auth Header injected

@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (!user || user.role !== "admin") {
     // Route guard safety
-    window.location.href = "dashboard.html";
+    window.location.href = "dashboard";
     return;
   }
 

@@ -8,17 +8,25 @@ function handleEmergencyConnection(ws) {
   ws.on("message", (message) => {
     try {
       const payload = JSON.parse(message);
+      
+      if (payload.action === "join") {
+        ws.orgId = parseInt(payload.orgId) || 1;
+        return;
+      }
+
       if (payload.action === "trigger") {
+        const orgId = parseInt(payload.orgId) || ws.orgId || 1;
         const alert = {
           alertId: Math.floor(Math.random() * 90000) + 10000,
           scope: payload.scope || "Campus Main",
-          status: payload.status || "CRITICAL EMERGENCY ALERT"
+          status: payload.status || "CRITICAL EMERGENCY ALERT",
+          orgId
         };
 
-        // Broadcast to all active emergency sockets
+        // Broadcast to all active emergency sockets of the same school org
         const alertStr = JSON.stringify(alert);
         emergencyConnections.forEach(client => {
-          if (client.readyState === WebSocket.OPEN) {
+          if (client.orgId === orgId && client.readyState === WebSocket.OPEN) {
             client.send(alertStr);
           }
         });

@@ -19,51 +19,55 @@ const dbReadyPromise = new Promise(resolve => {
 const HASHED_PASSWORD = bcrypt.hashSync("password123", 8);
 
 const initialSeedData = {
+  organizations: [
+    { id: 1, name: "Greenfield Public School", slug: "greenfield", plan: "Growth", status: "Active", created_at: "2026-06-01T00:00:00Z" },
+    { id: 2, name: "Alpine Academics", slug: "alpine", plan: "Free", status: "Active", created_at: "2026-06-15T00:00:00Z" }
+  ],
   users: [
-    { id: 1, email: "student@school.test", username: "student@school.test", password: HASHED_PASSWORD, role: "student", name: "Aarav Mehta" },
-    { id: 2, email: "parent@school.test", username: "parent@school.test", password: HASHED_PASSWORD, role: "parent", name: "Mrs. Mehta" },
-    { id: 3, email: "teacher@school.test", username: "teacher@school.test", password: HASHED_PASSWORD, role: "teacher", name: "Prof. Sharma" },
-    { id: 4, email: "admin@school.test", username: "admin@school.test", password: HASHED_PASSWORD, role: "admin", name: "Greenfield Admin" },
-    { id: 5, email: "management@school.test", username: "management@school.test", password: HASHED_PASSWORD, role: "admin", name: "Orbitus Management" }
+    { id: 1, email: "student@school.test", username: "student@school.test", password: HASHED_PASSWORD, role: "student", name: "Aarav Mehta", org_id: 1 },
+    { id: 2, email: "parent@school.test", username: "parent@school.test", password: HASHED_PASSWORD, role: "parent", name: "Mrs. Mehta", org_id: 1 },
+    { id: 3, email: "teacher@school.test", username: "teacher@school.test", password: HASHED_PASSWORD, role: "teacher", name: "Prof. Sharma", org_id: 1 },
+    { id: 4, email: "admin@school.test", username: "admin@school.test", password: HASHED_PASSWORD, role: "admin", name: "Greenfield Admin", org_id: 1 },
+    { id: 5, email: "management@school.test", username: "management@school.test", password: HASHED_PASSWORD, role: "admin", name: "Orbitus Management", org_id: 1 }
   ],
   students_parents: [
     { student_id: 1, parent_id: 2 }
   ],
   attendance: [
-    { id: 1, student_id: 1, subject: "Mathematics", date: "2026-06-25", status: "Present" },
-    { id: 2, student_id: 1, subject: "Physics", date: "2026-06-25", status: "Present" },
-    { id: 3, student_id: 1, subject: "English", date: "2026-06-25", status: "Present" },
-    { id: 4, student_id: 1, subject: "Computer Science", date: "2026-06-25", status: "Present" },
-    { id: 5, student_id: 1, subject: "Physical Education", date: "2026-06-25", status: "Absent" },
-    { id: 6, student_id: 1, subject: "Mathematics", date: "2026-06-26", status: "Present" },
-    { id: 7, student_id: 1, subject: "Physics", date: "2026-06-26", status: "Present" },
-    { id: 8, student_id: 1, subject: "English", date: "2026-06-26", status: "Present" }
+    { id: 1, student_id: 1, subject: "Mathematics", date: "2026-06-25", status: "Present", org_id: 1 },
+    { id: 2, student_id: 1, subject: "Physics", date: "2026-06-25", status: "Present", org_id: 1 },
+    { id: 3, student_id: 1, subject: "English", date: "2026-06-25", status: "Present", org_id: 1 },
+    { id: 4, student_id: 1, subject: "Computer Science", date: "2026-06-25", status: "Present", org_id: 1 },
+    { id: 5, student_id: 1, subject: "Physical Education", date: "2026-06-25", status: "Absent", org_id: 1 },
+    { id: 6, student_id: 1, subject: "Mathematics", date: "2026-06-26", status: "Present", org_id: 1 },
+    { id: 7, student_id: 1, subject: "Physics", date: "2026-06-26", status: "Present", org_id: 1 },
+    { id: 8, student_id: 1, subject: "English", date: "2026-06-26", status: "Present", org_id: 1 }
   ],
   grades: [
-    { id: 1, student_id: 1, subject: "Mathematics", grade: "A", marks: 95, comments: "Strong algebra score. Geometry is excellent." },
-    { id: 2, student_id: 1, subject: "Physics", grade: "B+", marks: 87, comments: "Concepts are improving after lab work." },
-    { id: 3, student_id: 1, subject: "English", grade: "A-", marks: 91, comments: "Essay structure is clear. Vocabulary range is good." },
-    { id: 4, student_id: 1, subject: "Computer Science", grade: "A", marks: 98, comments: "Excellent performance in arrays and data handling." },
-    { id: 5, student_id: 1, subject: "History", grade: "B", marks: 80, comments: "Timeline recall is good. Answer framing needs practice." },
-    { id: 6, student_id: 1, subject: "Economics", grade: "B+", marks: 88, comments: "Demand and supply diagrams are now more accurate." }
+    { id: 1, student_id: 1, subject: "Mathematics", grade: "A", marks: 95, comments: "Strong algebra score. Geometry is excellent.", org_id: 1 },
+    { id: 2, student_id: 1, subject: "Physics", grade: "B+", marks: 87, comments: "Concepts are improving after lab work.", org_id: 1 },
+    { id: 3, student_id: 1, subject: "English", grade: "A-", marks: 91, comments: "Essay structure is clear. Vocabulary range is good.", org_id: 1 },
+    { id: 4, student_id: 1, subject: "Computer Science", grade: "A", marks: 98, comments: "Excellent performance in arrays and data handling.", org_id: 1 },
+    { id: 5, student_id: 1, subject: "History", grade: "B", marks: 80, comments: "Timeline recall is good. Answer framing needs practice.", org_id: 1 },
+    { id: 6, student_id: 1, subject: "Economics", grade: "B+", marks: 88, comments: "Demand and supply diagrams are now more accurate.", org_id: 1 }
   ],
   notices: [
-    { id: 1, title: "Physics lab consent", body: "Parent approval needed before 4:00 PM for tomorrow's practical.", priority: "Action", target_role: "parent", created_at: "2026-06-27T10:00:00Z" },
-    { id: 2, title: "Annual day rehearsal", body: "Grade 10 rehearsal starts at 2:30 PM in the auditorium.", priority: "Today", target_role: "student", created_at: "2026-06-27T09:00:00Z" },
-    { id: 3, title: "Transport route update", body: "Route B will leave seven minutes earlier from Monday.", priority: "Info", target_role: "all", created_at: "2026-06-26T14:30:00Z" },
-    { id: 4, title: "Math recovery worksheet", body: "A targeted practice sheet is ready based on the last quiz.", priority: "Study", target_role: "student", created_at: "2026-06-26T11:00:00Z" }
+    { id: 1, title: "Physics lab consent", body: "Parent approval needed before 4:00 PM for tomorrow's practical.", priority: "Action", target_role: "parent", created_at: "2026-06-27T10:00:00Z", org_id: 1 },
+    { id: 2, title: "Annual day rehearsal", body: "Grade 10 rehearsal starts at 2:30 PM in the auditorium.", priority: "Today", target_role: "student", created_at: "2026-06-27T09:00:00Z", org_id: 1 },
+    { id: 3, title: "Transport route update", body: "Route B will leave seven minutes earlier from Monday.", priority: "Info", target_role: "all", created_at: "2026-06-26T14:30:00Z", org_id: 1 },
+    { id: 4, title: "Math recovery worksheet", body: "A targeted practice sheet is ready based on the last quiz.", priority: "Study", target_role: "student", created_at: "2026-06-26T11:00:00Z", org_id: 1 }
   ],
   billing: [
-    { id: 1, student_id: 1, amount: 1500.0, description: "Term 1 Tuition Fee", status: "Unpaid", due_date: "2026-07-15" },
-    { id: 2, student_id: 1, amount: 250.0, description: "Laboratory Fee", status: "Paid", due_date: "2026-06-20" },
-    { id: 3, student_id: 1, amount: 120.0, description: "Transport Route B Fee", status: "Unpaid", due_date: "2026-07-05" }
+    { id: 1, student_id: 1, amount: 1500.0, description: "Term 1 Tuition Fee", status: "Unpaid", due_date: "2026-07-15", org_id: 1 },
+    { id: 2, student_id: 1, amount: 250.0, description: "Laboratory Fee", status: "Paid", due_date: "2026-06-20", org_id: 1 },
+    { id: 3, student_id: 1, amount: 120.0, description: "Transport Route B Fee", status: "Unpaid", due_date: "2026-07-05", org_id: 1 }
   ],
   chat_messages: [
-    { id: 1, sender_name: "Aarav Mehta", message: "Hey everyone! Remember we have our student council meeting tomorrow.", timestamp: "2026-06-27T12:00:00Z" },
-    { id: 2, sender_name: "Rohan Shah", message: "Yes, I will prepare the agenda for transit updates.", timestamp: "2026-06-27T12:02:00Z" }
+    { id: 1, sender_name: "Aarav Mehta", message: "Hey everyone! Remember we have our student council meeting tomorrow.", timestamp: "2026-06-27T12:00:00Z", org_id: 1 },
+    { id: 2, sender_name: "Rohan Shah", message: "Yes, I will prepare the agenda for transit updates.", timestamp: "2026-06-27T12:02:00Z", org_id: 1 }
   ],
   moderation_alerts: [
-    { id: 1, username: "student@school.test", message: "Let's cheat on physics test", timestamp: "2026-06-27T12:10:00Z" }
+    { id: 1, username: "student@school.test", message: "Let's cheat on physics test", timestamp: "2026-06-27T12:10:00Z", org_id: 1 }
   ]
 };
 
@@ -104,6 +108,16 @@ async function initPostgres() {
   // Build tables
   await executeSchema();
   await seedDatabaseIfEmpty();
+
+  // Sync auto-increment sequences for Postgres manually seeded tables
+  const serialTables = ["users", "attendance", "grades", "notices", "billing", "chat_messages", "moderation_alerts"];
+  for (const t of serialTables) {
+    try {
+      await pgPool.query(`SELECT setval('${t}_id_seq', COALESCE((SELECT MAX(id) FROM ${t}), 0) + 1, false)`);
+    } catch (e) {
+      console.warn(`Failed resetting sequence for table ${t}:`, e.message);
+    }
+  }
 }
 
 function initSqlite() {
@@ -154,6 +168,21 @@ function saveFallback() {
 
 async function executeSchema() {
   const ddlStatements = [
+    `CREATE TABLE IF NOT EXISTS organizations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      slug TEXT UNIQUE NOT NULL,
+      plan TEXT DEFAULT 'Free',
+      status TEXT DEFAULT 'Active',
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS tenant_billing (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      org_id INTEGER,
+      amount REAL,
+      status TEXT DEFAULT 'Unpaid',
+      due_date TEXT
+    )`,
     `CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT UNIQUE,
@@ -162,7 +191,8 @@ async function executeSchema() {
       role TEXT,
       name TEXT,
       totp_secret TEXT,
-      totp_enabled INTEGER DEFAULT 0
+      totp_enabled INTEGER DEFAULT 0,
+      org_id INTEGER
     )`,
     `CREATE TABLE IF NOT EXISTS passkeys (
       id TEXT PRIMARY KEY,
@@ -180,7 +210,8 @@ async function executeSchema() {
       student_id INTEGER,
       subject TEXT,
       date TEXT,
-      status TEXT
+      status TEXT,
+      org_id INTEGER
     )`,
     `CREATE TABLE IF NOT EXISTS grades (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -188,7 +219,8 @@ async function executeSchema() {
       subject TEXT,
       grade TEXT,
       marks INTEGER,
-      comments TEXT
+      comments TEXT,
+      org_id INTEGER
     )`,
     `CREATE TABLE IF NOT EXISTS notices (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -196,7 +228,8 @@ async function executeSchema() {
       body TEXT,
       priority TEXT,
       target_role TEXT,
-      created_at TEXT
+      created_at TEXT,
+      org_id INTEGER
     )`,
     `CREATE TABLE IF NOT EXISTS billing (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -204,19 +237,22 @@ async function executeSchema() {
       amount REAL,
       description TEXT,
       status TEXT,
-      due_date TEXT
+      due_date TEXT,
+      org_id INTEGER
     )`,
     `CREATE TABLE IF NOT EXISTS chat_messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       sender_name TEXT,
       message TEXT,
-      timestamp TEXT
+      timestamp TEXT,
+      org_id INTEGER
     )`,
     `CREATE TABLE IF NOT EXISTS moderation_alerts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       username TEXT,
       message TEXT,
-      timestamp TEXT
+      timestamp TEXT,
+      org_id INTEGER
     )`
   ];
 
@@ -230,6 +266,31 @@ async function executeSchema() {
       });
     }
   }
+
+  // Schema migrations: Dynamically add org_id if tables already exist without it
+  const migrations = [
+    "ALTER TABLE users ADD COLUMN org_id INTEGER",
+    "ALTER TABLE attendance ADD COLUMN org_id INTEGER",
+    "ALTER TABLE grades ADD COLUMN org_id INTEGER",
+    "ALTER TABLE notices ADD COLUMN org_id INTEGER",
+    "ALTER TABLE billing ADD COLUMN org_id INTEGER",
+    "ALTER TABLE chat_messages ADD COLUMN org_id INTEGER",
+    "ALTER TABLE moderation_alerts ADD COLUMN org_id INTEGER"
+  ];
+  for (let sql of migrations) {
+    try {
+      if (dbMode === "postgres") {
+        const pgSql = sql.replace("ADD COLUMN", "ADD COLUMN IF NOT EXISTS");
+        await pgPool.query(pgSql);
+      } else if (dbMode === "sqlite") {
+        await new Promise((res) => {
+          sqliteDb.run(sql, () => res());
+        });
+      }
+    } catch (e) {
+      // Ignore column duplication or syntax errors
+    }
+  }
 }
 
 async function seedDatabaseIfEmpty() {
@@ -237,11 +298,19 @@ async function seedDatabaseIfEmpty() {
   if (parseInt(usersCount.count) === 0) {
     console.log("Database empty. Seeding defaults...");
 
+    // Seed organizations
+    for (const o of initialSeedData.organizations) {
+      await queryInterface.run(
+        "INSERT INTO organizations (id, name, slug, plan, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        [o.id, o.name, o.slug, o.plan, o.status, o.created_at]
+      );
+    }
+
     // Seed users
     for (const u of initialSeedData.users) {
       await queryInterface.run(
-        "INSERT INTO users (id, email, username, password, role, name) VALUES (?, ?, ?, ?, ?, ?)",
-        [u.id, u.email, u.username, u.password, u.role, u.name]
+        "INSERT INTO users (id, email, username, password, role, name, org_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [u.id, u.email, u.username, u.password, u.role, u.name, u.org_id]
       );
     }
 
@@ -256,49 +325,60 @@ async function seedDatabaseIfEmpty() {
     // Seed attendance logs
     for (const a of initialSeedData.attendance) {
       await queryInterface.run(
-        "INSERT INTO attendance (id, student_id, subject, date, status) VALUES (?, ?, ?, ?, ?)",
-        [a.id, a.student_id, a.subject, a.date, a.status]
+        "INSERT INTO attendance (id, student_id, subject, date, status, org_id) VALUES (?, ?, ?, ?, ?, ?)",
+        [a.id, a.student_id, a.subject, a.date, a.status, a.org_id]
       );
     }
 
     // Seed grades logs
     for (const g of initialSeedData.grades) {
       await queryInterface.run(
-        "INSERT INTO grades (id, student_id, subject, grade, marks, comments) VALUES (?, ?, ?, ?, ?, ?)",
-        [g.id, g.student_id, g.subject, g.grade, g.marks, g.comments]
+        "INSERT INTO grades (id, student_id, subject, grade, marks, comments, org_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [g.id, g.student_id, g.subject, g.grade, g.marks, g.comments, g.org_id]
       );
     }
 
     // Seed notice bulletins
     for (const n of initialSeedData.notices) {
       await queryInterface.run(
-        "INSERT INTO notices (id, title, body, priority, target_role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        [n.id, n.title, n.body, n.priority, n.target_role, n.created_at]
+        "INSERT INTO notices (id, title, body, priority, target_role, created_at, org_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [n.id, n.title, n.body, n.priority, n.target_role, n.created_at, n.org_id]
       );
     }
 
     // Seed bills invoices
     for (const b of initialSeedData.billing) {
       await queryInterface.run(
-        "INSERT INTO billing (id, student_id, amount, description, status, due_date) VALUES (?, ?, ?, ?, ?, ?)",
-        [b.id, b.student_id, b.amount, b.description, b.status, b.due_date]
+        "INSERT INTO billing (id, student_id, amount, description, status, due_date, org_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [b.id, b.student_id, b.amount, b.description, b.status, b.due_date, b.org_id]
       );
     }
 
     // Seed chat discussion records
     for (const cm of initialSeedData.chat_messages) {
       await queryInterface.run(
-        "INSERT INTO chat_messages (id, sender_name, message, timestamp) VALUES (?, ?, ?, ?)",
-        [cm.id, cm.sender_name, cm.message, cm.timestamp]
+        "INSERT INTO chat_messages (id, sender_name, message, timestamp, org_id) VALUES (?, ?, ?, ?, ?)",
+        [cm.id, cm.sender_name, cm.message, cm.timestamp, cm.org_id]
       );
     }
 
     // Seed moderation checks
     for (const ma of initialSeedData.moderation_alerts) {
       await queryInterface.run(
-        "INSERT INTO moderation_alerts (id, username, message, timestamp) VALUES (?, ?, ?, ?)",
-        [ma.id, ma.username, ma.message, ma.timestamp]
+        "INSERT INTO moderation_alerts (id, username, message, timestamp, org_id) VALUES (?, ?, ?, ?, ?)",
+        [ma.id, ma.username, ma.message, ma.timestamp, ma.org_id]
       );
+    }
+
+    if (dbMode === "postgres") {
+      const serialTables = ["organizations", "users", "attendance", "grades", "notices", "billing", "chat_messages", "moderation_alerts"];
+      for (const t of serialTables) {
+        try {
+          await pgPool.query(`SELECT setval('${t}_id_seq', COALESCE((SELECT MAX(id)+1 FROM ${t}), 1), false)`);
+        } catch (e) {
+          console.warn(`Failed resetting sequence for table ${t}:`, e.message);
+        }
+      }
     }
 
     console.log("Database seeded successfully.");

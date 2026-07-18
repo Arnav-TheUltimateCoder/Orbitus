@@ -6,8 +6,9 @@ const router = express.Router();
 
 // Get notices
 router.get("/", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
   try {
-    const notices = await db.all("SELECT * FROM notices");
+    const notices = await db.all("SELECT * FROM notices WHERE org_id = ?", [orgId]);
     const userRole = req.user.role;
     
     // Filters notices by targeted audience roles
@@ -29,11 +30,13 @@ router.post("/", authenticateToken, requireRole(["admin", "teacher"]), async (re
   const { title, body, priority, target_role } = req.body;
   if (!title || !body) return res.status(400).json({ error: "Title and body required" });
 
+  const orgId = req.user.org_id;
+
   try {
     const time = new Date().toISOString();
     const result = await db.run(
-      "INSERT INTO notices (title, body, priority, target_role, created_at) VALUES (?, ?, ?, ?, ?)",
-      [title, body, priority || "Info", target_role || "all", time]
+      "INSERT INTO notices (title, body, priority, target_role, created_at, org_id) VALUES (?, ?, ?, ?, ?, ?)",
+      [title, body, priority || "Info", target_role || "all", time, orgId]
     );
     res.status(201).json({ id: result.lastID, message: "Notice posted successfully" });
   } catch (error) {

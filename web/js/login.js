@@ -5,16 +5,50 @@ let tempUser = null;
 let tempUserId = null;
 
 document.addEventListener("DOMContentLoaded", () => {
-  const roleOptions = document.querySelectorAll(".role-option");
+  const loginRoleOptions = document.querySelectorAll("#loginForm .role-option");
   const selectedRoleInput = document.getElementById("selectedRole");
 
-  roleOptions.forEach(option => {
+  loginRoleOptions.forEach(option => {
     option.addEventListener("click", () => {
-      roleOptions.forEach(o => o.classList.remove("selected"));
+      loginRoleOptions.forEach(o => o.classList.remove("selected"));
       option.classList.add("selected");
       selectedRoleInput.value = option.dataset.role;
     });
   });
+
+  const signupRoleOptions = document.querySelectorAll("#signupRoleSelector .role-option");
+  const signupSelectedRoleInput = document.getElementById("signupSelectedRole");
+
+  signupRoleOptions.forEach(option => {
+    option.addEventListener("click", () => {
+      signupRoleOptions.forEach(o => o.classList.remove("selected"));
+      option.classList.add("selected");
+      signupSelectedRoleInput.value = option.dataset.role;
+    });
+  });
+
+  // Populate school workspace selector
+  fetch("/api/auth/organizations")
+    .then(res => res.json())
+    .then(data => {
+      const orgSelect = document.getElementById("orgSelect");
+      const signupOrgSelect = document.getElementById("signupOrgSelect");
+      orgSelect.innerHTML = '<option value="" disabled selected>Select school...</option>';
+      signupOrgSelect.innerHTML = '<option value="" disabled selected>Select school...</option>';
+      
+      data.organizations.forEach(org => {
+        const opt1 = document.createElement("option");
+        opt1.value = org.id;
+        opt1.textContent = org.name;
+        orgSelect.appendChild(opt1);
+
+        const opt2 = document.createElement("option");
+        opt2.value = org.id;
+        opt2.textContent = org.name;
+        signupOrgSelect.appendChild(opt2);
+      });
+    })
+    .catch(err => console.error("Failed to load school workspaces:", err));
 
   // Parse OIDC callback redirects from URL query params
   const urlParams = new URLSearchParams(window.location.search);
@@ -34,7 +68,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Google OAuth Direct Log In Success
     localStorage.setItem("orbitus_token", token);
     localStorage.setItem("orbitus_user", decodeURIComponent(userStr));
-    window.location.href = "dashboard.html";
+    window.location.href = "dashboard";
   } else if (require2fa && userId) {
     // Google OAuth requires 2FA step
     tempUserId = userId;
@@ -49,11 +83,19 @@ async function handleLogin(event) {
   
   const usernameInput = document.getElementById("username");
   const passwordInput = document.getElementById("password");
+  const orgSelect = document.getElementById("orgSelect");
   const errorDiv = document.getElementById("formError");
 
   const username = usernameInput.value.trim();
   const password = passwordInput.value;
   const role = document.getElementById("selectedRole").value;
+  const org_id = orgSelect.value;
+
+  if (!org_id) {
+    errorDiv.textContent = "Please select your school workspace.";
+    errorDiv.style.display = "block";
+    return;
+  }
 
   errorDiv.style.display = "none";
 
@@ -61,7 +103,7 @@ async function handleLogin(event) {
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password, role })
+      body: JSON.stringify({ username, password, role, org_id })
     });
 
     const data = await res.json();
@@ -80,7 +122,7 @@ async function handleLogin(event) {
       // Direct login complete (no 2FA setup yet)
       localStorage.setItem("orbitus_token", data.token);
       localStorage.setItem("orbitus_user", JSON.stringify(data.user));
-      window.location.href = "dashboard.html";
+      window.location.href = "dashboard";
     }
   } catch (err) {
     errorDiv.textContent = err.message;
@@ -128,7 +170,7 @@ window.handleOtpSubmit = async function(event) {
 
       localStorage.setItem("orbitus_token", data.token);
       localStorage.setItem("orbitus_user", JSON.stringify(data.user));
-      window.location.href = "dashboard.html";
+      window.location.href = "dashboard";
     } else {
       throw new Error("No active authentication session.");
     }
@@ -212,7 +254,7 @@ window.triggerPasskeyScan = async function() {
     setTimeout(() => {
       localStorage.setItem("orbitus_token", verifyData.token);
       localStorage.setItem("orbitus_user", JSON.stringify(verifyData.user));
-      window.location.href = "dashboard.html";
+      window.location.href = "dashboard";
     }, 1000);
 
   } catch (err) {
@@ -245,7 +287,12 @@ function autofill(email, role) {
   document.getElementById("username").value = email;
   document.getElementById("password").value = "password123";
   
-  const roleOptions = document.querySelectorAll(".role-option");
+  const orgSelect = document.getElementById("orgSelect");
+  if (orgSelect.options.length > 1) {
+    orgSelect.selectedIndex = 1; // Default to first available school org
+  }
+
+  const roleOptions = document.querySelectorAll("#loginForm .role-option");
   roleOptions.forEach(o => {
     if (o.dataset.role === role) {
       o.classList.add("selected");
@@ -264,7 +311,7 @@ window.triggerGoogleOAuth = function() {
   const top = (window.screen.height - height) / 2;
   
   window.open(
-    "oauth-mock.html",
+    "oauth-mock",
     "Google Sign-In",
     `width=${width},height=${height},left=${left},top=${top},status=no,resizable=yes,scrollbars=yes`
   );
@@ -333,5 +380,56 @@ function bufferToBase64Url(buffer) {
   const base64 = window.btoa(binary);
   return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }
+
+// Authentication Screen Toggle Trigger (Sign In / Sign Up)
+window.toggleAuthMode = function(mode) {
+  const loginSection = document.getElementById("loginFormSection");
+  const signupSection = document.getElementById("signupFormSection");
+  if (mode === "signup") {
+    loginSection.style.display = "none";
+    signupSection.style.display = "block";
+  } else {
+    loginSection.style.display = "block";
+    signupSection.style.display = "none";
+  }
+};
+
+// Handle New User Registration Form Submit
+window.handleSignup = async function(event) {
+  event.preventDefault();
+  const name = document.getElementById("signupName").value.trim();
+  const email = document.getElementById("signupEmail").value.trim();
+  const password = document.getElementById("signupPassword").value;
+  const role = document.getElementById("signupSelectedRole").value;
+  const org_id = document.getElementById("signupOrgSelect").value;
+  const errorDiv = document.getElementById("signupError");
+
+  if (!org_id) {
+    errorDiv.textContent = "Please select a school workspace.";
+    errorDiv.style.display = "block";
+    return;
+  }
+
+  errorDiv.style.display = "none";
+
+  try {
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, password, role, org_id })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    // Save token session details and redirect
+    localStorage.setItem("orbitus_token", data.token);
+    localStorage.setItem("orbitus_user", JSON.stringify(data.user));
+    window.location.href = "dashboard";
+  } catch (err) {
+    errorDiv.textContent = err.message;
+    errorDiv.style.display = "block";
+  }
+};
+
 
 

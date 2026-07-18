@@ -9,6 +9,7 @@ router.get("/", authenticateToken, async (req, res) => {
   const targetStudentId = req.query.student_id;
   const userRole = req.user.role;
   const userId = req.user.id;
+  const orgId = req.user.org_id;
 
   try {
     let studentIdToFetch = userId;
@@ -21,12 +22,12 @@ router.get("/", authenticateToken, async (req, res) => {
       if (targetStudentId) {
         studentIdToFetch = parseInt(targetStudentId);
       } else {
-        const allGrades = await db.all("SELECT g.*, u.name as student_name FROM grades g JOIN users u ON g.student_id = u.id");
+        const allGrades = await db.all("SELECT g.*, u.name as student_name FROM grades g JOIN users u ON g.student_id = u.id WHERE g.org_id = ?", [orgId]);
         return res.json(allGrades);
       }
     }
 
-    const grades = await db.all("SELECT * FROM grades WHERE student_id = ?", [studentIdToFetch]);
+    const grades = await db.all("SELECT * FROM grades WHERE student_id = ? AND org_id = ?", [studentIdToFetch, orgId]);
     res.json(grades);
   } catch (error) {
     console.error(error);
@@ -41,10 +42,12 @@ router.post("/", authenticateToken, requireRole(["admin", "teacher"]), async (re
     return res.status(400).json({ error: "All fields are required" });
   }
 
+  const orgId = req.user.org_id;
+
   try {
     const result = await db.run(
-      "INSERT INTO grades (student_id, subject, grade, marks, comments) VALUES (?, ?, ?, ?, ?)",
-      [student_id, subject, grade, marks, comments || ""]
+      "INSERT INTO grades (student_id, subject, grade, marks, comments, org_id) VALUES (?, ?, ?, ?, ?, ?)",
+      [student_id, subject, grade, marks, comments || "", orgId]
     );
     res.status(201).json({ id: result.lastID, message: "Grade saved successfully" });
   } catch (error) {

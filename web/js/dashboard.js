@@ -3,7 +3,7 @@
 document.addEventListener("DOMContentLoaded", async () => {
   const user = JSON.parse(localStorage.getItem("orbitus_user"));
   if (!user) {
-    window.location.href = "login.html";
+    window.location.href = "login";
     return;
   }
 
@@ -126,7 +126,9 @@ async function renderStudentDashboard(container, user) {
           </li>
         </ul>
 
-        <div style="margin-top:auto; padding-top:15px; border-top:1px solid var(--line);">
+        <button class="small-button" onclick="aiPrioritizeTasks()" style="margin-top:12px; width:100%; font-size:0.75rem;">📅 AI Prioritize Tasks</button>
+
+        <div style="margin-top:15px; padding-top:15px; border-top:1px solid var(--line);">
           <strong>Python Advisor Feedback:</strong>
           <p style="font-size:0.82rem; color:var(--accent-strong); margin:6px 0 0; line-height:1.4;">
             "${pythonReport.feedback}"
@@ -181,7 +183,7 @@ async function renderStudentDashboard(container, user) {
       <h3>💬 Peer & Teacher DM Hub</h3>
       <div class="bento-card-body">
         <p style="font-size:0.82rem; color:var(--muted); margin-bottom:15px;">Communicate securely under campus messaging rules.</p>
-        <button class="primary-button" onclick="location.href='chat.html'" style="margin-bottom:10px; width:100%;">
+        <button class="primary-button" onclick="location.href='chat'" style="margin-bottom:10px; width:100%;">
           💬 Open Council Chatrooms
         </button>
         <button class="ghost-button" onclick="openTeacherDM()" style="width:100%;">
@@ -199,7 +201,7 @@ async function renderStudentDashboard(container, user) {
             <strong>🚌 Bus Transit Status</strong>
             <p style="margin:5px 0 0; font-size:0.8rem; color:var(--muted);">Route B Coordinator: Rajesh Kumar</p>
             <p style="margin:3px 0 0; font-size:0.8rem; color:var(--accent-strong);">GPS Coordinates: Loading...</p>
-            <a href="transit.html" class="text-button" style="margin-top:10px; display:inline-block;">Open GPS Live Tracker</a>
+            <a href="transit" class="text-button" style="margin-top:10px; display:inline-block;">Open GPS Live Tracker</a>
           </div>
           <div>
             <strong>🩹 Medical Health History</strong>
@@ -213,6 +215,20 @@ async function renderStudentDashboard(container, user) {
             <p style="margin:3px 0 0; font-size:0.8rem; color:var(--muted);">Duo Security Integration: Verified</p>
             <button class="small-button" style="margin-top:8px;" onclick="alert('Privacy configuration loaded.')">Configure Settings</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 5b: AI Tutor (SaaS Extra) -->
+    <div class="bento-card span-12">
+      <h3>🤖 Orbitus AI Study Buddy & Tutor</h3>
+      <div class="bento-card-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:0.85rem; line-height:1.5; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:15px; max-height:200px; overflow-y:auto;" id="aiTutorResponse">
+          Enter a topic below to ask your AI Study Buddy for custom reviews, summaries, and practice quizzes.
+        </div>
+        <div style="display:flex; gap:10px;">
+          <input type="text" id="aiTutorQuery" class="form-input" placeholder="e.g. Calculus derivatives" style="flex:1; padding:10px 14px; border-radius:12px;">
+          <button class="primary-button" onclick="askAITutor()" style="max-width:150px; margin:0;">Ask AI Tutor</button>
         </div>
       </div>
     </div>
@@ -271,11 +287,16 @@ async function renderParentDashboard(container, user) {
           </div>
           <strong style="font-size:1.35rem; color:#cc0000;">₹${totalUnpaid.toLocaleString()}</strong>
         </div>
-        <button class="primary-button" onclick="location.href='billing.html'" style="width:100%; margin-bottom:10px;">
-          💳 Pay Tuition & Fees
-        </button>
-        <button class="ghost-button" onclick="triggerConsentModal()" style="width:100%;">
-          📝 Approve Term Exam Consent
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+          <button class="primary-button" onclick="location.href='billing'" style="flex:1; margin:0;">
+            💳 Pay Tuition & Fees
+          </button>
+          <button class="ghost-button" onclick="triggerConsentModal()" style="flex:1;">
+            📝 Consent
+          </button>
+        </div>
+        <button class="ghost-button" onclick="triggerConsentReview()" style="width:100%; border-color:var(--accent); color:var(--accent); font-size:0.82rem;">
+          🔍 AI Consent Safety Check
         </button>
       </div>
     </div>
@@ -286,7 +307,7 @@ async function renderParentDashboard(container, user) {
       <div class="bento-card-body">
         <p style="font-size:0.82rem; margin:0 0 10px 0;"><strong>Active Bus:</strong> Route B (No. MH-12-PQ-9087)</p>
         <p style="font-size:0.82rem; margin:0 0 15px 0; color:var(--muted);">Conductor: Rajesh Kumar • Driver: Mohan Lal</p>
-        <button class="ghost-button" onclick="location.href='transit.html'" style="width:100%;">
+        <button class="ghost-button" onclick="location.href='transit'" style="width:100%;">
           📍 Stream Live Bus GPS Location
         </button>
       </div>
@@ -353,7 +374,7 @@ async function renderParentDashboard(container, user) {
         <div style="flex:1; min-width:250px;">
           <strong>👪 Parent-Teacher Messaging</strong>
           <p style="font-size:0.8rem; color:var(--muted); margin:4px 0 8px;">Initiate encrypted direct messages with Prof. Sharma or participate in parent-parent assemblies.</p>
-          <button class="small-button" onclick="location.href='chat.html'">Open Chat Panel</button>
+          <button class="small-button" onclick="location.href='chat'">Open Chat Panel</button>
         </div>
       </div>
     </div>
@@ -377,6 +398,7 @@ async function renderTeacherDashboard(container, user) {
             <div style="display:flex; gap:6px;">
               <button class="small-button" style="background:#0b5d55; color:white;" onclick="logAttendance(1, 'Present')">Present</button>
               <button class="small-button" style="background:#cc0000; color:white;" onclick="logAttendance(1, 'Absent')">Absent</button>
+              <button class="small-button" style="background:var(--accent-soft); color:var(--accent-strong);" onclick="triggerRiskCheck('Aarav Mehta')">🚨 AI Check</button>
             </div>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:var(--bg); border-radius:10px;">
@@ -411,7 +433,7 @@ async function renderTeacherDashboard(container, user) {
         <button class="primary-button" onclick="saveSyllabusProgress()" style="width:100%; font-size:0.85rem;">
           💾 Update Class Syllabus Progress
         </button>
-        <button class="ghost-button" onclick="location.href='grades.html'" style="width:100%; margin-top:10px; font-size:0.85rem;">
+        <button class="ghost-button" onclick="location.href='grades'" style="width:100%; margin-top:10px; font-size:0.85rem;">
           📝 Open Test Details Editor
         </button>
       </div>
@@ -456,8 +478,22 @@ async function renderTeacherDashboard(container, user) {
           🚨 BROADCAST EMERGENCY PANIC ALARM
         </button>
         <div style="display:flex; gap:10px;">
-          <button class="ghost-button" onclick="location.href='chat.html'" style="flex:1; font-size:0.82rem;">💬 Direct DMs</button>
+          <button class="ghost-button" onclick="location.href='chat'" style="flex:1; font-size:0.82rem;">💬 Direct DMs</button>
           <button class="ghost-button" onclick="alert('Opening teacher-teacher channel')" style="flex:1; font-size:0.82rem;">🧑‍🏫 Staff Rooms</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 6: AI Lesson Generator (SaaS Extra) -->
+    <div class="bento-card span-12">
+      <h3>🤖 AI Lesson & DPP Worksheet Generator</h3>
+      <div class="bento-card-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:0.85rem; line-height:1.5; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:15px; max-height:150px; overflow-y:auto;" id="aiLessonResponse">
+          Enter a curriculum topic to generate interactive classroom worksheets, lesson plans, and quiz questions.
+        </div>
+        <div style="display:flex; gap:10px;">
+          <input type="text" id="aiLessonQuery" class="form-input" placeholder="e.g. Algebra roots or Chemical bonding" style="flex:1; padding:10px 14px; border-radius:12px;">
+          <button class="primary-button" onclick="generateAILesson()" style="max-width:180px; margin:0;">Generate Lesson</button>
         </div>
       </div>
     </div>
@@ -502,7 +538,7 @@ async function renderAdminDashboard(container, user) {
       <h3>⚙️ Fee & Conveyance Manager</h3>
       <div class="bento-card-body">
         <p style="font-size:0.82rem; color:var(--muted); margin-bottom:15px;">Configure global billing models, invoice generation cycles, and bus route paths.</p>
-        <button class="primary-button" onclick="location.href='admin.html'" style="width:100%; margin-bottom:10px;">
+        <button class="primary-button" onclick="location.href='admin'" style="width:100%; margin-bottom:10px;">
           ⚙️ Manage School Directory
         </button>
         <button class="ghost-button" onclick="configureRoutes()" style="width:100%;">
@@ -539,6 +575,20 @@ async function renderAdminDashboard(container, user) {
           <strong>Censorship Controls</strong>
           <p style="font-size:0.8rem; color:var(--muted); margin:4px 0 10px;">Ban words globally in council chatrooms.</p>
           <button class="small-button" onclick="configureCensorWords()">Configure Bad Words Registry</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 5: AI Safety Agent (SaaS Extra) -->
+    <div class="bento-card span-12">
+      <h3>🛡️ AI Safety Agent & Moderation Council</h3>
+      <div class="bento-card-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:0.85rem; line-height:1.5; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:15px; max-height:150px; overflow-y:auto;" id="aiSafetyResponse">
+          No active chat violations. Enter flagged text below to generate mediation recommendations.
+        </div>
+        <div style="display:flex; gap:10px;">
+          <input type="text" id="aiSafetyQuery" class="form-input" placeholder="e.g. Let's cheat on physics test" style="flex:1; padding:10px 14px; border-radius:12px;">
+          <button class="primary-button" onclick="triggerSafetyAgent()" style="max-width:180px; margin:0;">Mediate Alert</button>
         </div>
       </div>
     </div>
@@ -966,3 +1016,135 @@ function bufferToBase64Url(buffer) {
   const base64 = window.btoa(binary);
   return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }
+
+// AI Copilot Integration client actions
+window.askAITutor = async function() {
+  const query = document.getElementById("aiTutorQuery").value.trim();
+  if (!query) return;
+  const resDiv = document.getElementById("aiTutorResponse");
+  resDiv.textContent = "Asking AI tutor Study Buddy...";
+  
+  try {
+    const data = await apiFetch("/api/analytics/ai-copilot", {
+      method: "POST",
+      body: JSON.stringify({ type: "tutor", prompt: query })
+    });
+    resDiv.innerHTML = data.response
+      .replace(/### (.*)/g, "<h3 style='margin:0 0 10px 0; font-size:1.1rem; font-weight:700;'>$1</h3>")
+      .replace(/\* (.*)/g, "<p style='margin:4px 0;'>• $1</p>")
+      .replace(/\n\n/g, "<br>");
+  } catch (err) {
+    resDiv.textContent = `Error: ${err.message}`;
+  }
+};
+
+window.aiPrioritizeTasks = async function() {
+  try {
+    const res = await apiFetch("/api/analytics/ai-copilot", {
+      method: "POST",
+      body: JSON.stringify({ type: "prioritize" })
+    });
+    alert(res.response.replace(/### (.*)/g, "$1").replace(/\* (.*)/g, "• $1"));
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+window.triggerAISummaryModal = async function() {
+  const modal = document.getElementById("actionModal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  const extra = document.getElementById("modalExtraContainer");
+  const preview = document.getElementById("modalPreview");
+  const btn = document.getElementById("modalActionButton");
+
+  title.textContent = "📊 AI Ward Academic Performance Report";
+  body.textContent = "Generated instantly by Orbitus Copilot:";
+  extra.style.display = "none";
+  btn.style.display = "block";
+  btn.textContent = "Dismiss";
+  btn.onclick = () => modal.close();
+
+  preview.innerHTML = "Generating AI Performance analysis...";
+
+  try {
+    const res = await apiFetch("/api/analytics/ai-copilot", {
+      method: "POST",
+      body: JSON.stringify({ type: "ward-report" })
+    });
+    preview.innerHTML = res.response
+      .replace(/### (.*)/g, "<h4 style='margin:10px 0 5px 0; font-weight:700;'>$1</h4>")
+      .replace(/\* (.*)/g, "<p style='margin:4px 0;'>• $1</p>")
+      .replace(/> (.*)/g, "<blockquote style='border-left:3px solid var(--accent); padding-left:10px; margin:10px 0; color:var(--muted);'>$1</blockquote>")
+      .replace(/\n/g, "<br>");
+  } catch (err) {
+    preview.textContent = err.message;
+  }
+
+  modal.showModal();
+};
+
+window.triggerConsentReview = async function() {
+  try {
+    const res = await apiFetch("/api/analytics/ai-copilot", {
+      method: "POST",
+      body: JSON.stringify({ type: "consent-review" })
+    });
+    alert(res.response.replace(/### (.*)/g, "$1").replace(/\* (.*)/g, "• $1"));
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+window.generateAILesson = async function() {
+  const query = document.getElementById("aiLessonQuery").value.trim();
+  if (!query) return;
+  const resDiv = document.getElementById("aiLessonResponse");
+  resDiv.textContent = "Generating lesson worksheets and DPP items...";
+  
+  try {
+    const data = await apiFetch("/api/analytics/ai-copilot", {
+      method: "POST",
+      body: JSON.stringify({ type: "lesson-plan", prompt: query })
+    });
+    resDiv.innerHTML = data.response
+      .replace(/### (.*)/g, "<h3 style='margin:0 0 10px 0; font-size:1.1rem; font-weight:700;'>$1</h3>")
+      .replace(/#### (.*)/g, "<h4 style='margin:8px 0 4px 0; font-weight:700;'>$1</h4>")
+      .replace(/\* (.*)/g, "<p style='margin:4px 0;'>• $1</p>")
+      .replace(/\n\n/g, "<br>");
+  } catch (err) {
+    resDiv.textContent = `Error: ${err.message}`;
+  }
+};
+
+window.triggerRiskCheck = async function(name) {
+  try {
+    const res = await apiFetch("/api/analytics/ai-copilot", {
+      method: "POST",
+      body: JSON.stringify({ type: "risk-intervention", prompt: name })
+    });
+    alert(res.response.replace(/### (.*)/g, "$1").replace(/\* (.*)/g, "• $1"));
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+window.triggerSafetyAgent = async function() {
+  const query = document.getElementById("aiSafetyQuery").value.trim();
+  if (!query) return;
+  const resDiv = document.getElementById("aiSafetyResponse");
+  resDiv.textContent = "Analyzing safety violation context...";
+  
+  try {
+    const data = await apiFetch("/api/analytics/ai-copilot", {
+      method: "POST",
+      body: JSON.stringify({ type: "safety-mediation", prompt: query })
+    });
+    resDiv.innerHTML = data.response
+      .replace(/### (.*)/g, "<h3 style='margin:0 0 10px 0; font-size:1.15rem; font-weight:700;'>$1</h3>")
+      .replace(/\* (.*)/g, "<p style='margin:4px 0;'>• $1</p>")
+      .replace(/\n\n/g, "<br>");
+  } catch (err) {
+    resDiv.textContent = `Error: ${err.message}`;
+  }
+};

@@ -3,6 +3,7 @@ const express = require("express");
 const http = require("http");
 const cors = require("cors");
 const path = require("path");
+const fs = require("fs");
 
 const { bindSocketHub } = require("./sockets/hub");
 
@@ -21,6 +22,17 @@ const WEB_DIR = path.join(__dirname, "..", "web");
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+// Clean URL page rewrites (e.g. /dashboard -> /dashboard.html)
+app.use((req, res, next) => {
+  if (req.path !== "/" && req.path.indexOf(".") === -1) {
+    const htmlFile = path.join(WEB_DIR, req.path + ".html");
+    if (fs.existsSync(htmlFile)) {
+      return res.sendFile(htmlFile);
+    }
+  }
+  next();
+});
 
 // Serve static frontend assets
 app.use(express.static(WEB_DIR));

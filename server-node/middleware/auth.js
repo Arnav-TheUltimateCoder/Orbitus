@@ -9,8 +9,26 @@ function authenticateToken(req, res, next) {
 
   jwt.verify(token, JWT_SECRET, (err, user) => {
     if (err) return res.status(403).json({ error: "Invalid or expired token" });
-    req.user = user;
-    next();
+
+    // Validate if organization is suspended
+    if (user.org_id) {
+      const db = require("../db");
+      db.get("SELECT status FROM organizations WHERE id = ?", [user.org_id])
+        .then(org => {
+          if (org && org.status === "Suspended") {
+            return res.status(403).json({ error: "Workspace Suspended. Contact school administration or billing." });
+          }
+          req.user = user;
+          next();
+        })
+        .catch(() => {
+          req.user = user;
+          next();
+        });
+    } else {
+      req.user = user;
+      next();
+    }
   });
 }
 

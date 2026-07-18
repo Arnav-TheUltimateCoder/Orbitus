@@ -12,6 +12,7 @@ router.get("/", authenticateToken, async (req, res) => {
   const targetStudentId = req.query.student_id;
   const userRole = req.user.role;
   const userId = req.user.id;
+  const orgId = req.user.org_id;
 
   try {
     let studentIdToFetch = userId;
@@ -24,12 +25,12 @@ router.get("/", authenticateToken, async (req, res) => {
       if (targetStudentId) {
         studentIdToFetch = parseInt(targetStudentId);
       } else {
-        const allLogs = await db.all("SELECT a.*, u.name as student_name FROM attendance a JOIN users u ON a.student_id = u.id");
+        const allLogs = await db.all("SELECT a.*, u.name as student_name FROM attendance a JOIN users u ON a.student_id = u.id WHERE a.org_id = ?", [orgId]);
         return res.json(allLogs);
       }
     }
 
-    const logs = await db.all("SELECT * FROM attendance WHERE student_id = ?", [studentIdToFetch]);
+    const logs = await db.all("SELECT * FROM attendance WHERE student_id = ? AND org_id = ?", [studentIdToFetch, orgId]);
     res.json(logs);
   } catch (error) {
     console.error(error);
@@ -44,10 +45,12 @@ router.post("/", authenticateToken, requireRole(["admin", "teacher"]), async (re
     return res.status(400).json({ error: "All fields are required" });
   }
 
+  const orgId = req.user.org_id;
+
   try {
     const result = await db.run(
-      "INSERT INTO attendance (student_id, subject, date, status) VALUES (?, ?, ?, ?)",
-      [student_id, subject, date, status]
+      "INSERT INTO attendance (student_id, subject, date, status, org_id) VALUES (?, ?, ?, ?, ?)",
+      [student_id, subject, date, status, orgId]
     );
     res.status(201).json({ id: result.lastID, message: "Attendance recorded successfully" });
   } catch (error) {
