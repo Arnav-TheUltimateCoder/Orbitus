@@ -36,7 +36,7 @@ int main(int argc, char *argv[]) {
 
     double percentage = attendance_percentage(present_days, total_days);
 
-    printf("Campus Aura attendance calculator\n");
+    printf("Orbitus attendance calculator\n");
     printf("Present days: %d\n", present_days);
     printf("Total days: %d\n", total_days);
     printf("Attendance: %.1f%%\n", percentage);

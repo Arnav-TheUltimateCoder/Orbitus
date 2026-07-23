@@ -1,4 +1,4 @@
-const CACHE_NAME = "campus-aura-v1";
+const CACHE_NAME = "orbitus-v1";
 const ASSETS = [
   "./",
   "./index.html",

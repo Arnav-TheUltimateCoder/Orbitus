@@ -26,13 +26,19 @@ function connectTransitWS() {
     const user = JSON.parse(localStorage.getItem("orbitus_user") || "{}");
     transitWS.send(JSON.stringify({
       type: "join",
-      orgId: user.org_id || 1
+      orgId: user.org_id || 1,
+      userId: user.id || 1
     }));
   };
 
   transitWS.onmessage = (event) => {
     try {
       const update = JSON.parse(event.data);
+      if (update.private) {
+        document.getElementById("gpsCoords").textContent = update.message;
+        document.getElementById("busSpeed").textContent = "N/A";
+        return;
+      }
       
       // Update coordinates text
       document.getElementById("gpsCoords").textContent = `Latitude: ${update.latitude.toFixed(5)}, Longitude: ${update.longitude.toFixed(5)}`;

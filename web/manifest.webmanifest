@@ -1,6 +1,6 @@
 {
-  "name": "Campus Aura",
-  "short_name": "Campus Aura",
+  "name": "Orbitus",
+  "short_name": "Orbitus",
   "description": "A modern digital campus dashboard for students, parents, and institutions.",
   "start_url": "./index.html",
   "display": "standalone",

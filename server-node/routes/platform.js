@@ -49,8 +49,15 @@ router.get("/timetable", authenticateToken, async (req, res) => {
 // Get transit telemetry
 router.get("/transit", authenticateToken, async (req, res) => {
   const orgId = req.user.org_id;
+  const userId = req.user.id;
   try {
-    const log = await db.get("SELECT * FROM transit_telemetry WHERE org_id = ?", [orgId]);
+    const user = await db.get("SELECT transport_option FROM users WHERE id = ?", [userId]);
+    if (!user || user.transport_option === "Private") {
+      return res.json({ private: true, message: "You use private transport. Live bus tracking is disabled." });
+    }
+
+    const routeName = user.transport_option || "Route B Bus";
+    const log = await db.get("SELECT * FROM transit_telemetry WHERE route LIKE ? AND org_id = ?", [`%${routeName}%`, orgId]);
     res.json(log || null);
   } catch (err) {
     res.status(500).json({ error: "Failed to get transit info" });
@@ -178,6 +185,50 @@ router.post("/config", authenticateToken, async (req, res) => {
     res.json({ message: "Config updated successfully" });
   } catch (err) {
     res.status(500).json({ error: "Failed to update config" });
+  }
+});
+
+// Corporate HRMS: Get all teaching & administrative staff and their payroll history
+router.get("/hrms/staff", authenticateToken, async (req, res) => {
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ error: "Access denied. Admin role required." });
+  }
+  const orgId = req.user.org_id;
+  try {
+    const staff = await db.all(
+      `SELECT u.id, u.name, u.email, u.role, 
+              (SELECT amount FROM payroll_stubs WHERE user_id = u.id AND org_id = ? ORDER BY id DESC LIMIT 1) as last_salary,
+              (SELECT status FROM payroll_stubs WHERE user_id = u.id AND org_id = ? ORDER BY id DESC LIMIT 1) as payroll_status,
+              (SELECT month FROM payroll_stubs WHERE user_id = u.id AND org_id = ? ORDER BY id DESC LIMIT 1) as last_month
+       FROM users u 
+       WHERE u.org_id = ? AND u.role IN ('teacher', 'admin')`,
+      [orgId, orgId, orgId, orgId]
+    );
+    res.json(staff);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch HRMS staff directory" });
+  }
+});
+
+// Corporate HRMS: Process and dispatch salary stubs
+router.post("/hrms/payout", authenticateToken, async (req, res) => {
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ error: "Access denied. Admin role required." });
+  }
+  const orgId = req.user.org_id;
+  const { user_id, amount, month } = req.body;
+  if (!user_id || !amount || !month) {
+    return res.status(400).json({ error: "User ID, amount, and payout month are required" });
+  }
+
+  try {
+    await db.run(
+      "INSERT INTO payroll_stubs (user_id, month, amount, status, org_id) VALUES (?, ?, ?, 'Paid', ?)",
+      [user_id, month, amount, orgId]
+    );
+    res.status(201).json({ message: "Salary stub generated and paid successfully" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to issue payroll payout stub" });
   }
 });
 

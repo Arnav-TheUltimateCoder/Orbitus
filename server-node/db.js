@@ -3,8 +3,8 @@ const fs = require("fs");
 const bcrypt = require("bcryptjs");
 const { Pool } = require("pg");
 
-const DB_FILE = path.join(__dirname, "campus_aura.db");
-const FALLBACK_FILE = path.join(__dirname, "campus_db_fallback.json");
+const DB_FILE = path.join(__dirname, "orbitus.db");
+const FALLBACK_FILE = path.join(__dirname, "orbitus_db_fallback.json");
 
 let dbMode = "bootstrapping"; // "postgres", "sqlite", "fallback", "bootstrapping"
 let pgPool = null;
@@ -213,7 +213,8 @@ async function executeSchema() {
       name TEXT,
       totp_secret TEXT,
       totp_enabled INTEGER DEFAULT 0,
-      org_id INTEGER
+      org_id INTEGER,
+      transport_option TEXT DEFAULT 'Route B Bus'
     )`,
     `CREATE TABLE IF NOT EXISTS passkeys (
       id TEXT PRIMARY KEY,
@@ -348,6 +349,7 @@ async function executeSchema() {
   // Schema migrations: Dynamically add org_id if tables already exist without it
   const migrations = [
     "ALTER TABLE users ADD COLUMN org_id INTEGER",
+    "ALTER TABLE users ADD COLUMN transport_option TEXT DEFAULT 'Route B Bus'",
     "ALTER TABLE attendance ADD COLUMN org_id INTEGER",
     "ALTER TABLE grades ADD COLUMN org_id INTEGER",
     "ALTER TABLE notices ADD COLUMN org_id INTEGER",
@@ -374,13 +376,17 @@ async function executeSchema() {
   try {
     if (dbMode === "postgres") {
       await pgPool.query("UPDATE users SET org_id = 1 WHERE org_id IS NULL");
+      await pgPool.query("UPDATE users SET transport_option = 'Route B Bus' WHERE transport_option IS NULL");
     } else if (dbMode === "sqlite") {
       await new Promise((res) => {
         sqliteDb.run("UPDATE users SET org_id = 1 WHERE org_id IS NULL", () => res());
       });
+      await new Promise((res) => {
+        sqliteDb.run("UPDATE users SET transport_option = 'Route B Bus' WHERE transport_option IS NULL", () => res());
+      });
     }
   } catch (e) {
-    console.warn("Failed migrating user org IDs:", e.message);
+    console.warn("Failed migrating user org IDs and transport options:", e.message);
   }
 }
 

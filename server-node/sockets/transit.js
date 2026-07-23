@@ -14,21 +14,30 @@ function handleTransitConnection(ws) {
 
       if (payload.type === "join") {
         ws.orgId = parseInt(payload.orgId) || 1;
+        const userId = parseInt(payload.userId) || 1;
 
-        // Fetch starting coordinates from DB
         let lat = 18.5204;
         let lng = 73.8567;
-        let route = "Route B";
+        let route = "Route B Bus";
 
         try {
-          const telemetry = await db.get("SELECT * FROM transit_telemetry WHERE org_id = ?", [ws.orgId]);
+          const userObj = await db.get("SELECT transport_option FROM users WHERE id = ?", [userId]);
+          if (!userObj || userObj.transport_option === "Private") {
+            ws.send(JSON.stringify({
+              private: true,
+              message: "You use private transport. Live tracking is disabled."
+            }));
+            return;
+          }
+
+          route = userObj.transport_option;
+          const telemetry = await db.get("SELECT * FROM transit_telemetry WHERE route LIKE ? AND org_id = ?", [`%${route}%`, ws.orgId]);
           if (telemetry) {
             lat = telemetry.lat;
             lng = telemetry.lng;
-            route = telemetry.route;
           }
         } catch (err) {
-          console.error("Failed to fetch transit start coordinates:", err);
+          console.error("Failed to fetch transit coordinates:", err);
         }
 
         // Periodically broadcast updates

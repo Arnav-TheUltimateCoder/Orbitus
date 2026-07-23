@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const JWT_SECRET = process.env.JWT_SECRET || "campus-aura-secret-key-12345";
+const JWT_SECRET = process.env.JWT_SECRET || "orbitus-saas-secret-key-12345";
 
 function authenticateToken(req, res, next) {
   const authHeader = req.headers["authorization"];

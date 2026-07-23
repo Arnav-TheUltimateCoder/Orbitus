@@ -97,7 +97,7 @@ router.post("/calculate", authenticateToken, (req, res) => {
 
     // Parse stdout output
     // C output template:
-    // Campus Aura attendance calculator
+    // Orbitus attendance calculator
     // Present days: 87
     // Total days: 92
     // Attendance: 94.6%

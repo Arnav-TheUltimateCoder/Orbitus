@@ -659,7 +659,8 @@ function listenTransitCoordinates() {
     const user = JSON.parse(localStorage.getItem("orbitus_user") || "{}");
     dashboardTransitWS.send(JSON.stringify({
       type: "join",
-      orgId: user.org_id || 1
+      orgId: user.org_id || 1,
+      userId: user.id || 1
     }));
   };
   
@@ -668,7 +669,11 @@ function listenTransitCoordinates() {
       const update = JSON.parse(event.data);
       const txt = document.getElementById("transitCoordinatesText");
       if (txt) {
-        txt.textContent = `GPS Coordinates: ${update.latitude.toFixed(5)}, ${update.longitude.toFixed(5)} (${Math.round(update.speedKmph)} km/h)`;
+        if (update.private) {
+          txt.textContent = update.message;
+        } else {
+          txt.textContent = `GPS Coordinates: ${update.latitude.toFixed(5)}, ${update.longitude.toFixed(5)} (${Math.round(update.speedKmph)} km/h)`;
+        }
       }
     } catch(e){}
   };

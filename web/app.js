@@ -104,7 +104,7 @@ function openAssistant(type) {
   const summaries = {
     quickSummary: {
       title: "Ready-to-send parent summary",
-      body: "Campus Aura turns daily activity into a calm summary.",
+      body: "Orbitus turns daily activity into a calm summary.",
       preview: "Aarav attended all morning classes, improved in Mathematics, and has one pending Physics lab consent form. Suggested parent action: approve the form before 4:00 PM."
     },
     noticeComposer: {
@@ -161,10 +161,10 @@ roleSelect.addEventListener("change", (event) => updateRoleCopy(event.target.val
 themeToggle.addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
-  localStorage.setItem("campus-aura-theme", next);
+  localStorage.setItem("orbitus-theme", next);
 });
 
-const savedTheme = localStorage.getItem("campus-aura-theme");
+const savedTheme = localStorage.getItem("orbitus-theme");
 if (savedTheme) {
   document.documentElement.dataset.theme = savedTheme;
 }

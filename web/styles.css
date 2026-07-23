@@ -1,37 +1,37 @@
 :root {
-  color-scheme: light;
-  --bg: #f8f5ff;
-  --bg-soft: #edf8f6;
-  --surface: rgba(255, 255, 255, 0.68);
-  --surface-strong: rgba(255, 255, 255, 0.88);
-  --text: #20242a;
-  --muted: #68717d;
-  --line: rgba(61, 75, 88, 0.14);
-  --accent: #177e75;
-  --accent-strong: #0b5d55;
-  --accent-soft: #daf5ef;
-  --rose: #f2d5df;
-  --sun: #f8e6af;
-  --shadow: 0 24px 70px rgba(55, 77, 101, 0.16);
+  color-scheme: dark;
+  --bg: #15050d;
+  --bg-soft: #0f0309;
+  --surface: rgba(30, 8, 16, 0.42);
+  --surface-strong: rgba(30, 8, 16, 0.7);
+  --text: #f5ebf0;
+  --muted: #a8949f;
+  --line: rgba(255, 255, 255, 0.08);
+  --accent: #e91e63;
+  --accent-strong: #ff4081;
+  --accent-soft: rgba(233, 30, 99, 0.14);
+  --rose: rgba(233, 30, 99, 0.22);
+  --sun: rgba(142, 68, 173, 0.25);
+  --shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
   --radius: 22px;
-  --font: "Aptos", "Segoe UI", system-ui, sans-serif;
+  --font: "Outfit", "Segoe UI", system-ui, sans-serif;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #15181d;
-  --bg-soft: #11201f;
-  --surface: rgba(31, 37, 43, 0.66);
-  --surface-strong: rgba(31, 37, 43, 0.9);
-  --text: #f2f5f4;
-  --muted: #a8b4bd;
-  --line: rgba(255, 255, 255, 0.13);
-  --accent: #70d6c8;
-  --accent-strong: #a2eee5;
-  --accent-soft: rgba(112, 214, 200, 0.16);
-  --rose: rgba(242, 213, 223, 0.18);
-  --sun: rgba(248, 230, 175, 0.2);
-  --shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+  --bg: #0b0206;
+  --bg-soft: #050002;
+  --surface: rgba(20, 5, 10, 0.48);
+  --surface-strong: rgba(20, 5, 10, 0.78);
+  --text: #fceef4;
+  --muted: #bfa7b4;
+  --line: rgba(255, 255, 255, 0.07);
+  --accent: #ff2d75;
+  --accent-strong: #ff6097;
+  --accent-soft: rgba(255, 45, 117, 0.16);
+  --rose: rgba(255, 45, 117, 0.26);
+  --sun: rgba(155, 89, 182, 0.3);
+  --shadow: 0 24px 80px rgba(0, 0, 0, 0.75);
 }
 
 * {
@@ -48,8 +48,9 @@ body {
   font-family: var(--font);
   color: var(--text);
   background:
-    radial-gradient(circle at 14% 12%, var(--rose), transparent 28rem),
-    radial-gradient(circle at 86% 8%, var(--accent-soft), transparent 24rem),
+    radial-gradient(circle at 10% 20%, rgba(233, 30, 99, 0.22), transparent 40rem),
+    radial-gradient(circle at 90% 10%, rgba(142, 68, 173, 0.28), transparent 35rem),
+    radial-gradient(circle at 50% 80%, rgba(255, 45, 117, 0.12), transparent 45rem),
     linear-gradient(135deg, var(--bg), var(--bg-soft));
 }
 
@@ -1264,7 +1265,7 @@ body {
   font-size: 0.8rem;
 }
 
-/* Mobile Responsive Grids */
+/* Mobile Responsive Grids & Fluid Overrides */
 @media (max-width: 1024px) {
   .bento-grid {
     grid-template-columns: 1fr;
@@ -1276,6 +1277,58 @@ body {
   .row-span-2, .row-span-3 {
     grid-row: span 1 !important;
   }
+}
+
+/* Fluid Micro-Interactions & Hover Polish */
+.glass-panel, .bento-card {
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glass-panel:hover, .bento-card:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.45), 0 0 20px var(--accent-soft);
+}
+
+.primary-button, .btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong)) !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 18px var(--accent-soft);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.primary-button:hover, .btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px var(--accent-soft);
+  filter: brightness(1.12);
+}
+
+.ghost-button, .small-button {
+  transition: all 0.2s ease;
+}
+
+.ghost-button:hover, .small-button:hover {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+
+/* Custom Sleek Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
 }
 
 
