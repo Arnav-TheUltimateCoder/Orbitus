@@ -1,6 +1,12 @@
 // Common JavaScript file for Orbitus SaaS Portal
 // Manages authentication, dynamic layouts (sidebar, topbar), themes, and global sockets.
 
+// Enforce dark burgundy theme initialization across all pages
+(function initOrbitusTheme() {
+  const savedTheme = localStorage.getItem("orbitus-theme") || "dark";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+})();
+
 document.addEventListener("DOMContentLoaded", () => {
   const token = localStorage.getItem("orbitus_token");
   const userStr = localStorage.getItem("orbitus_user");

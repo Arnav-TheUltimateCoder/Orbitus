@@ -78,14 +78,15 @@
       transform: translateY(-2px);
     }
     .btn-primary {
-      background: var(--accent);
-      color: white;
-      box-shadow: 0 8px 24px var(--accent-soft);
+      background: linear-gradient(135deg, #ff2d75, #ff5493) !important;
+      color: #ffffff !important;
+      box-shadow: 0 8px 25px rgba(255, 45, 117, 0.4) !important;
     }
     .btn-secondary {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--line);
+      background: rgba(35, 10, 22, 0.85) !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(255, 255, 255, 0.2) !important;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
     }
     .hero {
       text-align: center;
@@ -97,15 +98,16 @@
       line-height: 1.15;
       margin-bottom: 20px;
       letter-spacing: -0.03em;
+      color: #ffffff !important;
     }
     .hero h1 span {
-      background: linear-gradient(135deg, var(--accent), #ff0055);
+      background: linear-gradient(135deg, #ff2d75, #ff6097);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
     .hero p {
       font-size: 1.25rem;
-      color: var(--muted);
+      color: #e2c8d8 !important;
       max-width: 800px;
       margin: 0 auto 40px;
       line-height: 1.6;
@@ -124,10 +126,17 @@
     .feature-card {
       border-radius: var(--radius);
       padding: 30px;
-      transition: transform 0.3s;
+      background: linear-gradient(135deg, rgba(40, 10, 24, 0.85), rgba(20, 4, 12, 0.92)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 25px rgba(255, 45, 117, 0.15) !important;
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s;
     }
     .feature-card:hover {
       transform: translateY(-5px);
+      border-color: #ff2d75 !important;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85), 0 0 35px rgba(255, 45, 117, 0.3) !important;
     }
     .feature-icon {
       font-size: 2.5rem;
@@ -136,7 +145,11 @@
     .feature-card h3 {
       font-size: 1.35rem;
       margin-bottom: 10px;
-      font-weight: 600;
+      font-weight: 700;
+      color: #ffffff !important;
+    }
+    .feature-card p {
+      color: #e2c8d8 !important;
     }
     .feature-card p {
       font-size: 0.95rem;

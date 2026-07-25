@@ -17,21 +17,29 @@
     }
     .register-card {
       width: 100%;
-      max-width: 600px;
+      max-width: 620px;
       border-radius: var(--radius);
       padding: 40px;
+      background: linear-gradient(135deg, rgba(40, 10, 24, 0.88), rgba(20, 4, 12, 0.95)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.2) !important;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85), 0 0 40px rgba(255, 45, 117, 0.2) !important;
+      backdrop-filter: blur(32px) saturate(200%);
+      -webkit-backdrop-filter: blur(32px) saturate(200%);
     }
     .register-header {
       text-align: center;
       margin-bottom: 30px;
     }
     .register-header h2 {
-      font-size: 2rem;
-      font-weight: 700;
+      font-size: 2.2rem;
+      font-weight: 800;
       margin-bottom: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      background: linear-gradient(135deg, #ff2d75, #ff6097);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+    }
+    .register-header p {
+      color: #e2c8d8 !important;
     }
     .plan-selector-container {
       display: grid;
@@ -40,23 +48,38 @@
       margin-bottom: 25px;
     }
     .plan-card {
-      border: 1px solid var(--line);
-      background: var(--surface);
-      border-radius: 12px;
-      padding: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(30, 8, 18, 0.7);
+      border-radius: 16px;
+      padding: 16px;
       text-align: center;
       cursor: pointer;
-      transition: border-color 0.2s, transform 0.2s;
+      color: #ffffff !important;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .plan-card:hover {
+      border-color: #ff2d75;
+      background: rgba(45, 12, 28, 0.85);
+      transform: translateY(-2px);
     }
     .plan-card.selected {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      transform: scale(1.03);
+      border-color: #ff2d75;
+      background: linear-gradient(135deg, rgba(255, 45, 117, 0.35), rgba(155, 89, 182, 0.25));
+      box-shadow: 0 8px 24px rgba(255, 45, 117, 0.3);
+      transform: scale(1.04);
     }
     .plan-name {
-      font-weight: 700;
+      font-weight: 800;
       font-size: 1rem;
       margin-bottom: 5px;
+      color: #ffffff !important;
+    }
+    .plan-price {
+      color: #e2c8d8 !important;
+    }
+    .form-group label {
+      color: #f3e5eb !important;
+      font-weight: 700;
     }
     .plan-price {
       font-size: 0.85rem;
