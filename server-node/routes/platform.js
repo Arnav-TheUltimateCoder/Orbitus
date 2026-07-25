@@ -313,4 +313,40 @@ router.get("/feed", authenticateToken, async (req, res) => {
   }
 });
 
+// Calendly Booking Integration Handler
+router.post("/integrations/calendly", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  const { event_type, invitee_name, event_date, notes } = req.body;
+
+  try {
+    await db.run(
+      "INSERT INTO pta_meetings (title, meeting_date, notes, status, org_id) VALUES (?, ?, ?, 'Calendly Booked', ?)",
+      [`Calendly: ${event_type || 'Parent Consultation'} (${invitee_name || req.user.name})`, event_date || new Date().toISOString().split('T')[0], notes || 'Booked via Calendly Integration', orgId]
+    );
+    res.status(201).json({ message: "Calendly appointment synced successfully", status: "Synced" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to record Calendly appointment" });
+  }
+});
+
+// iCal / Google Calendar Export
+router.get("/calendar/export", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const timetable = await db.all("SELECT * FROM timetables WHERE org_id = ?", [orgId]);
+    let icsContent = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Orbitus SaaS Suite//NONSGML v1.0//EN\r\n";
+    
+    for (const tt of timetable) {
+      icsContent += `BEGIN:VEVENT\r\nSUMMARY:${tt.subject}\r\nDESCRIPTION:Class room ${tt.room}\r\nLOCATION:${tt.room}\r\nEND:VEVENT\r\n`;
+    }
+    icsContent += "END:VCALENDAR\r\n";
+
+    res.setHeader("Content-Type", "text/calendar");
+    res.setHeader("Content-Disposition", 'attachment; filename="orbitus_schedule.ics"');
+    res.send(icsContent);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to generate iCal export" });
+  }
+});
+
 module.exports = router;

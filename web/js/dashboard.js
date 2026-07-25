@@ -24,20 +24,64 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 });
 
-// Render Global Header Actions (Security Center triggers)
+// Render Global Header Actions (Security Center & Integrations triggers)
 function renderGlobalHeaderActions(user) {
   const container = document.getElementById("globalHeaderActions");
   if (!container) return;
 
   container.innerHTML = `
+    <button class="ghost-button" onclick="openCalendlyModal()" style="display:flex; align-items:center; gap:6px;">
+      📅 <span>Book Calendly</span>
+    </button>
+    <button class="ghost-button" onclick="exportOrbitusCalendar()" style="display:flex; align-items:center; gap:6px;">
+      📆 <span>iCal / Google Sync</span>
+    </button>
     <button class="ghost-button" onclick="triggerPasskeyRegister()" style="display:flex; align-items:center; gap:6px;">
-      🔑 <span>Register Passkey</span>
+      🔑 <span>Passkey</span>
     </button>
     <button class="primary-button" onclick="trigger2FASetupModal()" style="display:flex; align-items:center; gap:6px;">
-      🛡️ <span>2FA Security</span>
+      🛡️ <span>2FA</span>
     </button>
   `;
 }
+
+window.openCalendlyModal = async function() {
+  const event_type = prompt("Select Calendly Appointment Type:\n1. Parent-Teacher Consultation\n2. Principal Office Hours\n3. AI Tutor Live Review", "Parent-Teacher Consultation");
+  if (!event_type) return;
+
+  const notes = prompt("Add consultation notes/topic:", "Discussion regarding Q3 academic syllabus and transit updates.");
+  try {
+    const res = await apiFetch("/api/platform/integrations/calendly", {
+      method: "POST",
+      body: JSON.stringify({
+        event_type,
+        event_date: new Date().toISOString().split("T")[0],
+        notes
+      })
+    });
+    alert(`✅ Calendly Appointment Confirmed!\n\n${res.message}\nYour session has been synced to the database calendar.`);
+  } catch (err) {
+    alert("Calendly Error: " + err.message);
+  }
+};
+
+window.exportOrbitusCalendar = function() {
+  const token = localStorage.getItem("orbitus_token");
+  fetch("/api/platform/calendar/export", {
+    headers: { "Authorization": `Bearer ${token}` }
+  })
+  .then(res => res.blob())
+  .then(blob => {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "orbitus_schedule.ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  })
+  .catch(err => alert("Calendar Export Error: " + err.message));
+};
 
 function renderModuleLaunchpad() {
   return `

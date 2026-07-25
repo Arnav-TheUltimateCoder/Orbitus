@@ -1,37 +1,37 @@
 :root {
   color-scheme: dark;
-  --bg: #0d0207;
-  --bg-soft: #050003;
-  --surface: rgba(35, 10, 22, 0.72);
-  --surface-strong: rgba(45, 12, 28, 0.88);
+  --bg: #060104;
+  --bg-soft: #030002;
+  --surface: rgba(26, 7, 17, 0.82);
+  --surface-strong: rgba(38, 10, 24, 0.94);
   --text: #ffffff;
-  --muted: #e2c8d8;
-  --line: rgba(255, 255, 255, 0.18);
+  --muted: #c9b1c0;
+  --line: rgba(255, 255, 255, 0.14);
   --accent: #ff2d75;
   --accent-strong: #ff5493;
-  --accent-soft: rgba(255, 45, 117, 0.22);
-  --rose: rgba(255, 45, 117, 0.3);
-  --sun: rgba(155, 89, 182, 0.35);
+  --accent-soft: rgba(255, 45, 117, 0.25);
+  --rose: rgba(255, 45, 117, 0.32);
+  --sun: rgba(155, 89, 182, 0.38);
   --shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
-  --radius: 22px;
-  --font: "Outfit", "Segoe UI", system-ui, sans-serif;
+  --radius: 20px;
+  --font: "Outfit", "Inter", system-ui, -apple-system, sans-serif;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #090105;
-  --bg-soft: #030001;
-  --surface: rgba(28, 7, 18, 0.78);
-  --surface-strong: rgba(40, 10, 25, 0.92);
+  --bg: #050003;
+  --bg-soft: #020001;
+  --surface: rgba(24, 6, 15, 0.85);
+  --surface-strong: rgba(35, 9, 22, 0.95);
   --text: #ffffff;
-  --muted: #e8d0de;
-  --line: rgba(255, 255, 255, 0.2);
+  --muted: #d0b8c6;
+  --line: rgba(255, 255, 255, 0.16);
   --accent: #ff2d75;
   --accent-strong: #ff6097;
-  --accent-soft: rgba(255, 45, 117, 0.25);
-  --rose: rgba(255, 45, 117, 0.35);
-  --sun: rgba(155, 89, 182, 0.4);
-  --shadow: 0 24px 90px rgba(0, 0, 0, 0.9);
+  --accent-soft: rgba(255, 45, 117, 0.28);
+  --rose: rgba(255, 45, 117, 0.38);
+  --sun: rgba(155, 89, 182, 0.42);
+  --shadow: 0 28px 90px rgba(0, 0, 0, 0.92);
 }
 
 * {
@@ -40,7 +40,7 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: #0d0207;
+  background-color: #060104;
   color: #ffffff;
 }
 
@@ -62,52 +62,55 @@ body {
   margin: 0;
   font-family: var(--font);
   color: #ffffff !important;
-  background-color: #0b0206 !important;
+  background-color: #060104 !important;
   background-image:
-    radial-gradient(circle at 15% 20%, rgba(233, 30, 99, 0.42), transparent 45rem),
-    radial-gradient(circle at 85% 15%, rgba(142, 68, 173, 0.48), transparent 40rem),
-    radial-gradient(circle at 50% 85%, rgba(255, 45, 117, 0.3), transparent 50rem),
-    linear-gradient(135deg, #15050d 0%, #050002 100%) !important;
+    radial-gradient(circle at 15% 15%, rgba(255, 45, 117, 0.38), transparent 45rem),
+    radial-gradient(circle at 85% 10%, rgba(142, 68, 173, 0.45), transparent 40rem),
+    radial-gradient(circle at 50% 85%, rgba(233, 30, 99, 0.28), transparent 50rem),
+    linear-gradient(135deg, #100309 0%, #030002 100%) !important;
   background-attachment: fixed !important;
   background-size: 200% 200% !important;
   animation: dynaGlowAnimation 16s ease infinite !important;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* High Contrast Global Typography & Element Rules */
+/* High Contrast Enterprise Typography */
 h1, h2, h3, h4, h5, h6 {
   color: #ffffff !important;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
 }
 
-p, span, label, td, th, div, small, li {
-  color: #f3e5eb;
+p, div, small, li, label, td, th {
+  color: #e5d2de;
 }
 
 .muted, small, .eyebrow, .mini-label {
-  color: #e2c8d8 !important;
+  color: #c9b1c0 !important;
 }
 
-/* Form Controls & Inputs Polish */
+/* High-Gloss Inputs & Form Controls */
 input, select, textarea {
-  background: rgba(20, 5, 13, 0.85) !important;
+  background: rgba(18, 4, 11, 0.88) !important;
   color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
   border-radius: 14px !important;
   padding: 12px 16px !important;
   font-size: 0.95rem !important;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4) !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4) !important;
+  transition: all 0.2s ease !important;
 }
 
 input::placeholder, textarea::placeholder {
-  color: #c4abbb !important;
+  color: #a891a0 !important;
   opacity: 0.85 !important;
 }
 
 input:focus, select:focus, textarea:focus {
   border-color: #ff2d75 !important;
-  box-shadow: 0 0 0 3px rgba(255, 45, 117, 0.35), inset 0 2px 6px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 0 0 3px rgba(255, 45, 117, 0.3), inset 0 2px 4px rgba(0, 0, 0, 0.5) !important;
   outline: none !important;
-  background: rgba(30, 8, 20, 0.95) !important;
+  background: rgba(28, 6, 18, 0.95) !important;
 }
 
 button, select {
@@ -126,14 +129,15 @@ button, select {
 }
 
 .glass-panel {
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
   background:
-    linear-gradient(135deg, rgba(45, 12, 28, 0.78), rgba(20, 4, 12, 0.88)),
+    linear-gradient(135deg, rgba(38, 10, 24, 0.82), rgba(16, 4, 10, 0.92)),
     var(--surface) !important;
-  box-shadow: var(--shadow) !important;
-  backdrop-filter: blur(28px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 0 rgba(255, 255, 255, 0.1) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
   color: #ffffff !important;
+  border-radius: var(--radius);
 }
 
 .sidebar {
@@ -1401,25 +1405,26 @@ body {
   text-align: center;
   padding: 18px 12px;
   border-radius: 18px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(135deg, rgba(30, 8, 20, 0.8), rgba(14, 4, 10, 0.9));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
   cursor: pointer;
-  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .module-card:hover {
   transform: translateY(-4px);
-  border-color: var(--accent);
-  background: var(--surface-strong);
-  box-shadow: 0 12px 30px var(--accent-soft);
+  border-color: #ff2d75;
+  background: linear-gradient(135deg, rgba(45, 12, 28, 0.9), rgba(20, 5, 14, 0.95));
+  box-shadow: 0 16px 40px rgba(255, 45, 117, 0.3), inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
 }
 .module-icon {
-  font-size: 2rem;
+  font-size: 2.2rem;
   margin-bottom: 8px;
 }
 .module-title {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 700;
-  color: var(--text);
+  color: #ffffff;
 }
 
 
