@@ -89,6 +89,32 @@ const initialSeedData = {
   platform_configs: [
     { id: 1, config_key: "banned_words", config_value: "cheat,hack,spam", org_id: 1 },
     { id: 2, config_key: "bus_routes", config_value: "Route A: Camp -> City Center, Route B: North Zone -> High School", org_id: 1 }
+  ],
+  assessments: [
+    { id: 1, subject: "Mathematics", score: 95.0, max_score: 100.0, exam_date: "2026-06-15", student_id: 1, org_id: 1 },
+    { id: 2, subject: "Physics", score: 87.0, max_score: 100.0, exam_date: "2026-06-18", student_id: 1, org_id: 1 }
+  ],
+  activities: [
+    { id: 1, title: "Robotics Club Workshop", category: "Science & Tech", schedule_time: "Fridays 3:30 PM", organizer: "Prof. Sharma", org_id: 1 },
+    { id: 2, title: "Inter-School Basketball Tournament", category: "Sports", schedule_time: "Saturdays 9:00 AM", organizer: "Coach David", org_id: 1 }
+  ],
+  mentorships: [
+    { id: 1, mentor_name: "Prof. Sharma", student_id: 1, topic: "Calculus & Advanced Physics Prep", status: "Active", org_id: 1 }
+  ],
+  pta_meetings: [
+    { id: 1, title: "Q3 Parent-Teacher Interaction", meeting_date: "2026-08-10", notes: "Reviewing mid-term academic scores and sports progress.", status: "Scheduled", org_id: 1 }
+  ],
+  discipline_logs: [
+    { id: 1, student_name: "Aarav Mehta", incident: "Punctuality Commendation", action_taken: "Positive Note Recorded", date: "2026-06-20", org_id: 1 }
+  ],
+  marketing_campaigns: [
+    { id: 1, campaign_name: "Academic Year 2026-27 Admissions Drive", lead_count: 142, conversion_rate: "34%", status: "Active", org_id: 1 }
+  ],
+  ecertificates: [
+    { id: 1, recipient_name: "Aarav Mehta", certificate_title: "Excellence in Mathematics & Logic", issue_date: "2026-05-30", cert_code: "CERT-ORB-2026-001", org_id: 1 }
+  ],
+  feed_posts: [
+    { id: 1, author_name: "Greenfield Admin", content: "Welcome to the new semester! Check your daily timetables and report card portals.", category: "Announcement", posted_at: "2026-06-25T08:00:00Z", org_id: 1 }
   ]
 };
 
@@ -331,6 +357,71 @@ async function executeSchema() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       config_key TEXT,
       config_value TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS assessments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      subject TEXT,
+      score REAL,
+      max_score REAL,
+      exam_date TEXT,
+      student_id INTEGER,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS activities (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT,
+      category TEXT,
+      schedule_time TEXT,
+      organizer TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS mentorships (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mentor_name TEXT,
+      student_id INTEGER,
+      topic TEXT,
+      status TEXT DEFAULT 'Active',
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS pta_meetings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT,
+      meeting_date TEXT,
+      notes TEXT,
+      status TEXT DEFAULT 'Scheduled',
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS discipline_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_name TEXT,
+      incident TEXT,
+      action_taken TEXT,
+      date TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS marketing_campaigns (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campaign_name TEXT,
+      lead_count INTEGER,
+      conversion_rate TEXT,
+      status TEXT DEFAULT 'Active',
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS ecertificates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recipient_name TEXT,
+      certificate_title TEXT,
+      issue_date TEXT,
+      cert_code TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS feed_posts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      author_name TEXT,
+      content TEXT,
+      category TEXT,
+      posted_at TEXT,
       org_id INTEGER
     )`
   ];
@@ -590,8 +681,81 @@ async function seedDatabaseIfEmpty() {
     }
   } catch (e) { console.warn("Failed seeding platform_configs:", e.message); }
 
+  // Independent seeds for enterprise core modules
+  try {
+    const assCount = await queryInterface.get("SELECT COUNT(*) as count FROM assessments");
+    if (parseInt(assCount.count) === 0) {
+      for (const item of initialSeedData.assessments) {
+        await queryInterface.run("INSERT INTO assessments (id, subject, score, max_score, exam_date, student_id, org_id) VALUES (?, ?, ?, ?, ?, ?, ?)", [item.id, item.subject, item.score, item.max_score, item.exam_date, item.student_id, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const actCount = await queryInterface.get("SELECT COUNT(*) as count FROM activities");
+    if (parseInt(actCount.count) === 0) {
+      for (const item of initialSeedData.activities) {
+        await queryInterface.run("INSERT INTO activities (id, title, category, schedule_time, organizer, org_id) VALUES (?, ?, ?, ?, ?, ?)", [item.id, item.title, item.category, item.schedule_time, item.organizer, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const menCount = await queryInterface.get("SELECT COUNT(*) as count FROM mentorships");
+    if (parseInt(menCount.count) === 0) {
+      for (const item of initialSeedData.mentorships) {
+        await queryInterface.run("INSERT INTO mentorships (id, mentor_name, student_id, topic, status, org_id) VALUES (?, ?, ?, ?, ?, ?)", [item.id, item.mentor_name, item.student_id, item.topic, item.status, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const ptaCount = await queryInterface.get("SELECT COUNT(*) as count FROM pta_meetings");
+    if (parseInt(ptaCount.count) === 0) {
+      for (const item of initialSeedData.pta_meetings) {
+        await queryInterface.run("INSERT INTO pta_meetings (id, title, meeting_date, notes, status, org_id) VALUES (?, ?, ?, ?, ?, ?)", [item.id, item.title, item.meeting_date, item.notes, item.status, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const discCount = await queryInterface.get("SELECT COUNT(*) as count FROM discipline_logs");
+    if (parseInt(discCount.count) === 0) {
+      for (const item of initialSeedData.discipline_logs) {
+        await queryInterface.run("INSERT INTO discipline_logs (id, student_name, incident, action_taken, date, org_id) VALUES (?, ?, ?, ?, ?, ?)", [item.id, item.student_name, item.incident, item.action_taken, item.date, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const mktCount = await queryInterface.get("SELECT COUNT(*) as count FROM marketing_campaigns");
+    if (parseInt(mktCount.count) === 0) {
+      for (const item of initialSeedData.marketing_campaigns) {
+        await queryInterface.run("INSERT INTO marketing_campaigns (id, campaign_name, lead_count, conversion_rate, status, org_id) VALUES (?, ?, ?, ?, ?, ?)", [item.id, item.campaign_name, item.lead_count, item.conversion_rate, item.status, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const certCount = await queryInterface.get("SELECT COUNT(*) as count FROM ecertificates");
+    if (parseInt(certCount.count) === 0) {
+      for (const item of initialSeedData.ecertificates) {
+        await queryInterface.run("INSERT INTO ecertificates (id, recipient_name, certificate_title, issue_date, cert_code, org_id) VALUES (?, ?, ?, ?, ?, ?)", [item.id, item.recipient_name, item.certificate_title, item.issue_date, item.cert_code, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const feedCount = await queryInterface.get("SELECT COUNT(*) as count FROM feed_posts");
+    if (parseInt(feedCount.count) === 0) {
+      for (const item of initialSeedData.feed_posts) {
+        await queryInterface.run("INSERT INTO feed_posts (id, author_name, content, category, posted_at, org_id) VALUES (?, ?, ?, ?, ?, ?)", [item.id, item.author_name, item.content, item.category, item.posted_at, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
   if (dbMode === "postgres") {
-    const newSerialTables = ["student_files", "timetables", "transit_telemetry", "payroll_stubs", "platform_configs"];
+    const newSerialTables = ["student_files", "timetables", "transit_telemetry", "payroll_stubs", "platform_configs", "assessments", "activities", "mentorships", "pta_meetings", "discipline_logs", "marketing_campaigns", "ecertificates", "feed_posts"];
     for (const t of newSerialTables) {
       try {
         await pgPool.query(`SELECT setval('${t}_id_seq', COALESCE((SELECT MAX(id)+1 FROM ${t}), 1), false)`);

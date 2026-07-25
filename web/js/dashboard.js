@@ -39,6 +39,147 @@ function renderGlobalHeaderActions(user) {
   `;
 }
 
+function renderModuleLaunchpad() {
+  return `
+    <div class="module-launchpad glass-panel span-12" style="margin-bottom:24px; padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h3 style="margin:0; font-size:1.1rem; font-weight:800; display:flex; align-items:center; gap:8px;">
+          ⚡ Enterprise Module Launchpad
+        </h3>
+        <span class="chip" style="font-size:0.75rem;">16 Core Services</span>
+      </div>
+      <div class="module-grid">
+        <div class="module-card" onclick="openModuleModal('user')">
+          <div class="module-icon">👥</div>
+          <div class="module-title">User & Employee</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('admission')">
+          <div class="module-icon">🏫</div>
+          <div class="module-title">Admission & Environment</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('assessment')">
+          <div class="module-icon">📝</div>
+          <div class="module-title">Assessment</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('activities')">
+          <div class="module-icon">🎨</div>
+          <div class="module-title">Activities</div>
+        </div>
+        <div class="module-card" onclick="location.href='transit'">
+          <div class="module-icon">🚌</div>
+          <div class="module-title">Transportation</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('mentor')">
+          <div class="module-icon">🤝</div>
+          <div class="module-title">Mentor</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('pta')">
+          <div class="module-icon">👨‍👩‍👧</div>
+          <div class="module-title">PTA</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('lms')">
+          <div class="module-icon">📚</div>
+          <div class="module-title">Learning Management</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('feed')">
+          <div class="module-icon">📰</div>
+          <div class="module-title">Feed</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('discipline')">
+          <div class="module-icon">⚖️</div>
+          <div class="module-title">Discipline & Regulation</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('visitors')">
+          <div class="module-icon">🎟️</div>
+          <div class="module-title">Visitors</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('marketing')">
+          <div class="module-icon">📢</div>
+          <div class="module-title">Marketing</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('reports')">
+          <div class="module-icon">📊</div>
+          <div class="module-title">Reports</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('certificates')">
+          <div class="module-icon">🏆</div>
+          <div class="module-title">E-Certificate</div>
+        </div>
+        <div class="module-card" onclick="location.href='admin'">
+          <div class="module-icon">💼</div>
+          <div class="module-title">HR Management</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('graphs')">
+          <div class="module-icon">📈</div>
+          <div class="module-title">Graphs & Analytics</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+window.openModuleModal = async function(type) {
+  try {
+    let title = "";
+    let content = "";
+    if (type === "user") {
+      title = "👥 User & Employee Directory";
+      content = "Viewing directory records. Navigate to Admin desk to add/manage accounts.";
+    } else if (type === "admission") {
+      title = "🏫 Admission and Environment";
+      content = "Academic Year 2026-27 Admissions Drive: Active. 142 leads received.";
+    } else if (type === "assessment") {
+      const data = await apiFetch("/api/platform/assessments");
+      title = "📝 Assessment Scores";
+      content = data.map(a => `• ${a.subject}: ${a.score}/${a.max_score} (${a.exam_date})`).join("\n") || "No assessment records found.";
+    } else if (type === "activities") {
+      const data = await apiFetch("/api/platform/activities");
+      title = "🎨 Activities & Clubs";
+      content = data.map(a => `• ${a.title} (${a.category}) - ${a.schedule_time}`).join("\n") || "No activity records found.";
+    } else if (type === "mentor") {
+      const data = await apiFetch("/api/platform/mentors");
+      title = "🤝 Mentorship Program";
+      content = data.map(m => `• Mentor: ${m.mentor_name} | Topic: ${m.topic} (${m.status})`).join("\n") || "No mentorship data found.";
+    } else if (type === "pta") {
+      const data = await apiFetch("/api/platform/pta");
+      title = "👨‍👩‍👧 Parent-Teacher Association (PTA)";
+      content = data.map(p => `• ${p.title} (${p.meeting_date}) - Notes: ${p.notes}`).join("\n") || "No PTA meeting schedules.";
+    } else if (type === "lms") {
+      title = "📚 Learning Management System (LMS)";
+      content = "Access video lectures, DPP assignments, and digital lockers.";
+    } else if (type === "feed") {
+      const data = await apiFetch("/api/platform/feed");
+      title = "📰 School Community Feed";
+      content = data.map(f => `• ${f.author_name} (${f.category}): ${f.content}`).join("\n") || "No community announcements.";
+    } else if (type === "discipline") {
+      const data = await apiFetch("/api/platform/discipline");
+      title = "⚖️ Discipline & Regulation Logs";
+      content = data.map(d => `• Student: ${d.student_name} | ${d.incident} (${d.action_taken})`).join("\n") || "No conduct logs.";
+    } else if (type === "visitors") {
+      title = "🎟️ Visitor Pass Portal";
+      content = "Generate digital QR gatepasses for visitors and parents.";
+    } else if (type === "marketing") {
+      const data = await apiFetch("/api/platform/marketing");
+      title = "📢 Marketing & Enrollment Drives";
+      content = data.map(m => `• Campaign: ${m.campaign_name} | Leads: ${m.lead_count} (Conversion: ${m.conversion_rate})`).join("\n") || "No marketing campaigns.";
+    } else if (type === "reports") {
+      title = "📊 Academic Reports & Transcripts";
+      content = "Generate printable report cards and AI performance summaries.";
+    } else if (type === "certificates") {
+      const data = await apiFetch("/api/platform/certificates");
+      title = "🏆 E-Certificate Center";
+      content = data.map(c => `• Recipient: ${c.recipient_name} | Title: ${c.certificate_title} (Code: ${c.cert_code})`).join("\n") || "No certificates issued.";
+    } else if (type === "graphs") {
+      title = "📈 Graphs & Analytics";
+      content = "Real-time attendance rates: 94.2% | Exam passing benchmark: 98.1% | Fee collection: 89%.";
+    }
+
+    alert(`${title}\n\n${content}`);
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
+};
+
 // ==========================================
 // 1. STUDENT DASHBOARD RENDERING (20 Items)
 // ==========================================
@@ -66,6 +207,8 @@ async function renderStudentDashboard(container, user) {
   } catch (e) { console.error(e); }
 
   container.innerHTML = `
+    ${renderModuleLaunchpad()}
+    <!-- Card 1: Academic Pulse & Syllabus (12, 13) -->
     <!-- Card 1: Academic Pulse & Syllabus (12, 13) -->
     <div class="bento-card span-7 row-span-2">
       <h3>📈 Academic Performance & Syllabus</h3>

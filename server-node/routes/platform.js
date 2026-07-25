@@ -232,4 +232,85 @@ router.post("/hrms/payout", authenticateToken, async (req, res) => {
   }
 });
 
+// Enterprise Modules Endpoints
+router.get("/assessments", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM assessments WHERE org_id = ?", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch assessments" });
+  }
+});
+
+router.get("/activities", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM activities WHERE org_id = ?", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch activities" });
+  }
+});
+
+router.get("/mentors", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM mentorships WHERE org_id = ?", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch mentorships" });
+  }
+});
+
+router.get("/pta", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM pta_meetings WHERE org_id = ?", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch PTA meetings" });
+  }
+});
+
+router.get("/discipline", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM discipline_logs WHERE org_id = ?", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch discipline records" });
+  }
+});
+
+router.get("/marketing", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM marketing_campaigns WHERE org_id = ?", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch marketing leads" });
+  }
+});
+
+router.get("/certificates", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM ecertificates WHERE org_id = ?", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch e-certificates" });
+  }
+});
+
+router.get("/feed", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM feed_posts WHERE org_id = ? ORDER BY id DESC", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch community feed" });
+  }
+});
+
 module.exports = router;

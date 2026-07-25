@@ -1331,5 +1331,43 @@ body {
   background: rgba(255, 255, 255, 0.3);
 }
 
+/* 16 Enterprise Core Modules Launchpad Grid */
+.module-launchpad {
+  margin-bottom: 24px;
+}
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+}
+.module-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 18px 12px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.module-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  background: var(--surface-strong);
+  box-shadow: 0 12px 30px var(--accent-soft);
+}
+.module-icon {
+  font-size: 2rem;
+  margin-bottom: 8px;
+}
+.module-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
 
 
