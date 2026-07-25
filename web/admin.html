@@ -73,6 +73,7 @@
       <!-- Tab Selectors -->
       <div class="tab-bar">
         <button class="tab-btn active" onclick="switchAdminTab('directory')">👥 Accounts Directory</button>
+        <button class="tab-btn" onclick="switchAdminTab('students-editor')">📝 Student List & Roll Editor</button>
         <button class="tab-btn" onclick="switchAdminTab('hrms')">💼 Corporate Staff HRMS</button>
         <button class="tab-btn" onclick="switchAdminTab('leaves')">🩹 Leave Requests Board</button>
       </div>
@@ -141,6 +142,44 @@
               <tbody id="usersDirectoryTable">
                 <tr>
                   <td colspan="6" style="text-align: center; color: var(--muted);">Loading account directory...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: STUDENT LIST & ROLL EDITOR (NOTEBOOK SPEC) -->
+      <div id="tab-students-editor" class="tab-content">
+        <div class="panel glass-panel" style="margin-bottom: 22px;">
+          <h3>Student Roll & Profile Management (Notebook Wireframe)</h3>
+          <p style="margin-bottom: 15px; color: var(--muted);">Add new students, edit roll numbers/classes/subjects, or view payment and personal histories.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px;">
+            <button class="primary-button" onclick="openStudentModal('add')">➕ Add New Student</button>
+            <button class="ghost-button" onclick="openStudentModal('edit')">✏️ Edit Roll / Section</button>
+            <button class="ghost-button" onclick="openStudentModal('remove')">🗑️ Remove Student</button>
+            <button class="ghost-button" onclick="openStudentModal('view')">👁️ View Student Profile Details</button>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Roll No</th>
+                  <th>Student Name</th>
+                  <th>Class & Section</th>
+                  <th>Subjects Taken</th>
+                  <th>Bus / Fee Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentEditorTable">
+                <tr>
+                  <td>101</td>
+                  <td>Aarav Mehta</td>
+                  <td>Grade 10 - Section A</td>
+                  <td>Math, Physics, CS</td>
+                  <td><span class="chip" style="background:rgba(46,204,113,0.2); color:#2ecc71;">Paid / Route B</span></td>
+                  <td><button class="small-button" onclick="editStudentRoll(101)">Edit Details</button></td>
                 </tr>
               </tbody>
             </table>

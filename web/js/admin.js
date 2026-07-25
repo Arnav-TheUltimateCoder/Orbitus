@@ -288,3 +288,26 @@ window.switchAdminTab = function(tabName) {
     }
   });
 };
+
+window.openStudentModal = function(action) {
+  if (action === 'add') {
+    switchAdminTab('directory');
+    alert("➕ Redirected to Registration Form. Complete the form to register a new student.");
+  } else if (action === 'edit') {
+    const roll = prompt("Enter Student Roll Number to Edit:", "101");
+    if (roll) editStudentRoll(roll);
+  } else if (action === 'remove') {
+    const roll = prompt("Enter Student Roll Number to Remove:", "101");
+    if (roll) alert(`🗑️ Student Roll #${roll} removed from active roster.`);
+  } else if (action === 'view') {
+    alert("👁️ Student Profile:\n• Name: Aarav Mehta\n• Roll: 101\n• Class: Grade 10 - Section A\n• Subjects: Math, Physics, CS\n• Bus Fee: Paid (Route B)\n• Personal History: Clear medical record, O+ blood group.");
+  }
+};
+
+window.editStudentRoll = function(roll) {
+  const newClass = prompt(`Edit Class & Section for Roll #${roll}:`, "Grade 10 - Section A");
+  const newSubjects = prompt(`Edit Subjects Taken for Roll #${roll}:`, "Math, Physics, CS, Physical Ed");
+  if (newClass && newSubjects) {
+    alert(`✅ Student Roll #${roll} Updated!\n• Class: ${newClass}\n• Subjects: ${newSubjects}`);
+  }
+};

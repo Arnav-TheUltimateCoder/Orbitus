@@ -157,6 +157,30 @@ function renderModuleLaunchpad() {
           <div class="module-icon">📈</div>
           <div class="module-title">Graphs & Analytics</div>
         </div>
+        <div class="module-card" onclick="openModuleModal('medical')">
+          <div class="module-icon">🩺</div>
+          <div class="module-title">Medical & Health</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('reminders')">
+          <div class="module-icon">⏰</div>
+          <div class="module-title">Reminders</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('payment-requests')">
+          <div class="module-icon">💳</div>
+          <div class="module-title">Payment Requests</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('student-council')">
+          <div class="module-icon">🏛️</div>
+          <div class="module-title">Student Council</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('gallery')">
+          <div class="module-icon">🖼️</div>
+          <div class="module-title">School Gallery</div>
+        </div>
+        <div class="module-card" onclick="openModuleModal('privacy')">
+          <div class="module-icon">🔒</div>
+          <div class="module-title">Privacy Controls</div>
+        </div>
       </div>
     </div>
   `;
@@ -216,6 +240,30 @@ window.openModuleModal = async function(type) {
     } else if (type === "graphs") {
       title = "📈 Graphs & Analytics";
       content = "Real-time attendance rates: 94.2% | Exam passing benchmark: 98.1% | Fee collection: 89%.";
+    } else if (type === "medical") {
+      const data = await apiFetch("/api/platform/medical");
+      title = "🩺 Student Medical & Health Records";
+      content = data.map(m => `• Blood Group: ${m.blood_group} | Allergies: ${m.allergies} | Contact: ${m.emergency_contact}\n  Notes: ${m.medical_notes}`).join("\n") || "No medical records recorded.";
+    } else if (type === "reminders") {
+      const data = await apiFetch("/api/platform/reminders");
+      title = "⏰ School Reminders & Half-Days";
+      content = data.map(r => `• [${r.category}] ${r.title} (Due: ${r.due_date}) - Status: ${r.status}`).join("\n") || "No pending school reminders.";
+    } else if (type === "payment-requests") {
+      const data = await apiFetch("/api/platform/payment-requests");
+      title = "💳 Ward Excursion & Exam Payment Requests";
+      content = data.map(p => `• ${p.title}: ₹${p.amount} (Status: ${p.status})`).join("\n") || "No pending payment willingness requests.";
+    } else if (type === "student-council") {
+      const data = await apiFetch("/api/platform/student-council");
+      title = "🏛️ Student Council System";
+      content = data.map(s => `• ${s.member_name} (${s.role}): "${s.proposal_title}" [Votes: ${s.votes_count}]`).join("\n") || "No student council proposals.";
+    } else if (type === "gallery") {
+      const data = await apiFetch("/api/platform/gallery");
+      title = "🖼️ School Photo Gallery";
+      content = data.map(g => `• ${g.title} (${g.category}) - Date: ${g.event_date}`).join("\n") || "No photo albums.";
+    } else if (type === "privacy") {
+      const data = await apiFetch("/api/platform/privacy");
+      title = "🔒 WhatsApp-Style Privacy Controls";
+      content = `• Show Last Seen: ${data.show_last_seen ? 'Enabled' : 'Disabled'}\n• Show Profile Picture: ${data.show_profile_pic ? 'Enabled' : 'Disabled'}\n• Allow Teacher Direct DMs: ${data.allow_direct_messages ? 'Enabled' : 'Disabled'}`;
     }
 
     alert(`${title}\n\n${content}`);

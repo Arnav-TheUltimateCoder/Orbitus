@@ -349,4 +349,98 @@ router.get("/calendar/export", authenticateToken, async (req, res) => {
   }
 });
 
+// Medical Histories API
+router.get("/medical", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM medical_histories WHERE org_id = ?", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch medical histories" });
+  }
+});
+
+// Reminders API
+router.get("/reminders", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM reminders WHERE org_id = ?", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch reminders" });
+  }
+});
+
+// Ward Payment Requests API
+router.get("/payment-requests", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM ward_payment_requests WHERE org_id = ?", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch payment requests" });
+  }
+});
+
+router.post("/payment-requests", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  const { title, amount, due_date } = req.body;
+  try {
+    await db.run(
+      "INSERT INTO ward_payment_requests (parent_id, student_id, title, amount, status, due_date, org_id) VALUES (?, ?, ?, ?, 'Approved by Parent', ?, ?)",
+      [req.user.id, req.user.id, title, amount, due_date || new Date().toISOString().split('T')[0], orgId]
+    );
+    res.status(201).json({ message: "Payment willingness signed successfully" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to submit payment request" });
+  }
+});
+
+// Student Council API
+router.get("/student-council", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM student_council WHERE org_id = ? ORDER BY votes_count DESC", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch student council proposals" });
+  }
+});
+
+router.post("/student-council/vote", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  const { proposal_id } = req.body;
+  try {
+    await db.run("UPDATE student_council SET votes_count = votes_count + 1 WHERE id = ? AND org_id = ?", [proposal_id, orgId]);
+    res.json({ message: "Vote cast successfully" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to vote" });
+  }
+});
+
+// School Gallery API
+router.get("/gallery", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    const list = await db.all("SELECT * FROM school_gallery WHERE org_id = ?", [orgId]);
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch school gallery" });
+  }
+});
+
+// Privacy Settings API
+router.get("/privacy", authenticateToken, async (req, res) => {
+  const orgId = req.user.org_id;
+  try {
+    let settings = await db.get("SELECT * FROM privacy_settings WHERE user_id = ? AND org_id = ?", [req.user.id, orgId]);
+    if (!settings) {
+      settings = { show_last_seen: 1, show_profile_pic: 1, allow_direct_messages: 1 };
+    }
+    res.json(settings);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch privacy settings" });
+  }
+});
+
 module.exports = router;

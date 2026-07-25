@@ -115,6 +115,26 @@ const initialSeedData = {
   ],
   feed_posts: [
     { id: 1, author_name: "Greenfield Admin", content: "Welcome to the new semester! Check your daily timetables and report card portals.", category: "Announcement", posted_at: "2026-06-25T08:00:00Z", org_id: 1 }
+  ],
+  medical_histories: [
+    { id: 1, student_id: 1, blood_group: "O+", allergies: "Dust, Peanuts", emergency_contact: "+91 98765 43210", medical_notes: "Fitness clearance verified for sports fair.", org_id: 1 }
+  ],
+  reminders: [
+    { id: 1, title: "Library Book Return: Physics Volume II", category: "Book Return", due_date: "2026-08-02", status: "Pending", org_id: 1 },
+    { id: 2, title: "Half-Day Notice: Independence Day Rehearsal", category: "Half Day", due_date: "2026-08-14", status: "Upcoming", org_id: 1 }
+  ],
+  ward_payment_requests: [
+    { id: 1, parent_id: 2, student_id: 1, title: "Science Exhibition Excursion Fee", amount: 450.0, status: "Willingness Signed", due_date: "2026-08-08", org_id: 1 }
+  ],
+  student_council: [
+    { id: 1, member_name: "Aarav Mehta", role: "Head Boy & Transit Lead", proposal_title: "Extend Library Hours during Exam Weeks", votes_count: 84, status: "Active Proposal", org_id: 1 }
+  ],
+  school_gallery: [
+    { id: 1, title: "Annual Science & Tech Fair 2026", image_url: "https://images.unsplash.com/photo-1564069114553-74154c72724a?auto=format&fit=crop&w=600&q=80", category: "Events", event_date: "2026-06-20", org_id: 1 },
+    { id: 2, title: "Inter-School Basketball Finals", image_url: "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=600&q=80", category: "Sports", event_date: "2026-06-22", org_id: 1 }
+  ],
+  privacy_settings: [
+    { id: 1, user_id: 1, show_last_seen: 1, show_profile_pic: 1, allow_direct_messages: 1, org_id: 1 }
   ]
 };
 
@@ -422,6 +442,58 @@ async function executeSchema() {
       content TEXT,
       category TEXT,
       posted_at TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS medical_histories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER,
+      blood_group TEXT,
+      allergies TEXT,
+      emergency_contact TEXT,
+      medical_notes TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS reminders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT,
+      category TEXT,
+      due_date TEXT,
+      status TEXT DEFAULT 'Pending',
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS ward_payment_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      parent_id INTEGER,
+      student_id INTEGER,
+      title TEXT,
+      amount REAL,
+      status TEXT DEFAULT 'Pending Approval',
+      due_date TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS student_council (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      member_name TEXT,
+      role TEXT,
+      proposal_title TEXT,
+      votes_count INTEGER DEFAULT 0,
+      status TEXT DEFAULT 'Active Proposal',
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS school_gallery (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT,
+      image_url TEXT,
+      category TEXT,
+      event_date TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS privacy_settings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      show_last_seen INTEGER DEFAULT 1,
+      show_profile_pic INTEGER DEFAULT 1,
+      allow_direct_messages INTEGER DEFAULT 1,
       org_id INTEGER
     )`
   ];
@@ -754,8 +826,62 @@ async function seedDatabaseIfEmpty() {
     }
   } catch (e) {}
 
+  try {
+    const medCount = await queryInterface.get("SELECT COUNT(*) as count FROM medical_histories");
+    if (parseInt(medCount.count) === 0) {
+      for (const item of initialSeedData.medical_histories) {
+        await queryInterface.run("INSERT INTO medical_histories (id, student_id, blood_group, allergies, emergency_contact, medical_notes, org_id) VALUES (?, ?, ?, ?, ?, ?, ?)", [item.id, item.student_id, item.blood_group, item.allergies, item.emergency_contact, item.medical_notes, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const remCount = await queryInterface.get("SELECT COUNT(*) as count FROM reminders");
+    if (parseInt(remCount.count) === 0) {
+      for (const item of initialSeedData.reminders) {
+        await queryInterface.run("INSERT INTO reminders (id, title, category, due_date, status, org_id) VALUES (?, ?, ?, ?, ?, ?)", [item.id, item.title, item.category, item.due_date, item.status, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const prCount = await queryInterface.get("SELECT COUNT(*) as count FROM ward_payment_requests");
+    if (parseInt(prCount.count) === 0) {
+      for (const item of initialSeedData.ward_payment_requests) {
+        await queryInterface.run("INSERT INTO ward_payment_requests (id, parent_id, student_id, title, amount, status, due_date, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [item.id, item.parent_id, item.student_id, item.title, item.amount, item.status, item.due_date, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const scCount = await queryInterface.get("SELECT COUNT(*) as count FROM student_council");
+    if (parseInt(scCount.count) === 0) {
+      for (const item of initialSeedData.student_council) {
+        await queryInterface.run("INSERT INTO student_council (id, member_name, role, proposal_title, votes_count, status, org_id) VALUES (?, ?, ?, ?, ?, ?, ?)", [item.id, item.member_name, item.role, item.proposal_title, item.votes_count, item.status, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const galCount = await queryInterface.get("SELECT COUNT(*) as count FROM school_gallery");
+    if (parseInt(galCount.count) === 0) {
+      for (const item of initialSeedData.school_gallery) {
+        await queryInterface.run("INSERT INTO school_gallery (id, title, image_url, category, event_date, org_id) VALUES (?, ?, ?, ?, ?, ?)", [item.id, item.title, item.image_url, item.category, item.event_date, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const privCount = await queryInterface.get("SELECT COUNT(*) as count FROM privacy_settings");
+    if (parseInt(privCount.count) === 0) {
+      for (const item of initialSeedData.privacy_settings) {
+        await queryInterface.run("INSERT INTO privacy_settings (id, user_id, show_last_seen, show_profile_pic, allow_direct_messages, org_id) VALUES (?, ?, ?, ?, ?, ?)", [item.id, item.user_id, item.show_last_seen, item.show_profile_pic, item.allow_direct_messages, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
   if (dbMode === "postgres") {
-    const newSerialTables = ["student_files", "timetables", "transit_telemetry", "payroll_stubs", "platform_configs", "assessments", "activities", "mentorships", "pta_meetings", "discipline_logs", "marketing_campaigns", "ecertificates", "feed_posts"];
+    const newSerialTables = ["student_files", "timetables", "transit_telemetry", "payroll_stubs", "platform_configs", "assessments", "activities", "mentorships", "pta_meetings", "discipline_logs", "marketing_campaigns", "ecertificates", "feed_posts", "medical_histories", "reminders", "ward_payment_requests", "student_council", "school_gallery", "privacy_settings"];
     for (const t of newSerialTables) {
       try {
         await pgPool.query(`SELECT setval('${t}_id_seq', COALESCE((SELECT MAX(id)+1 FROM ${t}), 1), false)`);
