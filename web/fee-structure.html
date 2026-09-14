@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbitus — Fee Structure</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="sidebar glass-panel" id="sidebarContainer"></aside>
+
+  <main class="main-stage">
+    <div id="topbarContainer"></div>
+
+    <!-- Header -->
+    <div class="panel mb-4" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;">
+      <div>
+        <p class="eyebrow mb-1">Finance</p>
+        <h2 style="margin:0; font-size:1.6rem;">Fee Structure</h2>
+        <p style="margin:6px 0 0; color:var(--muted); font-size:0.88rem;">Complete breakdown of fees applicable for the academic year.</p>
+      </div>
+      <div id="adminFeeBtn" style="display:none;">
+        <button class="primary-button" onclick="openAddFeeModal()">+ Add Fee Entry</button>
+      </div>
+    </div>
+
+    <!-- Summary Band -->
+    <div id="feeSummaryBand" class="mb-4" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px;">
+      <div class="panel" style="text-align:center;">
+        <div id="totalMandatory" style="font-size:1.8rem; font-weight:900; color:var(--accent);">₹0</div>
+        <div style="font-size:0.72rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.04em; margin-top:4px;">Total Mandatory</div>
+      </div>
+      <div class="panel" style="text-align:center;">
+        <div id="totalOptional" style="font-size:1.8rem; font-weight:900; color:var(--amber);">₹0</div>
+        <div style="font-size:0.72rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.04em; margin-top:4px;">Optional Fees</div>
+      </div>
+      <div class="panel" style="text-align:center;">
+        <div id="totalAll" style="font-size:1.8rem; font-weight:900; color:var(--text);">₹0</div>
+        <div style="font-size:0.72rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.04em; margin-top:4px;">Grand Total</div>
+      </div>
+    </div>
+
+    <!-- Fee Table -->
+    <div class="panel">
+      <div class="section-head">
+        <h3 style="margin:0; font-size:1rem;">All Fee Lines</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;" id="categoryFilters"></div>
+      </div>
+      <div id="feeLoading" class="skeleton-card" style="height:200px;"></div>
+      <div id="feeTableWrap" class="table-responsive" style="display:none;">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Fee Name</th>
+              <th>Category</th>
+              <th>Amount (₹)</th>
+              <th>Frequency</th>
+              <th>Applicable</th>
+              <th>Due Month</th>
+              <th>Type</th>
+              <th id="adminActionHead" style="display:none;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="feeTableBody"></tbody>
+        </table>
+      </div>
+      <div id="feeEmpty" style="display:none; text-align:center; padding:48px 24px; color:var(--muted);">
+        <div style="font-size:2.5rem; margin-bottom:12px;">🧾</div>
+        <p style="font-weight:600; margin:0;">No fee entries yet.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Add Fee Modal -->
+<div class="orbitus-modal-overlay" id="addFeeOverlay" style="display:none;">
+  <div class="orbitus-modal">
+    <div class="orbitus-modal-header">
+      <h3>Add Fee Entry</h3>
+      <button class="orbitus-modal-close" onclick="closeAddFeeModal()">✕</button>
+    </div>
+    <div class="orbitus-modal-body" style="white-space:normal;">
+      <div id="addFeeError" class="form-error"></div>
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Fee Name *</label>
+          <input class="form-input" id="feeName" placeholder="e.g. Term 1 Tuition Fee">
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select class="form-select" id="feeCategory" style="border:1px solid var(--line) !important; border-radius:10px !important; padding:12px !important; background:var(--surface-strong) !important;">
+            <option value="Tuition">Tuition</option>
+            <option value="Transport">Transport</option>
+            <option value="Lab">Lab</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Amount (₹) *</label>
+          <input class="form-input" id="feeAmount" type="number" min="0" step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label>Frequency</label>
+          <select class="form-select" id="feeFreq" style="border:1px solid var(--line) !important; border-radius:10px !important; padding:12px !important; background:var(--surface-strong) !important;">
+            <option value="Annual">Annual</option>
+            <option value="Term">Per Term</option>
+            <option value="Monthly">Monthly</option>
+            <option value="One-time">One-time</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Applicable Class</label>
+          <input class="form-input" id="feeClass" placeholder="All / Grade 10" value="All">
+        </div>
+        <div class="form-group">
+          <label>Due Month</label>
+          <input class="form-input" id="feeDueMonth" placeholder="e.g. April">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>
+          <input type="checkbox" id="feeOptional" style="width:auto !important; display:inline !important; padding:0 !important; border-radius:0 !important;">
+          &nbsp;This is an optional fee
+        </label>
+      </div>
+      <button class="btn-primary" id="submitFeeBtn" onclick="submitFee()">Add Fee Entry</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+  let allFees = [];
+  let activeCatFilter = "all";
+  let isAdminUser = false;
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    const user = JSON.parse(localStorage.getItem("orbitus_user") || "{}");
+    isAdminUser = user.role === "admin";
+    if (isAdminUser) {
+      document.getElementById("adminFeeBtn").style.display = "block";
+      document.getElementById("adminActionHead").style.display = "";
+    }
+    await loadFees();
+  });
+
+  async function loadFees() {
+    try {
+      allFees = await apiFetch("/api/school/fee-structure");
+      renderCategoryFilters();
+      renderFeeTable();
+      renderSummary();
+    } catch (e) {
+      document.getElementById("feeLoading").style.display = "none";
+      document.getElementById("feeEmpty").style.display = "block";
+    }
+  }
+
+  function renderCategoryFilters() {
+    const categories = ["all", ...new Set(allFees.map(f => f.category))];
+    document.getElementById("categoryFilters").innerHTML = categories.map(c => `
+      <button class="tab-btn ${c === activeCatFilter ? "active" : ""}" onclick="setCatFilter('${c}', this)">
+        ${c === "all" ? "All" : c}
+      </button>
+    `).join("");
+  }
+
+  function setCatFilter(cat, btn) {
+    activeCatFilter = cat;
+    document.querySelectorAll("#categoryFilters .tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderFeeTable();
+  }
+
+  function renderFeeTable() {
+    const filtered = activeCatFilter === "all"
+      ? allFees
+      : allFees.filter(f => f.category === activeCatFilter);
+
+    document.getElementById("feeLoading").style.display = "none";
+
+    if (filtered.length === 0) {
+      document.getElementById("feeTableWrap").style.display = "none";
+      document.getElementById("feeEmpty").style.display = "block";
+      return;
+    }
+
+    document.getElementById("feeEmpty").style.display = "none";
+    document.getElementById("feeTableWrap").style.display = "block";
+
+    document.getElementById("feeTableBody").innerHTML = filtered.map(fee => `
+      <tr>
+        <td><strong>${fee.fee_name}</strong></td>
+        <td><span class="fee-category ${fee.category.toLowerCase()}">${fee.category}</span></td>
+        <td style="font-weight:700; color:var(--text);">₹${Number(fee.amount).toLocaleString("en-IN", {minimumFractionDigits: 2})}</td>
+        <td>${fee.frequency}</td>
+        <td>${fee.applicable_class}</td>
+        <td>${fee.due_month || "—"}</td>
+        <td><span class="status-badge ${fee.is_optional ? "pending" : "info"}">${fee.is_optional ? "Optional" : "Mandatory"}</span></td>
+        ${isAdminUser ? `<td><button class="ghost-button" style="font-size:0.72rem; padding:3px 9px; color:var(--red); border-color:var(--red);" onclick="deleteFee(${fee.id})">Remove</button></td>` : ""}
+      </tr>
+    `).join("");
+  }
+
+  function renderSummary() {
+    const mandatory = allFees.filter(f => !f.is_optional).reduce((s, f) => s + f.amount, 0);
+    const optional  = allFees.filter(f => f.is_optional).reduce((s, f) => s + f.amount, 0);
+    const fmt = v => "₹" + v.toLocaleString("en-IN", {minimumFractionDigits: 0});
+    document.getElementById("totalMandatory").textContent = fmt(mandatory);
+    document.getElementById("totalOptional").textContent  = fmt(optional);
+    document.getElementById("totalAll").textContent       = fmt(mandatory + optional);
+  }
+
+  function openAddFeeModal() {
+    document.getElementById("addFeeOverlay").style.display = "flex";
+    document.getElementById("addFeeError").style.display = "none";
+  }
+  function closeAddFeeModal() {
+    document.getElementById("addFeeOverlay").style.display = "none";
+  }
+
+  async function submitFee() {
+    const btn = document.getElementById("submitFeeBtn");
+    const errEl = document.getElementById("addFeeError");
+    errEl.style.display = "none";
+
+    const payload = {
+      fee_name: document.getElementById("feeName").value.trim(),
+      category: document.getElementById("feeCategory").value,
+      amount: parseFloat(document.getElementById("feeAmount").value),
+      frequency: document.getElementById("feeFreq").value,
+      applicable_class: document.getElementById("feeClass").value.trim(),
+      due_month: document.getElementById("feeDueMonth").value.trim(),
+      is_optional: document.getElementById("feeOptional").checked
+    };
+
+    if (!payload.fee_name || isNaN(payload.amount)) {
+      errEl.textContent = "Fee name and a valid amount are required.";
+      errEl.style.display = "block";
+      return;
+    }
+
+    btn.textContent = "Adding…";
+    btn.disabled = true;
+
+    try {
+      await apiFetch("/api/school/fee-structure", { method: "POST", body: JSON.stringify(payload) });
+      showToast("Fee entry added!", "success");
+      closeAddFeeModal();
+      await loadFees();
+    } catch (e) {
+      errEl.textContent = e.message || "Failed to add fee entry.";
+      errEl.style.display = "block";
+    } finally {
+      btn.textContent = "Add Fee Entry";
+      btn.disabled = false;
+    }
+  }
+
+  async function deleteFee(id) {
+    if (!confirm("Remove this fee entry?")) return;
+    try {
+      await apiFetch(`/api/school/fee-structure/${id}`, { method: "DELETE" });
+      showToast("Fee entry removed.", "info");
+      await loadFees();
+    } catch (e) {
+      showToast("Failed to remove.", "error");
+    }
+  }
+</script>
+</body>
+</html>

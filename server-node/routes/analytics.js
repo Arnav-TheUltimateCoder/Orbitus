@@ -8,10 +8,11 @@ const router = express.Router();
 
 // Fetch Python analytics report
 router.get("/savings", authenticateToken, (req, res) => {
-  const att = req.query.attendance_percent || "91.8";
-  const drop = req.query.grade_drop_percent || "7.5";
-  const notices = req.query.unread_notices || "3";
-  const marks = req.query.marks || "85.0";
+  // Sanitize numeric inputs to prevent shell injection
+  const att = String(parseFloat(req.query.attendance_percent) || 91.8);
+  const drop = String(parseFloat(req.query.grade_drop_percent) || 7.5);
+  const notices = String(parseInt(req.query.unread_notices) || 3);
+  const marks = String(parseFloat(req.query.marks) || 85.0);
 
   const scriptPath = path.normalize(path.join(__dirname, "..", "..", "tools-python", "impact_report.py"));
 

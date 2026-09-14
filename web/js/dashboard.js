@@ -22,6 +22,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   } else if (user.role === "admin") {
     await renderAdminDashboard(bentoGrid, user);
   }
+
+  // Auto-load live activity feed after dashboard renders
+  setTimeout(() => {
+    if (typeof refreshActivityFeed === 'function') refreshActivityFeed();
+  }, 800);
 });
 
 // Render Global Header Actions (Security Center & Integrations triggers)
@@ -46,10 +51,24 @@ function renderGlobalHeaderActions(user) {
 }
 
 window.openCalendlyModal = async function() {
-  const event_type = prompt("Select Calendly Appointment Type:\n1. Parent-Teacher Consultation\n2. Principal Office Hours\n3. AI Tutor Live Review", "Parent-Teacher Consultation");
-  if (!event_type) return;
+  openModal('📅 Book Calendly Appointment', `
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <label style="font-weight:600; color:var(--text); font-size:0.88rem;">Appointment Type</label>
+      <select id="calendlyType" class="form-select" style="padding:10px 14px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid var(--line); color:var(--text); font-family:var(--font);">
+        <option>Parent-Teacher Consultation</option>
+        <option>Principal Office Hours</option>
+        <option>AI Tutor Live Review</option>
+      </select>
+      <label style="font-weight:600; color:var(--text); font-size:0.88rem;">Consultation Notes</label>
+      <textarea id="calendlyNotes" rows="3" style="padding:10px 14px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid var(--line); color:var(--text); font-family:var(--font); resize:vertical;" placeholder="Discussion topic...">Discussion regarding Q3 academic syllabus and transit updates.</textarea>
+      <button class="primary-button" onclick="submitCalendlyBooking()" style="margin-top:6px;">✅ Confirm Booking</button>
+    </div>
+  `);
+};
 
-  const notes = prompt("Add consultation notes/topic:", "Discussion regarding Q3 academic syllabus and transit updates.");
+window.submitCalendlyBooking = async function() {
+  const event_type = document.getElementById('calendlyType')?.value;
+  const notes = document.getElementById('calendlyNotes')?.value;
   try {
     const res = await apiFetch("/api/platform/integrations/calendly", {
       method: "POST",
@@ -59,9 +78,10 @@ window.openCalendlyModal = async function() {
         notes
       })
     });
-    alert(`✅ Calendly Appointment Confirmed!\n\n${res.message}\nYour session has been synced to the database calendar.`);
+    closeModal();
+    showToast(`Calendly appointment confirmed! ${res.message}`, 'success');
   } catch (err) {
-    alert("Calendly Error: " + err.message);
+    showToast("Calendly Error: " + err.message, 'error');
   }
 };
 
@@ -80,7 +100,257 @@ window.exportOrbitusCalendar = function() {
     a.click();
     a.remove();
   })
-  .catch(err => alert("Calendar Export Error: " + err.message));
+  .catch(err => showToast ? showToast('Calendar Export Error: ' + err.message, 'error') : alert('Calendar Export Error: ' + err.message));
+};
+
+function renderLiveStatCards() {
+  return `
+    <div class="glass-panel span-12" style="margin-bottom:24px; padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h3 style="margin:0; font-size:1.1rem; font-weight:800;">📡 Live Platform Metrics</h3>
+        <span class="chip" style="font-size:0.72rem; background:rgba(46,204,113,0.15); color:#2ecc71;">● Real-Time</span>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:14px;">
+        <div class="live-stat-card">
+          <div class="live-stat-label">Attendance Rate</div>
+          <div class="live-stat-value green" id="liveAttendanceRate">94.2%</div>
+          <div class="live-stat-sub">Today's campus-wide</div>
+        </div>
+        <div class="live-stat-card">
+          <div class="live-stat-label">Fee Collection</div>
+          <div class="live-stat-value accent" id="liveFeeCollection">₹2.4L</div>
+          <div class="live-stat-sub">This month</div>
+        </div>
+        <div class="live-stat-card">
+          <div class="live-stat-label">Students Online</div>
+          <div class="live-stat-value" id="onlineUsersCount">0</div>
+          <div class="live-stat-sub"><span class="presence-dot online"></span> Connected now</div>
+        </div>
+        <div class="live-stat-card">
+          <div class="live-stat-label">Pending Tasks</div>
+          <div class="live-stat-value" id="livePendingTasks">3</div>
+          <div class="live-stat-sub">Assignments & reviews</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderActivityFeed() {
+  return `
+    <div class="glass-panel span-12" style="margin-bottom:24px; padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:1.1rem; font-weight:800;">🕐 Live Activity Feed</h3>
+        <button class="small-button" onclick="refreshActivityFeed()">Refresh</button>
+      </div>
+      <div class="activity-feed" id="activityFeedContainer">
+        <div class="skeleton skeleton-card" style="height:60px; margin-bottom:8px;"></div>
+        <div class="skeleton skeleton-card" style="height:60px; margin-bottom:8px;"></div>
+        <div class="skeleton skeleton-card" style="height:60px;"></div>
+      </div>
+    </div>
+  `;
+}
+
+window.refreshActivityFeed = async function() {
+  try {
+    const data = await apiFetch("/api/activity/feed");
+    const container = document.getElementById('activityFeedContainer');
+    if (!container) return;
+    if (!data.length) {
+      container.innerHTML = '<div style="text-align:center; padding:20px; color:var(--muted);">No activity recorded yet.</div>';
+      return;
+    }
+    container.innerHTML = data.map(a => `
+      <div class="activity-item">
+        <div class="activity-dot"></div>
+        <div class="activity-text"><strong>${a.user_name}</strong> ${a.action} → ${a.target}${a.details ? ': ' + a.details : ''}</div>
+        <div class="activity-time">${new Date(a.timestamp).toLocaleTimeString()}</div>
+      </div>
+    `).join('');
+  } catch (e) {
+    console.warn("Activity feed unavailable:", e.message);
+  }
+};
+
+let currentGlocalMode = "campus";
+window.toggleGlocalMode = function() {
+  currentGlocalMode = currentGlocalMode === "campus" ? "global" : "campus";
+  const btn = document.getElementById("glocalToggleBtn");
+  if (btn) {
+    btn.innerHTML = currentGlocalMode === "campus" ? "🏫 Campus Scope" : "🌐 Global Scope";
+  }
+  showToast(`Switched to ${currentGlocalMode.toUpperCase()} scope`, "info");
+};
+
+function renderOperatorGamificationHeader(profile) {
+  const xp = profile ? profile.xp : 450;
+  const rank = profile ? profile.rank : "Novice Operator";
+  const streak = profile ? profile.streak_days : 7;
+  const pct = Math.min(100, Math.round((xp / 1000) * 100));
+
+  return `
+    <div class="operator-card span-12">
+      <div class="operator-header">
+        <div class="operator-title">
+          <span style="font-size:1.6rem;">⚡</span>
+          <div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#fff;">Operator Status</h3>
+              <span class="rank-badge">${rank}</span>
+              <span class="streak-flame">🔥 ${streak} Day Streak</span>
+            </div>
+            <p style="margin:4px 0 0; font-size:0.8rem; color:var(--muted);">Momentum Titan Engine: Leveling up focus & academic mastery.</p>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="glocal-toggle" id="glocalToggleBtn" onclick="toggleGlocalMode()">🏫 Campus Scope</button>
+          <button class="primary-button" style="padding:8px 16px; font-size:0.82rem;" onclick="logFocusSprintModal()">⚡ Log 25m Focus Sprint (+50 XP)</button>
+        </div>
+      </div>
+      <div class="xp-bar-container">
+        <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:700; color:var(--muted); margin-bottom:6px;">
+          <span>PROGRESS TO APEX OPERATOR</span>
+          <span>${xp} / 1000 XP (${pct}%)</span>
+        </div>
+        <div class="xp-bar-bg">
+          <div class="xp-bar-fill" style="width: ${pct}%;"></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderFocusHeatmapTile() {
+  return `
+    <div class="glass-panel span-6" style="margin-bottom:24px; padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:1rem; font-weight:800;">🟩 Focus Matrix Heatmap</h3>
+        <span class="chip" style="font-size:0.7rem;">7-Day Activity</span>
+      </div>
+      <p style="font-size:0.78rem; color:var(--muted); margin:0 0 10px;">Daily attendance & study sprint intensity grid:</p>
+      <div class="heatmap-matrix">
+        <div class="heatmap-day lvl-2">Mon<br>85%</div>
+        <div class="heatmap-day lvl-3">Tue<br>98%</div>
+        <div class="heatmap-day lvl-1">Wed<br>72%</div>
+        <div class="heatmap-day lvl-2">Thu<br>88%</div>
+        <div class="heatmap-day lvl-3">Fri<br>100%</div>
+        <div class="heatmap-day lvl-2">Sat<br>90%</div>
+        <div class="heatmap-day lvl-3">Sun<br>95%</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderStudyPodsTile() {
+  return `
+    <div class="glass-panel span-6" style="margin-bottom:24px; padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:1rem; font-weight:800;">👥 Vibe-Matched Study Pods</h3>
+        <button class="small-button" onclick="openCreatePodModal()">+ New Pod</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;" id="studyPodsContainer">
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.08);">
+          <div>
+            <strong style="font-size:0.86rem; color:#fff;">Quantum Physics Faction</strong>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <span class="vibe-chip deep-work">Deep Work</span>
+              <span style="font-size:0.72rem; color:var(--muted);">4 Members</span>
+            </div>
+          </div>
+          <button class="small-button" style="background:var(--accent-strong); color:#fff;" onclick="joinStudyPod(1)">Join Pod</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.08);">
+          <div>
+            <strong style="font-size:0.86rem; color:#fff;">CBSE Math Mastery Pod</strong>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <span class="vibe-chip sprint-study">Sprint Study</span>
+              <span style="font-size:0.72rem; color:var(--muted);">6 Members</span>
+            </div>
+          </div>
+          <button class="small-button" style="background:var(--accent-strong); color:#fff;" onclick="joinStudyPod(2)">Join Pod</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+window.logFocusSprintModal = function() {
+  openModal("⚡ Log 25m Focus Sprint", `
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <label style="font-weight:600; color:var(--text); font-size:0.88rem;">Sprint Topic / Subject</label>
+      <input type="text" id="sprintTopic" class="form-input" placeholder="e.g. Mathematics Calculus Unit III" value="Mathematics Calculus Unit III" />
+      <label style="font-weight:600; color:var(--text); font-size:0.88rem;">Duration (Minutes)</label>
+      <select id="sprintDuration" class="form-select">
+        <option value="25" selected>25 Minutes (Standard Pomodoro - +50 XP)</option>
+        <option value="45">45 Minutes (Deep Work - +90 XP)</option>
+        <option value="60">60 Minutes (Titan Marathon - +120 XP)</option>
+      </select>
+      <button class="primary-button" onclick="submitFocusSprint()">🚀 Complete Sprint & Claim XP</button>
+    </div>
+  `);
+};
+
+window.submitFocusSprint = async function() {
+  const topic = document.getElementById("sprintTopic")?.value;
+  const duration_mins = parseInt(document.getElementById("sprintDuration")?.value || 25);
+  try {
+    const res = await apiFetch("/api/gamification/log-sprint", {
+      method: "POST",
+      body: JSON.stringify({ topic, duration_mins })
+    });
+    closeModal();
+    showToast(`🎉 Sprint Logged! +${res.xp_earned} XP earned. Rank: ${res.new_rank} (Streak: 🔥 ${res.streak_days} Days)`, "success");
+    setTimeout(() => location.reload(), 1200);
+  } catch (err) {
+    showToast("Sprint Log Error: " + err.message, "error");
+  }
+};
+
+window.joinStudyPod = async function(pod_id) {
+  try {
+    const res = await apiFetch("/api/pods/join", {
+      method: "POST",
+      body: JSON.stringify({ pod_id })
+    });
+    showToast(`👥 ${res.message}`, "success");
+  } catch (err) {
+    showToast("Pod Error: " + err.message, "error");
+  }
+};
+
+window.openCreatePodModal = function() {
+  openModal("👥 Create New Study Pod", `
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <label style="font-weight:600; color:var(--text); font-size:0.88rem;">Pod Name</label>
+      <input type="text" id="podName" class="form-input" placeholder="e.g. Organic Chem Masters" value="Organic Chem Masters" />
+      <label style="font-weight:600; color:var(--text); font-size:0.88rem;">Vibe / Focus Type</label>
+      <select id="podVibe" class="form-select">
+        <option value="Deep Work">Deep Work (Silent & Focused)</option>
+        <option value="Sprint Study">Sprint Study (Interactive)</option>
+        <option value="Exam Prep">Exam Prep (Socratic Review)</option>
+      </select>
+      <label style="font-weight:600; color:var(--text); font-size:0.88rem;">Description / Goal</label>
+      <textarea id="podDesc" class="form-input" rows="2" placeholder="Pod objectives...">Mastering NCERT organic chemistry mechanisms.</textarea>
+      <button class="primary-button" onclick="submitCreatePod()">✨ Launch Study Pod</button>
+    </div>
+  `);
+};
+
+window.submitCreatePod = async function() {
+  const name = document.getElementById("podName")?.value;
+  const vibe = document.getElementById("podVibe")?.value;
+  const description = document.getElementById("podDesc")?.value;
+  try {
+    await apiFetch("/api/pods/create", {
+      method: "POST",
+      body: JSON.stringify({ name, vibe, description })
+    });
+    closeModal();
+    showToast(`✨ Study Pod "${name}" launched!`, "success");
+  } catch (err) {
+    showToast("Create Pod Error: " + err.message, "error");
+  }
 };
 
 function renderModuleLaunchpad() {
@@ -90,7 +360,7 @@ function renderModuleLaunchpad() {
         <h3 style="margin:0; font-size:1.1rem; font-weight:800; display:flex; align-items:center; gap:8px;">
           ⚡ Enterprise Module Launchpad
         </h3>
-        <span class="chip" style="font-size:0.75rem;">16 Core Services</span>
+        <span class="chip" style="font-size:0.75rem;">22 Core Services</span>
       </div>
       <div class="module-grid">
         <div class="module-card" onclick="openModuleModal('user')">
@@ -266,9 +536,17 @@ window.openModuleModal = async function(type) {
       content = `• Show Last Seen: ${data.show_last_seen ? 'Enabled' : 'Disabled'}\n• Show Profile Picture: ${data.show_profile_pic ? 'Enabled' : 'Disabled'}\n• Allow Teacher Direct DMs: ${data.allow_direct_messages ? 'Enabled' : 'Disabled'}`;
     }
 
-    alert(`${title}\n\n${content}`);
+    if (typeof openModal === 'function') {
+      openModal(title, `<div style="white-space:pre-wrap; line-height:1.8;">${content}</div>`);
+    } else {
+      alert(`${title}\n\n${content}`);
+    }
   } catch (err) {
-    alert("Error: " + err.message);
+    if (typeof showToast === 'function') {
+      showToast("Error: " + err.message, 'error');
+    } else {
+      alert("Error: " + err.message);
+    }
   }
 };
 
@@ -288,6 +566,11 @@ async function renderStudentDashboard(container, user) {
     transit = await apiFetch("/api/platform/transit");
   } catch (e) { console.error(e); }
 
+  let gamificationProfile = null;
+  try {
+    gamificationProfile = await apiFetch("/api/gamification/profile");
+  } catch (e) {}
+
   // Process data
   const mathGrades = grades.find(g => g.subject === "Mathematics") || { marks: 85 };
   const attRate = attendance.length > 0 ? Math.round((attendance.filter(a => a.status === "Present").length / attendance.length) * 100) : 92;
@@ -299,7 +582,12 @@ async function renderStudentDashboard(container, user) {
   } catch (e) { console.error(e); }
 
   container.innerHTML = `
+    ${renderOperatorGamificationHeader(gamificationProfile)}
+    ${renderFocusHeatmapTile()}
+    ${renderStudyPodsTile()}
+    ${renderLiveStatCards()}
     ${renderModuleLaunchpad()}
+    ${renderActivityFeed()}
     <!-- Card 1: Academic Pulse & Syllabus (12, 13) -->
     <!-- Card 1: Academic Pulse & Syllabus (12, 13) -->
     <div class="bento-card span-7 row-span-2">
@@ -488,6 +776,8 @@ async function renderParentDashboard(container, user) {
   const totalUnpaid = unpaid.reduce((s, b) => s + b.amount, 0);
 
   container.innerHTML = `
+    ${renderLiveStatCards()}
+    ${renderActivityFeed()}
     <!-- Card 1: Child Performance Timeline (1, 3, 12, 15) -->
     <div class="bento-card span-7 row-span-2">
       <h3>🎓 Ward Overview: Aarav Mehta</h3>
@@ -627,6 +917,8 @@ async function renderTeacherDashboard(container, user) {
   } catch (err) { console.error("Leaves failed:", err); }
 
   container.innerHTML = `
+    ${renderLiveStatCards()}
+    ${renderActivityFeed()}
     <!-- Card 1: One-tap Attendance & Leave Approvals (1, 11) -->
     <div class="bento-card span-7 row-span-2">
       <h3>📅 One-Tap Attendance & Pupils Leaves</h3>
@@ -755,6 +1047,8 @@ async function renderAdminDashboard(container, user) {
   } catch (e) { console.error(e); }
 
   container.innerHTML = `
+    ${renderLiveStatCards()}
+    ${renderActivityFeed()}
     <!-- Card 1: School Performance Analytics (5) -->
     <div class="bento-card span-7 row-span-2">
       <h3>📊 Greenfield School Analytics (Python Engine)</h3>

@@ -1,6 +1,7 @@
 const express = require("express");
 const db = require("../db");
 const { authenticateToken } = require("../middleware/auth");
+const { broadcast } = require("../sockets/notifications");
 
 const router = express.Router();
 
@@ -95,6 +96,9 @@ router.post("/leave", authenticateToken, async (req, res) => {
 
 // Approve leave request (Teacher/Admin only)
 router.post("/leave/approve", authenticateToken, async (req, res) => {
+  if (!["admin", "teacher"].includes(req.user.role)) {
+    return res.status(403).json({ error: "Access denied. Admin or teacher role required." });
+  }
   const orgId = req.user.org_id;
   const { id, status } = req.body;
   if (!id || !status) return res.status(400).json({ error: "ID and status required" });
@@ -324,6 +328,7 @@ router.post("/integrations/calendly", authenticateToken, async (req, res) => {
       [`Calendly: ${event_type || 'Parent Consultation'} (${invitee_name || req.user.name})`, event_date || new Date().toISOString().split('T')[0], notes || 'Booked via Calendly Integration', orgId]
     );
     res.status(201).json({ message: "Calendly appointment synced successfully", status: "Synced" });
+    broadcast(orgId, { type: 'notification', event: 'notification:new', data: { message: `📅 New Calendly appointment booked: ${event_type || 'Consultation'}` }, timestamp: new Date().toISOString() });
   } catch (err) {
     res.status(500).json({ error: "Failed to record Calendly appointment" });
   }
@@ -391,6 +396,7 @@ router.post("/payment-requests", authenticateToken, async (req, res) => {
       [req.user.id, req.user.id, title, amount, due_date || new Date().toISOString().split('T')[0], orgId]
     );
     res.status(201).json({ message: "Payment willingness signed successfully" });
+    broadcast(orgId, { type: 'notification', event: 'notification:new', data: { message: `💳 Payment willingness signed: ${title} (₹${amount})` }, timestamp: new Date().toISOString() });
   } catch (err) {
     res.status(500).json({ error: "Failed to submit payment request" });
   }
@@ -413,6 +419,7 @@ router.post("/student-council/vote", authenticateToken, async (req, res) => {
   try {
     await db.run("UPDATE student_council SET votes_count = votes_count + 1 WHERE id = ? AND org_id = ?", [proposal_id, orgId]);
     res.json({ message: "Vote cast successfully" });
+    broadcast(orgId, { type: 'notification', event: 'notification:new', data: { message: `🏛️ New vote cast on Student Council proposal #${proposal_id}` }, timestamp: new Date().toISOString() });
   } catch (err) {
     res.status(500).json({ error: "Failed to vote" });
   }

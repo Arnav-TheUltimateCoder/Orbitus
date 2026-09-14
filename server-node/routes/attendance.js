@@ -61,9 +61,15 @@ router.post("/", authenticateToken, requireRole(["admin", "teacher"]), async (re
 
 // C attendance percentage calculator module integration
 router.post("/calculate", authenticateToken, (req, res) => {
-  const { present_days, total_days } = req.body;
-  if (present_days === undefined || total_days === undefined) {
-    return res.status(400).json({ error: "present_days and total_days parameters required" });
+  // Sanitize numeric inputs to prevent shell injection
+  const present_days = parseInt(req.body.present_days);
+  const total_days = parseInt(req.body.total_days);
+
+  if (isNaN(present_days) || isNaN(total_days)) {
+    return res.status(400).json({ error: "present_days and total_days must be valid integers" });
+  }
+  if (present_days < 0 || total_days < 0 || present_days > total_days) {
+    return res.status(400).json({ error: "Invalid day values: present_days must be between 0 and total_days" });
   }
 
   const isWindows = process.platform === "win32";
@@ -88,7 +94,7 @@ router.post("/calculate", authenticateToken, (req, res) => {
     });
   }
 
-  // Spawn native compiled C process
+  // Spawn native compiled C process (values are sanitized integers)
   exec(`"${binaryPath}" ${present_days} ${total_days}`, (error, stdout, stderr) => {
     if (error) {
       console.error("C Execution error:", error);

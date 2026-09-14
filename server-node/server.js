@@ -17,6 +17,10 @@ const adminRouter = require("./routes/admin");
 const analyticsRouter = require("./routes/analytics");
 const platformRouter = require("./routes/platform");
 const healthRouter = require("./routes/health");
+const activityRouter = require("./routes/activity");
+const gamificationRouter = require("./routes/gamification");
+const podsRouter = require("./routes/pods");
+const schoolRouter = require("./routes/school");
 
 const PORT = process.env.PORT || 3000;
 const WEB_DIR = path.join(__dirname, "..", "web");
@@ -49,6 +53,10 @@ app.use("/api/admin", adminRouter);
 app.use("/api/analytics", analyticsRouter);
 app.use("/api/platform", platformRouter);
 app.use("/api/health", healthRouter);
+app.use("/api/activity", activityRouter);
+app.use("/api/gamification", gamificationRouter);
+app.use("/api/pods", podsRouter);
+app.use("/api/school", schoolRouter);
 
 // Single-page router fallback
 app.get("*", (req, res) => {

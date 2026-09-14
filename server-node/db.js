@@ -31,7 +31,7 @@ const initialSeedData = {
     { id: 5, email: "management@school.test", username: "management@school.test", password: HASHED_PASSWORD, role: "admin", name: "Orbitus Management", org_id: 1 }
   ],
   students_parents: [
-    { student_id: 1, parent_id: 2 }
+    { student_id: 1, parent_id: 2, org_id: 1 }
   ],
   attendance: [
     { id: 1, student_id: 1, subject: "Mathematics", date: "2026-06-25", status: "Present", org_id: 1 },
@@ -135,6 +135,61 @@ const initialSeedData = {
   ],
   privacy_settings: [
     { id: 1, user_id: 1, show_last_seen: 1, show_profile_pic: 1, allow_direct_messages: 1, org_id: 1 }
+  ],
+  activity_log: [
+    { id: 1, user_id: 1, user_name: "Greenfield Admin", action: "system_boot", target: "platform", details: "Orbitus SaaS platform initialized successfully.", timestamp: "2026-06-25T08:00:00Z", org_id: 1 }
+  ],
+  user_gamification: [
+    { id: 1, user_id: 1, xp: 450, rank: "Novice Operator", streak_days: 7, badges: "Early Adopter,Focus Master", reputation: 98, org_id: 1 }
+  ],
+  study_sprints: [
+    { id: 1, user_id: 1, duration_mins: 25, xp_earned: 50, topic: "Calculus Unit III Revision", timestamp: "2026-07-28T10:00:00Z", org_id: 1 }
+  ],
+  study_pods: [
+    { id: 1, name: "Quantum Physics Faction", vibe: "Deep Work", owner_id: 1, member_count: 4, description: "Advanced physics problem solving and formula verification.", org_id: 1 },
+    { id: 2, name: "CBSE Math Mastery Pod", vibe: "Sprint Study", owner_id: 1, member_count: 6, description: "Daily 25m sprint sessions for exam preparation.", org_id: 1 }
+  ],
+  vault_items: [
+    { id: 1, user_id: 1, item_type: "pdf", title: "Physics Formula Sheet v2.1", content: "https://example.com/vault/physics.pdf", org_id: 1 }
+  ],
+
+  /* ── NEW SEED DATA ───────────────────────────────────────── */
+  exam_schedule: [
+    { id: 1, subject: "Mathematics",     exam_type: "Mid-Term",  exam_date: "2026-09-22", start_time: "09:00", end_time: "11:00", room: "Room 3B",  max_marks: 100, invigilator: "Prof. Sharma",  notes: "Bring scientific calculator.", org_id: 1 },
+    { id: 2, subject: "Physics",         exam_type: "Mid-Term",  exam_date: "2026-09-23", start_time: "09:00", end_time: "11:00", room: "Lab 2",     max_marks: 100, invigilator: "Prof. Sharma",  notes: "Practical component included.", org_id: 1 },
+    { id: 3, subject: "English",         exam_type: "Mid-Term",  exam_date: "2026-09-24", start_time: "10:00", end_time: "12:00", room: "Hall A",    max_marks: 80,  invigilator: "Ms. Priya",     notes: "Essay and comprehension.", org_id: 1 },
+    { id: 4, subject: "Computer Science",exam_type: "Unit Test", exam_date: "2026-09-26", start_time: "11:00", end_time: "12:00", room: "Comp Lab",  max_marks: 50,  invigilator: "Mr. Verma",     notes: "Practical + theory.", org_id: 1 },
+    { id: 5, subject: "History",         exam_type: "Unit Test", exam_date: "2026-09-27", start_time: "09:00", end_time: "10:00", room: "Room 2A",   max_marks: 50,  invigilator: "Ms. Raina",     notes: "Chapters 4–7.", org_id: 1 }
+  ],
+
+  homework_assignments: [
+    { id: 1, subject: "Mathematics",      title: "Differentiation Practice Set — 20 Problems",  description: "Solve all problems from Ex 5.3 and Ex 5.4 of NCERT. Show all steps.", assigned_by: "Prof. Sharma",  due_date: "2026-09-18", class_section: "Grade 10", priority: "High",   org_id: 1 },
+    { id: 2, subject: "Physics",          title: "Wave Optics Summary Notes",                    description: "Prepare handwritten summary of Chapter 10. Include diagrams of Young's experiment.", assigned_by: "Prof. Sharma",  due_date: "2026-09-17", class_section: "Grade 10", priority: "Normal", org_id: 1 },
+    { id: 3, subject: "English",          title: "Book Review: Wings of Fire",                   description: "Write a 400-word review covering theme, character, and your personal opinion.", assigned_by: "Ms. Priya",    due_date: "2026-09-20", class_section: "Grade 10", priority: "Normal", org_id: 1 },
+    { id: 4, subject: "Computer Science", title: "Python Sorting Algorithm Lab",                  description: "Implement Bubble Sort, Selection Sort, and Merge Sort. Submit .py files.", assigned_by: "Mr. Verma",     due_date: "2026-09-16", class_section: "Grade 10", priority: "High",   org_id: 1 },
+    { id: 5, subject: "History",          title: "Timeline: Indian Independence Movement",        description: "Create a detailed timeline from 1857 to 1947 with 15+ key events.", assigned_by: "Ms. Raina",     due_date: "2026-09-19", class_section: "Grade 10", priority: "Low",    org_id: 1 }
+  ],
+
+  homework_submissions: [
+    { id: 1, homework_id: 1, student_id: 1, status: "Submitted", submitted_at: "2026-09-16T18:30:00Z", remarks: "All 20 problems attempted.", org_id: 1 },
+    { id: 2, homework_id: 4, student_id: 1, status: "Submitted", submitted_at: "2026-09-15T20:00:00Z", remarks: "All three algorithms implemented and tested.", org_id: 1 }
+  ],
+
+  fee_structures: [
+    { id: 1, fee_name: "Annual Tuition Fee",           category: "Tuition",   amount: 42000.00, frequency: "Annual",    applicable_class: "All",      due_month: "April",  is_optional: 0, org_id: 1 },
+    { id: 2, fee_name: "Term 1 Tuition",               category: "Tuition",   amount: 15000.00, frequency: "Term",      applicable_class: "All",      due_month: "June",   is_optional: 0, org_id: 1 },
+    { id: 3, fee_name: "Term 2 Tuition",               category: "Tuition",   amount: 15000.00, frequency: "Term",      applicable_class: "All",      due_month: "October",is_optional: 0, org_id: 1 },
+    { id: 4, fee_name: "Term 3 Tuition",               category: "Tuition",   amount: 12000.00, frequency: "Term",      applicable_class: "All",      due_month: "January",is_optional: 0, org_id: 1 },
+    { id: 5, fee_name: "Route A Bus Service",           category: "Transport", amount: 8400.00,  frequency: "Annual",    applicable_class: "All",      due_month: "April",  is_optional: 1, org_id: 1 },
+    { id: 6, fee_name: "Route B Bus Service",           category: "Transport", amount: 7200.00,  frequency: "Annual",    applicable_class: "All",      due_month: "April",  is_optional: 1, org_id: 1 },
+    { id: 7, fee_name: "Physics Practical Lab Fee",    category: "Lab",       amount: 1200.00,  frequency: "Annual",    applicable_class: "Grade 10", due_month: "June",   is_optional: 0, org_id: 1 },
+    { id: 8, fee_name: "Computer Lab Fee",             category: "Lab",       amount: 900.00,   frequency: "Annual",    applicable_class: "Grade 10", due_month: "June",   is_optional: 0, org_id: 1 },
+    { id: 9, fee_name: "Annual Sports & Activity Fee", category: "Other",     amount: 2000.00,  frequency: "Annual",    applicable_class: "All",      due_month: "April",  is_optional: 0, org_id: 1 },
+    { id: 10,fee_name: "Student Council Fund",          category: "Other",     amount: 300.00,   frequency: "Annual",    applicable_class: "All",      due_month: "April",  is_optional: 1, org_id: 1 }
+  ],
+
+  parent_reports: [
+    { id: 1, student_id: 1, term: "Term 1 2026", academic_year: "2026-27", overall_grade: "A", overall_marks: 91.7, attendance_percent: 94.6, teacher_remarks: "Aarav has shown consistent improvement across all subjects. Excellent performance in Mathematics and Computer Science. Needs to focus on History essay framing.", principal_remarks: "A hardworking and disciplined student. Keep up the excellent work!", generated_at: "2026-09-01T08:00:00Z", is_published: 1, org_id: 1 }
   ]
 };
 
@@ -270,8 +325,11 @@ async function executeSchema() {
       transports TEXT
     )`,
     `CREATE TABLE IF NOT EXISTS students_parents (
-      student_id INTEGER,
-      parent_id INTEGER
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL,
+      parent_id INTEGER NOT NULL,
+      org_id INTEGER NOT NULL DEFAULT 1,
+      UNIQUE(student_id, parent_id)
     )`,
     `CREATE TABLE IF NOT EXISTS attendance (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -495,6 +553,120 @@ async function executeSchema() {
       show_profile_pic INTEGER DEFAULT 1,
       allow_direct_messages INTEGER DEFAULT 1,
       org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS activity_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      user_name TEXT,
+      action TEXT,
+      target TEXT,
+      details TEXT,
+      timestamp TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS user_gamification (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      xp INTEGER DEFAULT 0,
+      rank TEXT DEFAULT 'Novice Operator',
+      streak_days INTEGER DEFAULT 1,
+      badges TEXT DEFAULT '',
+      reputation INTEGER DEFAULT 100,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS study_sprints (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      duration_mins INTEGER,
+      xp_earned INTEGER,
+      topic TEXT,
+      timestamp TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS study_pods (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT,
+      vibe TEXT,
+      owner_id INTEGER,
+      member_count INTEGER DEFAULT 1,
+      description TEXT,
+      org_id INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS vault_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      item_type TEXT,
+      title TEXT,
+      content TEXT,
+      org_id INTEGER
+    )`,
+
+    /* ── NEW: Exam Schedule ─────────────────────────────────── */
+    `CREATE TABLE IF NOT EXISTS exam_schedule (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      subject TEXT NOT NULL,
+      exam_type TEXT DEFAULT 'Unit Test',
+      exam_date TEXT NOT NULL,
+      start_time TEXT NOT NULL,
+      end_time TEXT NOT NULL,
+      room TEXT,
+      max_marks INTEGER DEFAULT 100,
+      invigilator TEXT,
+      notes TEXT,
+      org_id INTEGER NOT NULL
+    )`,
+
+    /* ── NEW: Homework Assignments ───────────────────────────── */
+    `CREATE TABLE IF NOT EXISTS homework_assignments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      subject TEXT NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT,
+      assigned_by TEXT,
+      due_date TEXT NOT NULL,
+      class_section TEXT DEFAULT 'All',
+      priority TEXT DEFAULT 'Normal',
+      org_id INTEGER NOT NULL
+    )`,
+
+    /* ── NEW: Homework Submissions (student completions) ─────── */
+    `CREATE TABLE IF NOT EXISTS homework_submissions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      homework_id INTEGER NOT NULL,
+      student_id INTEGER NOT NULL,
+      status TEXT DEFAULT 'Pending',
+      submitted_at TEXT,
+      remarks TEXT,
+      org_id INTEGER NOT NULL
+    )`,
+
+    /* ── NEW: Fee Structures (schedule of fees per category) ─── */
+    `CREATE TABLE IF NOT EXISTS fee_structures (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      fee_name TEXT NOT NULL,
+      category TEXT DEFAULT 'Tuition',
+      amount REAL NOT NULL,
+      frequency TEXT DEFAULT 'Annual',
+      applicable_class TEXT DEFAULT 'All',
+      due_month TEXT,
+      is_optional INTEGER DEFAULT 0,
+      org_id INTEGER NOT NULL
+    )`,
+
+    /* ── NEW: Parent Progress Reports ───────────────────────── */
+    `CREATE TABLE IF NOT EXISTS parent_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      student_id INTEGER NOT NULL,
+      term TEXT NOT NULL,
+      academic_year TEXT DEFAULT '2026-27',
+      overall_grade TEXT,
+      overall_marks REAL,
+      attendance_percent REAL,
+      teacher_remarks TEXT,
+      principal_remarks TEXT,
+      generated_at TEXT NOT NULL,
+      is_published INTEGER DEFAULT 0,
+      org_id INTEGER NOT NULL
     )`
   ];
 
@@ -577,8 +749,8 @@ async function seedDatabaseIfEmpty() {
     // Seed student parent mapping
     for (const sp of initialSeedData.students_parents) {
       await queryInterface.run(
-        "INSERT INTO students_parents (student_id, parent_id) VALUES (?, ?)",
-        [sp.student_id, sp.parent_id]
+        "INSERT INTO students_parents (student_id, parent_id, org_id) VALUES (?, ?, ?)",
+        [sp.student_id, sp.parent_id, sp.org_id || 1]
       );
     }
 
@@ -880,8 +1052,114 @@ async function seedDatabaseIfEmpty() {
     }
   } catch (e) {}
 
+  try {
+    const actLogCount = await queryInterface.get("SELECT COUNT(*) as count FROM activity_log");
+    if (parseInt(actLogCount.count) === 0) {
+      for (const item of initialSeedData.activity_log) {
+        await queryInterface.run("INSERT INTO activity_log (id, user_id, user_name, action, target, details, timestamp, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [item.id, item.user_id, item.user_name, item.action, item.target, item.details, item.timestamp, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const gamCount = await queryInterface.get("SELECT COUNT(*) as count FROM user_gamification");
+    if (parseInt(gamCount.count) === 0) {
+      for (const item of initialSeedData.user_gamification) {
+        await queryInterface.run("INSERT INTO user_gamification (id, user_id, xp, rank, streak_days, badges, reputation, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [item.id, item.user_id, item.xp, item.rank, item.streak_days, item.badges, item.reputation, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const sprCount = await queryInterface.get("SELECT COUNT(*) as count FROM study_sprints");
+    if (parseInt(sprCount.count) === 0) {
+      for (const item of initialSeedData.study_sprints) {
+        await queryInterface.run("INSERT INTO study_sprints (id, user_id, duration_mins, xp_earned, topic, timestamp, org_id) VALUES (?, ?, ?, ?, ?, ?, ?)", [item.id, item.user_id, item.duration_mins, item.xp_earned, item.topic, item.timestamp, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const podCount = await queryInterface.get("SELECT COUNT(*) as count FROM study_pods");
+    if (parseInt(podCount.count) === 0) {
+      for (const item of initialSeedData.study_pods) {
+        await queryInterface.run("INSERT INTO study_pods (id, name, vibe, owner_id, member_count, description, org_id) VALUES (?, ?, ?, ?, ?, ?, ?)", [item.id, item.name, item.vibe, item.owner_id, item.member_count, item.description, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const vltCount = await queryInterface.get("SELECT COUNT(*) as count FROM vault_items");
+    if (parseInt(vltCount.count) === 0) {
+      for (const item of initialSeedData.vault_items) {
+        await queryInterface.run("INSERT INTO vault_items (id, user_id, item_type, title, content, org_id) VALUES (?, ?, ?, ?, ?, ?)", [item.id, item.user_id, item.item_type, item.title, item.content, item.org_id]);
+      }
+    }
+  } catch (e) {}
+
+  // ── Seed new tables (idempotent) ──────────────────────────────────────────
+  try {
+    const exCount = await queryInterface.get("SELECT COUNT(*) as count FROM exam_schedule");
+    if (parseInt(exCount.count) === 0) {
+      for (const item of initialSeedData.exam_schedule) {
+        await queryInterface.run(
+          "INSERT INTO exam_schedule (id, subject, exam_type, exam_date, start_time, end_time, room, max_marks, invigilator, notes, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          [item.id, item.subject, item.exam_type, item.exam_date, item.start_time, item.end_time, item.room, item.max_marks, item.invigilator, item.notes, item.org_id]
+        );
+      }
+    }
+  } catch (e) { console.warn("Failed seeding exam_schedule:", e.message); }
+
+  try {
+    const hwCount = await queryInterface.get("SELECT COUNT(*) as count FROM homework_assignments");
+    if (parseInt(hwCount.count) === 0) {
+      for (const item of initialSeedData.homework_assignments) {
+        await queryInterface.run(
+          "INSERT INTO homework_assignments (id, subject, title, description, assigned_by, due_date, class_section, priority, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          [item.id, item.subject, item.title, item.description, item.assigned_by, item.due_date, item.class_section, item.priority, item.org_id]
+        );
+      }
+    }
+  } catch (e) { console.warn("Failed seeding homework_assignments:", e.message); }
+
+  try {
+    const hwsCount = await queryInterface.get("SELECT COUNT(*) as count FROM homework_submissions");
+    if (parseInt(hwsCount.count) === 0) {
+      for (const item of initialSeedData.homework_submissions) {
+        await queryInterface.run(
+          "INSERT INTO homework_submissions (id, homework_id, student_id, status, submitted_at, remarks, org_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          [item.id, item.homework_id, item.student_id, item.status, item.submitted_at, item.remarks, item.org_id]
+        );
+      }
+    }
+  } catch (e) { console.warn("Failed seeding homework_submissions:", e.message); }
+
+  try {
+    const feeCount = await queryInterface.get("SELECT COUNT(*) as count FROM fee_structures");
+    if (parseInt(feeCount.count) === 0) {
+      for (const item of initialSeedData.fee_structures) {
+        await queryInterface.run(
+          "INSERT INTO fee_structures (id, fee_name, category, amount, frequency, applicable_class, due_month, is_optional, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          [item.id, item.fee_name, item.category, item.amount, item.frequency, item.applicable_class, item.due_month, item.is_optional, item.org_id]
+        );
+      }
+    }
+  } catch (e) { console.warn("Failed seeding fee_structures:", e.message); }
+
+  try {
+    const prCount = await queryInterface.get("SELECT COUNT(*) as count FROM parent_reports");
+    if (parseInt(prCount.count) === 0) {
+      for (const item of initialSeedData.parent_reports) {
+        await queryInterface.run(
+          "INSERT INTO parent_reports (id, student_id, term, academic_year, overall_grade, overall_marks, attendance_percent, teacher_remarks, principal_remarks, generated_at, is_published, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          [item.id, item.student_id, item.term, item.academic_year, item.overall_grade, item.overall_marks, item.attendance_percent, item.teacher_remarks, item.principal_remarks, item.generated_at, item.is_published, item.org_id]
+        );
+      }
+    }
+  } catch (e) { console.warn("Failed seeding parent_reports:", e.message); }
+
   if (dbMode === "postgres") {
-    const newSerialTables = ["student_files", "timetables", "transit_telemetry", "payroll_stubs", "platform_configs", "assessments", "activities", "mentorships", "pta_meetings", "discipline_logs", "marketing_campaigns", "ecertificates", "feed_posts", "medical_histories", "reminders", "ward_payment_requests", "student_council", "school_gallery", "privacy_settings"];
+    const newSerialTables = ["student_files", "timetables", "transit_telemetry", "payroll_stubs", "platform_configs", "assessments", "activities", "mentorships", "pta_meetings", "discipline_logs", "marketing_campaigns", "ecertificates", "feed_posts", "medical_histories", "reminders", "ward_payment_requests", "student_council", "school_gallery", "privacy_settings", "activity_log", "user_gamification", "study_sprints", "study_pods", "vault_items", "exam_schedule", "homework_assignments", "homework_submissions", "fee_structures", "parent_reports"];
     for (const t of newSerialTables) {
       try {
         await pgPool.query(`SELECT setval('${t}_id_seq', COALESCE((SELECT MAX(id)+1 FROM ${t}), 1), false)`);
@@ -1053,6 +1331,25 @@ function mockQueryRouter(sql, params) {
   if (cleanSql.startsWith("SELECT * FROM moderation_alerts")) {
     return fallbackStore.moderation_alerts;
   }
+  // New feature tables
+  if (cleanSql.startsWith("SELECT * FROM exam_schedule")) {
+    const orgId = params[0] ? parseInt(params[0]) : null;
+    return orgId ? (fallbackStore.exam_schedule || []).filter(e => e.org_id === orgId) : (fallbackStore.exam_schedule || []);
+  }
+  if (cleanSql.startsWith("SELECT * FROM homework_assignments")) {
+    const orgId = params[0] ? parseInt(params[0]) : null;
+    return orgId ? (fallbackStore.homework_assignments || []).filter(h => h.org_id === orgId) : (fallbackStore.homework_assignments || []);
+  }
+  if (cleanSql.startsWith("SELECT * FROM homework_submissions")) {
+    return (fallbackStore.homework_submissions || []).filter(s => s.org_id === parseInt(params[0] || 1));
+  }
+  if (cleanSql.startsWith("SELECT * FROM fee_structures")) {
+    const orgId = params[0] ? parseInt(params[0]) : null;
+    return orgId ? (fallbackStore.fee_structures || []).filter(f => f.org_id === orgId) : (fallbackStore.fee_structures || []);
+  }
+  if (cleanSql.startsWith("SELECT * FROM parent_reports")) {
+    return (fallbackStore.parent_reports || []).filter(r => r.org_id === parseInt(params[0] || 1));
+  }
 
   return [];
 }
@@ -1067,7 +1364,7 @@ function mockExecRouter(sql, params) {
     return { lastID: id, changes: 1 };
   }
   if (cleanSql.startsWith("INSERT INTO students_parents")) {
-    fallbackStore.students_parents.push({ student_id: params[0], parent_id: params[1] });
+    fallbackStore.students_parents.push({ student_id: params[0], parent_id: params[1], org_id: params[2] || 1 });
     saveFallback();
     return { lastID: null, changes: 1 };
   }

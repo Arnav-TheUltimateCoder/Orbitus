@@ -1,4 +1,9 @@
 const jwt = require("jsonwebtoken");
+
+if (!process.env.JWT_SECRET) {
+  console.warn("⚠️  WARNING: JWT_SECRET environment variable is not set. Using insecure fallback. Set JWT_SECRET in production.");
+}
+
 const JWT_SECRET = process.env.JWT_SECRET || "orbitus-saas-secret-key-12345";
 
 function authenticateToken(req, res, next) {

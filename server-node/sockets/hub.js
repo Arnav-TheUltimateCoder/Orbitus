@@ -3,6 +3,7 @@ const url = require("url");
 const { handleChatConnection } = require("./chat");
 const { handleTransitConnection } = require("./transit");
 const { handleEmergencyConnection } = require("./emergency");
+const { handleNotificationConnection } = require("./notifications");
 
 function bindSocketHub(server) {
   const wss = new WebSocket.Server({ noServer: true });
@@ -25,6 +26,8 @@ function bindSocketHub(server) {
       handleEmergencyConnection(ws);
     } else if (pathname === "/v1/streaming/chat/p2p") {
       handleChatConnection(ws);
+    } else if (pathname === "/v1/streaming/notifications") {
+      handleNotificationConnection(ws);
     } else {
       ws.close(4004, "Invalid Path");
     }

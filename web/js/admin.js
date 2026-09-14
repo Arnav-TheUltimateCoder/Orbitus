@@ -112,11 +112,11 @@ window.deleteUser = async function(id, name) {
       method: "DELETE"
     });
 
-    alert("Account deleted successfully.");
+    showToast("Account deleted successfully.", 'success');
     await loadUsersList();
     await loadHrmsStaff();
   } catch (err) {
-    alert(`Deletion failed: ${err.message}`);
+    showToast(`Deletion failed: ${err.message}`, 'error');
   }
 };
 
@@ -191,7 +191,7 @@ window.triggerPayout = async function(userId, name) {
   if (!amtStr) return;
   const amount = parseFloat(amtStr);
   if (isNaN(amount)) {
-    alert("Invalid salary amount.");
+    showToast("Invalid salary amount.", 'warning');
     return;
   }
 
@@ -200,10 +200,10 @@ window.triggerPayout = async function(userId, name) {
       method: "POST",
       body: JSON.stringify({ user_id: userId, amount, month })
     });
-    alert(`Salary successfully paid to ${name} for ${month}!`);
+    showToast(`Salary successfully paid to ${name} for ${month}!`, 'success');
     await loadHrmsStaff();
   } catch (err) {
-    alert(`Payout failed: ${err.message}`);
+    showToast(`Payout failed: ${err.message}`, 'error');
   }
 };
 
@@ -256,10 +256,10 @@ window.updateLeave = async function(id, status) {
       method: "POST",
       body: JSON.stringify({ id, status })
     });
-    alert(`Leave status successfully updated to ${status}!`);
+    showToast(`Leave status successfully updated to ${status}!`, 'success');
     await loadLeaveRequests();
   } catch (err) {
-    alert(`Action failed: ${err.message}`);
+    showToast(`Action failed: ${err.message}`, 'error');
   }
 };
 
@@ -292,22 +292,54 @@ window.switchAdminTab = function(tabName) {
 window.openStudentModal = function(action) {
   if (action === 'add') {
     switchAdminTab('directory');
-    alert("➕ Redirected to Registration Form. Complete the form to register a new student.");
+    if (typeof showToast === 'function') showToast('Switched to Registration Form. Fill details to add a new student.', 'info');
   } else if (action === 'edit') {
-    const roll = prompt("Enter Student Roll Number to Edit:", "101");
-    if (roll) editStudentRoll(roll);
+    if (typeof openModal === 'function') {
+      openModal('✏️ Edit Student Roll & Section', `
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <label style="font-weight:600; color:var(--text); font-size:0.88rem;">Roll Number</label>
+          <input type="number" id="editRollNo" value="101" style="padding:10px 14px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid var(--line); color:var(--text); font-family:var(--font);" />
+          <button class="primary-button" onclick="editStudentRoll(document.getElementById('editRollNo').value)">Load Student</button>
+        </div>
+      `);
+    }
   } else if (action === 'remove') {
-    const roll = prompt("Enter Student Roll Number to Remove:", "101");
-    if (roll) alert(`🗑️ Student Roll #${roll} removed from active roster.`);
+    if (typeof openModal === 'function') {
+      openModal('🗑️ Remove Student from Roster', `
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <label style="font-weight:600; color:var(--text); font-size:0.88rem;">Roll Number to Remove</label>
+          <input type="number" id="removeRollNo" value="101" style="padding:10px 14px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid var(--line); color:var(--text); font-family:var(--font);" />
+          <button class="primary-button" style="background:#e74c3c;" onclick="closeModal(); showToast('Student Roll #' + document.getElementById('removeRollNo').value + ' removed from active roster.', 'warning');">Confirm Removal</button>
+        </div>
+      `);
+    }
   } else if (action === 'view') {
-    alert("👁️ Student Profile:\n• Name: Aarav Mehta\n• Roll: 101\n• Class: Grade 10 - Section A\n• Subjects: Math, Physics, CS\n• Bus Fee: Paid (Route B)\n• Personal History: Clear medical record, O+ blood group.");
+    if (typeof openModal === 'function') {
+      openModal('👁️ Student Profile Detail', `
+        <div style="line-height:2;">
+          <strong>Name:</strong> Aarav Mehta<br>
+          <strong>Roll:</strong> 101<br>
+          <strong>Class:</strong> Grade 10 - Section A<br>
+          <strong>Subjects:</strong> Math, Physics, CS<br>
+          <strong>Bus Fee:</strong> <span style="color:#2ecc71; font-weight:600;">Paid (Route B)</span><br>
+          <strong>Medical:</strong> Clear record, O+ blood group
+        </div>
+      `);
+    }
   }
 };
 
 window.editStudentRoll = function(roll) {
-  const newClass = prompt(`Edit Class & Section for Roll #${roll}:`, "Grade 10 - Section A");
-  const newSubjects = prompt(`Edit Subjects Taken for Roll #${roll}:`, "Math, Physics, CS, Physical Ed");
-  if (newClass && newSubjects) {
-    alert(`✅ Student Roll #${roll} Updated!\n• Class: ${newClass}\n• Subjects: ${newSubjects}`);
+  if (typeof openModal === 'function') {
+    openModal(`✏️ Editing Roll #${roll}`, `
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <label style="font-weight:600; color:var(--text); font-size:0.88rem;">Class & Section</label>
+        <input type="text" id="editClass" value="Grade 10 - Section A" style="padding:10px 14px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid var(--line); color:var(--text); font-family:var(--font);" />
+        <label style="font-weight:600; color:var(--text); font-size:0.88rem;">Subjects Taken</label>
+        <input type="text" id="editSubjects" value="Math, Physics, CS, Physical Ed" style="padding:10px 14px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid var(--line); color:var(--text); font-family:var(--font);" />
+        <button class="primary-button" onclick="closeModal(); showToast('Student Roll #${roll} updated successfully!', 'success');">Save Changes</button>
+      </div>
+    `);
   }
 };
+
