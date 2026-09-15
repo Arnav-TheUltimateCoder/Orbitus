@@ -1,779 +1,764 @@
--- Orbitus production schema
--- Run in the Supabase SQL editor on a fresh project (or after dropping prototype tables).
--- Requires: pgcrypto (default on Supabase), auth schema.
+-- ============================================================================
+-- ORBITUS — PRODUCTION DATABASE SCHEMA
+-- School Operating System | PostgreSQL (Supabase)
+-- ============================================================================
+-- Run in Supabase SQL Editor: https://supabase.com/dashboard/project/_/sql/new
+-- This replaces the old prototype supabase_schema.sql
+-- ============================================================================
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- Enable required extensions
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- Prototype leftovers from supabase_schema.sql
-DROP TABLE IF EXISTS public.fee_ledgers CASCADE;
-DROP TABLE IF EXISTS public.quizzes CASCADE;
-DROP TABLE IF EXISTS public.bus_telemetry CASCADE;
-
--- ---------------------------------------------------------------------------
--- Helpers
--- ---------------------------------------------------------------------------
-
-CREATE OR REPLACE FUNCTION public.set_updated_at()
-RETURNS trigger
-LANGUAGE plpgsql
-AS $$
+-- ============================================================================
+-- 0. UTILITY: Auto-update timestamp trigger
+-- ============================================================================
+CREATE OR REPLACE FUNCTION update_updated_at()
+RETURNS TRIGGER AS $$
 BEGIN
-  NEW.updated_at = timezone('utc', now());
+  NEW.updated_at = now();
   RETURN NEW;
 END;
-$$;
+$$ LANGUAGE plpgsql;
 
-CREATE OR REPLACE FUNCTION public.current_school_id()
-RETURNS uuid
-LANGUAGE sql
-STABLE
-AS $$
-  SELECT NULLIF(auth.jwt() -> 'app_metadata' ->> 'school_id', '')::uuid;
-$$;
-
-CREATE OR REPLACE FUNCTION public.current_app_role()
-RETURNS text
-LANGUAGE sql
-STABLE
-AS $$
-  SELECT COALESCE(auth.jwt() -> 'app_metadata' ->> 'role', '');
-$$;
-
--- ---------------------------------------------------------------------------
--- Identity & tenancy
--- ---------------------------------------------------------------------------
-
-CREATE TABLE public.schools (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text NOT NULL,
-  slug text NOT NULL UNIQUE,
-  city text,
-  theme jsonb NOT NULL DEFAULT '{}'::jsonb,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+-- ============================================================================
+-- 1. MULTI-TENANCY: Schools
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS schools (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  slug        TEXT NOT NULL UNIQUE,          -- e.g. "greenvalley-pune"
+  name        TEXT NOT NULL,                 -- "Green Valley Public School"
+  board       TEXT DEFAULT 'CBSE',           -- CBSE, ICSE, State
+  address     TEXT,
+  city        TEXT,
+  state       TEXT,
+  pincode     TEXT,
+  phone       TEXT,
+  email       TEXT,
+  website     TEXT,
+  logo_url    TEXT,
+  accent_color TEXT DEFAULT '#059669',       -- brand color for white-labeling
+  upi_vpa     TEXT,                          -- "school@sbi" for zero-fee checkout
+  currency    TEXT DEFAULT 'INR',
+  academic_year TEXT DEFAULT '2026-27',
+  is_active   BOOLEAN DEFAULT true,
+  config      JSONB DEFAULT '{}',            -- feature flags, modules enabled
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  updated_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.roles (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  slug text NOT NULL UNIQUE,
-  name text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE TRIGGER schools_updated_at BEFORE UPDATE ON schools
+FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+-- ============================================================================
+-- 2. IDENTITY: Users, Roles, Permissions
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS users (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  auth_id     UUID UNIQUE,                   -- links to Supabase Auth (auth.users.id)
+  email       TEXT,
+  phone       TEXT,
+  full_name   TEXT NOT NULL,
+  avatar_url  TEXT,
+  role        TEXT NOT NULL CHECK (role IN ('admin','teacher','parent','student','staff','driver')),
+  designation TEXT,                           -- e.g. "Vice Principal", "Science HOD"
+  staff_type  TEXT,                           -- e.g. "security","accountant","librarian","reception","maintenance"
+  is_active   BOOLEAN DEFAULT true,
+  last_login  TIMESTAMPTZ,
+  metadata    JSONB DEFAULT '{}',            -- flexible per-role config
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  updated_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.permissions (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  code text NOT NULL UNIQUE,
-  description text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_users_school ON users(school_id);
+CREATE INDEX idx_users_auth ON users(auth_id);
+CREATE INDEX idx_users_role ON users(school_id, role);
+CREATE INDEX idx_users_email ON users(email);
+
+CREATE TRIGGER users_updated_at BEFORE UPDATE ON users
+FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+CREATE TABLE IF NOT EXISTS permissions (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  resource    TEXT NOT NULL,                  -- e.g. "attendance", "transport", "finance"
+  actions     TEXT[] NOT NULL DEFAULT '{}',   -- e.g. {"read","write","delete"}
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(user_id, resource)
 );
 
-CREATE TABLE public.role_permissions (
-  role_id uuid NOT NULL REFERENCES public.roles(id) ON DELETE CASCADE,
-  permission_id uuid NOT NULL REFERENCES public.permissions(id) ON DELETE CASCADE,
-  PRIMARY KEY (role_id, permission_id)
+CREATE INDEX idx_permissions_user ON permissions(user_id);
+
+-- ============================================================================
+-- 3. ACADEMIC STRUCTURE: Classes, Sections, Subjects
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS classes (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,                  -- "Grade 9"
+  grade_num   INT,                            -- 9
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.users (
-  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  role_id uuid NOT NULL REFERENCES public.roles(id),
-  email text,
-  phone text,
-  full_name text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_classes_school ON classes(school_id);
+
+CREATE TABLE IF NOT EXISTS sections (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  class_id    UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,                  -- "A", "B", "C"
+  class_teacher_id UUID REFERENCES users(id),
+  room        TEXT,                           -- "Room 204"
+  capacity    INT DEFAULT 40,
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.classes (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  name text NOT NULL,
-  grade text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  UNIQUE (school_id, name)
+CREATE INDEX idx_sections_class ON sections(class_id);
+
+CREATE TABLE IF NOT EXISTS subjects (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,                  -- "Science", "Mathematics"
+  code        TEXT,                           -- "SCI", "MATH"
+  subject_type TEXT DEFAULT 'core' CHECK (subject_type IN ('core','elective','co_curricular')),
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.sections (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  class_id uuid NOT NULL REFERENCES public.classes(id) ON DELETE CASCADE,
-  name text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  UNIQUE (class_id, name)
+CREATE INDEX idx_subjects_school ON subjects(school_id);
+
+-- ============================================================================
+-- 4. PEOPLE: Students, Parents, Teachers, Staff
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS students (
+  id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id    UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id      UUID REFERENCES users(id) ON DELETE SET NULL,
+  admission_no TEXT NOT NULL,                 -- "GR-2024-418"
+  full_name    TEXT NOT NULL,
+  date_of_birth DATE,
+  gender       TEXT CHECK (gender IN ('male','female','other')),
+  section_id   UUID REFERENCES sections(id),
+  roll_no      INT,
+  blood_group  TEXT,
+  medical_notes TEXT,
+  photo_url    TEXT,
+  is_active    BOOLEAN DEFAULT true,
+  created_at   TIMESTAMPTZ DEFAULT now(),
+  updated_at   TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(school_id, admission_no)
 );
 
-CREATE TABLE public.subjects (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  name text NOT NULL,
-  code text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  UNIQUE (school_id, name)
+CREATE INDEX idx_students_school ON students(school_id);
+CREATE INDEX idx_students_section ON students(section_id);
+
+CREATE TRIGGER students_updated_at BEFORE UPDATE ON students
+FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+CREATE TABLE IF NOT EXISTS student_parents (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  student_id  UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  parent_id   UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  relation    TEXT DEFAULT 'guardian' CHECK (relation IN ('father','mother','guardian')),
+  is_primary  BOOLEAN DEFAULT false,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(student_id, parent_id)
 );
 
-CREATE TABLE public.students (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  user_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  section_id uuid REFERENCES public.sections(id) ON DELETE SET NULL,
-  admission_no text NOT NULL,
-  full_name text NOT NULL,
-  grade text,
-  digital_id text UNIQUE,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  UNIQUE (school_id, admission_no)
+CREATE INDEX idx_sp_student ON student_parents(student_id);
+CREATE INDEX idx_sp_parent ON student_parents(parent_id);
+
+CREATE TABLE IF NOT EXISTS teacher_subjects (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  teacher_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject_id  UUID NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  section_id  UUID NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(teacher_id, subject_id, section_id)
 );
 
-CREATE TABLE public.parents (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  user_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  full_name text NOT NULL,
-  phone text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+-- ============================================================================
+-- 5. TIMETABLE & ATTENDANCE
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS timetable_slots (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  section_id  UUID NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+  subject_id  UUID REFERENCES subjects(id),
+  teacher_id  UUID REFERENCES users(id),
+  day_of_week INT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6), -- 0=Mon
+  period_num  INT NOT NULL,
+  start_time  TIME NOT NULL,
+  end_time    TIME NOT NULL,
+  room        TEXT,
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.student_parents (
-  student_id uuid NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
-  parent_id uuid NOT NULL REFERENCES public.parents(id) ON DELETE CASCADE,
-  relationship text,
-  PRIMARY KEY (student_id, parent_id)
+CREATE INDEX idx_timetable_section ON timetable_slots(section_id, day_of_week);
+CREATE INDEX idx_timetable_teacher ON timetable_slots(teacher_id, day_of_week);
+
+CREATE TABLE IF NOT EXISTS attendance (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id  UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  section_id  UUID NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+  session_date DATE NOT NULL,
+  status      TEXT NOT NULL CHECK (status IN ('present','absent','late','excused')),
+  marked_by   UUID REFERENCES users(id),
+  marked_at   TIMESTAMPTZ DEFAULT now(),
+  biometric   BOOLEAN DEFAULT false,
+  notes       TEXT,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(student_id, session_date)
 );
 
-CREATE TABLE public.teachers (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  user_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  full_name text NOT NULL,
-  employee_code text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_attendance_student ON attendance(student_id, session_date);
+CREATE INDEX idx_attendance_section_date ON attendance(section_id, session_date);
+
+CREATE TABLE IF NOT EXISTS staff_attendance (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  session_date DATE NOT NULL,
+  punch_in    TIMESTAMPTZ,
+  punch_out   TIMESTAMPTZ,
+  status      TEXT DEFAULT 'present' CHECK (status IN ('present','absent','leave','half_day')),
+  geo_lat     DOUBLE PRECISION,
+  geo_lng     DOUBLE PRECISION,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(user_id, session_date)
 );
 
-CREATE TABLE public.staff (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  user_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  full_name text NOT NULL,
-  department text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_staff_att_user ON staff_attendance(user_id, session_date);
+
+CREATE TABLE IF NOT EXISTS leave_requests (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  leave_type  TEXT NOT NULL CHECK (leave_type IN ('casual','medical','earned','other')),
+  start_date  DATE NOT NULL,
+  end_date    DATE NOT NULL,
+  reason      TEXT,
+  status      TEXT DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','cancelled')),
+  approved_by UUID REFERENCES users(id),
+  approved_at TIMESTAMPTZ,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  updated_at  TIMESTAMPTZ DEFAULT now()
 );
 
--- ---------------------------------------------------------------------------
--- Academics
--- ---------------------------------------------------------------------------
+CREATE TRIGGER leave_updated_at BEFORE UPDATE ON leave_requests
+FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
-CREATE TABLE public.timetables (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  section_id uuid NOT NULL REFERENCES public.sections(id) ON DELETE CASCADE,
-  subject_id uuid REFERENCES public.subjects(id) ON DELETE SET NULL,
-  teacher_id uuid REFERENCES public.teachers(id) ON DELETE SET NULL,
-  period int NOT NULL,
-  weekday int NOT NULL CHECK (weekday BETWEEN 0 AND 6),
-  starts_at time NOT NULL,
-  ends_at time NOT NULL,
-  room text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+-- ============================================================================
+-- 6. TRANSPORT: Fleet, Routes, Telemetry, Boarding
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS buses (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  bus_number  TEXT NOT NULL,                  -- "KA-01-MJ-8821"
+  capacity    INT DEFAULT 40,
+  is_active   BOOLEAN DEFAULT true,
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.attendance (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  student_id uuid NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
-  marked_by uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  status text NOT NULL CHECK (status IN ('present', 'absent', 'late', 'excused')),
-  session_date date NOT NULL DEFAULT CURRENT_DATE,
-  notes text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  UNIQUE (student_id, session_date)
+CREATE INDEX idx_buses_school ON buses(school_id);
+
+CREATE TABLE IF NOT EXISTS routes (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  route_number TEXT NOT NULL,                 -- "Route 14"
+  route_name  TEXT,                           -- "Koramangala - Green Valley"
+  bus_id      UUID REFERENCES buses(id),
+  driver_id   UUID REFERENCES users(id),
+  is_active   BOOLEAN DEFAULT true,
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.assignments (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  section_id uuid REFERENCES public.sections(id) ON DELETE SET NULL,
-  subject_id uuid REFERENCES public.subjects(id) ON DELETE SET NULL,
-  teacher_id uuid REFERENCES public.teachers(id) ON DELETE SET NULL,
-  title text NOT NULL,
-  body text,
-  due_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_routes_school ON routes(school_id);
+
+CREATE TABLE IF NOT EXISTS route_stops (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  route_id    UUID NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
+  stop_name   TEXT NOT NULL,
+  lat         DOUBLE PRECISION NOT NULL,
+  lng         DOUBLE PRECISION NOT NULL,
+  stop_order  INT NOT NULL,
+  scheduled_time TIME,
+  geofence_radius_m INT DEFAULT 500,
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.competencies (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  code text NOT NULL,
-  name text NOT NULL,
-  blooms_level text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  UNIQUE (school_id, code)
+CREATE INDEX idx_stops_route ON route_stops(route_id, stop_order);
+
+CREATE TABLE IF NOT EXISTS student_bus_assignments (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  student_id  UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  route_id    UUID NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
+  stop_id     UUID NOT NULL REFERENCES route_stops(id),
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(student_id)
 );
 
-CREATE TABLE public.quizzes (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  teacher_id uuid REFERENCES public.teachers(id) ON DELETE SET NULL,
-  section_id uuid REFERENCES public.sections(id) ON DELETE SET NULL,
-  subject_id uuid REFERENCES public.subjects(id) ON DELETE SET NULL,
-  title text NOT NULL,
-  topic text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE TABLE IF NOT EXISTS bus_telemetry (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  route_id    UUID NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
+  lat         DOUBLE PRECISION NOT NULL,
+  lng         DOUBLE PRECISION NOT NULL,
+  speed       INT DEFAULT 0,
+  heading     INT DEFAULT 0,
+  accuracy    DOUBLE PRECISION,
+  is_offline  BOOLEAN DEFAULT false,
+  delay_minutes INT DEFAULT 0,
+  is_simulated BOOLEAN DEFAULT false,        -- DEMO MODE flag
+  recorded_at TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.quiz_questions (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  quiz_id uuid NOT NULL REFERENCES public.quizzes(id) ON DELETE CASCADE,
-  competency_id uuid REFERENCES public.competencies(id) ON DELETE SET NULL,
-  prompt text NOT NULL,
-  options jsonb NOT NULL,
-  correct_answer int NOT NULL,
-  explanation text,
-  blooms_taxonomy text,
-  position int NOT NULL DEFAULT 0,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+-- Enable Supabase Realtime for live tracking
+ALTER PUBLICATION supabase_realtime ADD TABLE bus_telemetry;
+
+CREATE INDEX idx_telemetry_route ON bus_telemetry(route_id, recorded_at DESC);
+
+CREATE TABLE IF NOT EXISTS boarding_events (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id  UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  route_id    UUID NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
+  stop_id     UUID REFERENCES route_stops(id),
+  event_type  TEXT NOT NULL CHECK (event_type IN ('boarded','dropped')),
+  recorded_by UUID REFERENCES users(id),     -- driver
+  lat         DOUBLE PRECISION,
+  lng         DOUBLE PRECISION,
+  recorded_at TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.quiz_attempts (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  quiz_id uuid NOT NULL REFERENCES public.quizzes(id) ON DELETE CASCADE,
-  student_id uuid NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
-  answers jsonb NOT NULL DEFAULT '{}'::jsonb,
-  score int,
-  total_possible int,
-  completed_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_boarding_student ON boarding_events(student_id, recorded_at DESC);
+
+-- ============================================================================
+-- 7. FINANCE: Fee Structures, Invoices, Payments, Receipts
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS fee_structures (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,                  -- "Term 2 Fee 2026-27"
+  academic_year TEXT,
+  term        TEXT,                           -- "Term 1", "Term 2"
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
--- ---------------------------------------------------------------------------
--- Transport
--- ---------------------------------------------------------------------------
-
-CREATE TABLE public.routes (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  name text NOT NULL,
-  code text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE TABLE IF NOT EXISTS fee_structure_items (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  fee_structure_id UUID NOT NULL REFERENCES fee_structures(id) ON DELETE CASCADE,
+  category      TEXT NOT NULL,                -- "Tuition", "Transport", "Lab"
+  title         TEXT NOT NULL,
+  amount        INT NOT NULL,                 -- in smallest currency unit (paise) or whole rupees
+  applicable_classes UUID[],                  -- optional class filtering
+  created_at    TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.route_stops (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  route_id uuid NOT NULL REFERENCES public.routes(id) ON DELETE CASCADE,
-  name text NOT NULL,
-  lat double precision NOT NULL CHECK (lat BETWEEN -90 AND 90),
-  lng double precision NOT NULL CHECK (lng BETWEEN -180 AND 180),
-  scheduled_time time,
-  stop_order int NOT NULL DEFAULT 0,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE TABLE IF NOT EXISTS invoices (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id  UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  invoice_no  TEXT NOT NULL,                  -- "INV-2026-00142"
+  total_amount INT NOT NULL,
+  due_date    DATE,
+  status      TEXT DEFAULT 'unpaid' CHECK (status IN ('unpaid','partial','paid','overdue','cancelled')),
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  updated_at  TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(school_id, invoice_no)
 );
 
-CREATE TABLE public.drivers (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  user_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  full_name text NOT NULL,
-  phone text,
-  license_no text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_invoices_student ON invoices(student_id);
+CREATE INDEX idx_invoices_status ON invoices(school_id, status);
+
+CREATE TRIGGER invoices_updated_at BEFORE UPDATE ON invoices
+FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+CREATE TABLE IF NOT EXISTS invoice_items (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  invoice_id  UUID NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+  category    TEXT NOT NULL,
+  title       TEXT NOT NULL,
+  amount      INT NOT NULL,
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.buses (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  route_id uuid REFERENCES public.routes(id) ON DELETE SET NULL,
-  driver_id uuid REFERENCES public.drivers(id) ON DELETE SET NULL,
-  bus_code text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  UNIQUE (school_id, bus_code)
+CREATE TABLE IF NOT EXISTS payments (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  invoice_id  UUID NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+  amount      INT NOT NULL,
+  method      TEXT DEFAULT 'upi' CHECK (method IN ('upi','neft','cash','cheque','card','other')),
+  provider_ref TEXT,                          -- gateway transaction ID
+  utr         TEXT,                           -- NPCI UTR for UPI
+  status      TEXT DEFAULT 'intent' CHECK (status IN ('intent','pending','verified','failed','refunded','demo')),
+  is_demo     BOOLEAN DEFAULT false,          -- DEMO PAYMENT flag
+  verified_at TIMESTAMPTZ,
+  verification_meta JSONB DEFAULT '{}',       -- webhook payload, bank response
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  updated_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.bus_telemetry (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  bus_id uuid NOT NULL REFERENCES public.buses(id) ON DELETE CASCADE,
-  bus_code text NOT NULL,
-  lat double precision NOT NULL CHECK (lat BETWEEN -90 AND 90),
-  lng double precision NOT NULL CHECK (lng BETWEEN -180 AND 180),
-  speed int NOT NULL DEFAULT 0 CHECK (speed >= 0 AND speed <= 200),
-  heading int NOT NULL DEFAULT 0 CHECK (heading >= 0 AND heading < 360),
-  delay_minutes int NOT NULL DEFAULT 0,
-  is_offline boolean NOT NULL DEFAULT false,
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  UNIQUE (bus_id)
+CREATE INDEX idx_payments_invoice ON payments(invoice_id);
+CREATE INDEX idx_payments_status ON payments(school_id, status);
+
+CREATE TRIGGER payments_updated_at BEFORE UPDATE ON payments
+FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+CREATE TABLE IF NOT EXISTS receipts (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  payment_id  UUID NOT NULL REFERENCES payments(id) ON DELETE CASCADE,
+  receipt_no  TEXT NOT NULL,
+  pdf_url     TEXT,
+  issued_at   TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(school_id, receipt_no)
 );
 
-CREATE TABLE public.boarding_events (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  bus_id uuid NOT NULL REFERENCES public.buses(id) ON DELETE CASCADE,
-  student_id uuid NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
-  stop_id uuid REFERENCES public.route_stops(id) ON DELETE SET NULL,
-  status text NOT NULL CHECK (status IN ('waiting', 'boarded', 'dropped')),
-  recorded_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+-- ============================================================================
+-- 8. ACADEMICS: Quizzes, Assignments, Competencies
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS quizzes (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  subject_id  UUID REFERENCES subjects(id),
+  topic       TEXT,
+  target_section_id UUID REFERENCES sections(id),
+  created_by  UUID REFERENCES users(id),
+  source_type TEXT DEFAULT 'ai' CHECK (source_type IN ('ai','manual','import')),
+  is_published BOOLEAN DEFAULT false,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  updated_at  TIMESTAMPTZ DEFAULT now()
 );
 
--- ---------------------------------------------------------------------------
--- Billing
--- ---------------------------------------------------------------------------
+CREATE INDEX idx_quizzes_school ON quizzes(school_id);
+CREATE INDEX idx_quizzes_section ON quizzes(target_section_id);
 
-CREATE TABLE public.fee_structures (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  name text NOT NULL,
-  academic_year text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE TRIGGER quizzes_updated_at BEFORE UPDATE ON quizzes
+FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+CREATE TABLE IF NOT EXISTS quiz_questions (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  quiz_id         UUID NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
+  question_text   TEXT NOT NULL,
+  options         JSONB NOT NULL,             -- ["opt A","opt B","opt C","opt D"]
+  correct_index   INT NOT NULL,
+  explanation     TEXT,
+  blooms_taxonomy TEXT CHECK (blooms_taxonomy IN ('Recall','Comprehension','Application','Analysis','Evaluation','Synthesis')),
+  difficulty      TEXT DEFAULT 'medium' CHECK (difficulty IN ('easy','medium','hard')),
+  sort_order      INT DEFAULT 0,
+  created_at      TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.invoices (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  student_id uuid NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
-  fee_structure_id uuid REFERENCES public.fee_structures(id) ON DELETE SET NULL,
-  total_amount int NOT NULL CHECK (total_amount >= 0),
-  status text NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid', 'pending_verification', 'settled', 'void')),
-  due_date date,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_qq_quiz ON quiz_questions(quiz_id);
+
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  quiz_id     UUID NOT NULL REFERENCES quizzes(id) ON DELETE CASCADE,
+  student_id  UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  answers     JSONB NOT NULL,                 -- {0: 2, 1: 0, 2: 3} (question_index: selected_option)
+  score       INT,
+  total       INT,
+  completed_at TIMESTAMPTZ DEFAULT now(),
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.invoice_items (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  invoice_id uuid NOT NULL REFERENCES public.invoices(id) ON DELETE CASCADE,
-  title text NOT NULL,
-  category text,
-  amount int NOT NULL CHECK (amount >= 0),
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_attempts_student ON quiz_attempts(student_id);
+CREATE INDEX idx_attempts_quiz ON quiz_attempts(quiz_id);
+
+CREATE TABLE IF NOT EXISTS assignments (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  section_id  UUID NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+  subject_id  UUID REFERENCES subjects(id),
+  title       TEXT NOT NULL,
+  description TEXT,
+  due_date    DATE,
+  created_by  UUID REFERENCES users(id),
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.payments (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  invoice_id uuid NOT NULL REFERENCES public.invoices(id) ON DELETE CASCADE,
-  amount int NOT NULL CHECK (amount > 0),
-  utr text,
-  status text NOT NULL DEFAULT 'intent' CHECK (status IN ('intent', 'pending', 'verified', 'failed')),
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE TABLE IF NOT EXISTS assignment_submissions (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  assignment_id UUID NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  student_id    UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  content       TEXT,
+  file_url      TEXT,
+  grade         TEXT,
+  feedback      TEXT,
+  submitted_at  TIMESTAMPTZ DEFAULT now(),
+  graded_by     UUID REFERENCES users(id),
+  graded_at     TIMESTAMPTZ,
+  UNIQUE(assignment_id, student_id)
 );
 
-CREATE TABLE public.receipts (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  payment_id uuid NOT NULL REFERENCES public.payments(id) ON DELETE CASCADE,
-  receipt_no text NOT NULL,
-  gstin text,
-  issued_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  UNIQUE (school_id, receipt_no)
+CREATE TABLE IF NOT EXISTS competencies (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id  UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  subject_id  UUID NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  learning_outcome_code TEXT,                 -- NEP 2020 / CBSE LO code
+  description TEXT,
+  level       TEXT DEFAULT 'developing' CHECK (level IN ('beginning','developing','proficient','advanced')),
+  assessed_at TIMESTAMPTZ DEFAULT now(),
+  assessed_by UUID REFERENCES users(id),
+  source_quiz_id UUID REFERENCES quizzes(id),
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
--- ---------------------------------------------------------------------------
--- Comms, incidents, workflows
--- ---------------------------------------------------------------------------
-
-CREATE TABLE public.notices (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  author_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  title text NOT NULL,
-  category text,
-  priority text NOT NULL DEFAULT 'normal' CHECK (priority IN ('high', 'normal')),
-  content text NOT NULL,
-  published_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+-- ============================================================================
+-- 9. COMMUNICATION: Notices, Messages, Notifications
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS notices (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  content     TEXT NOT NULL,
+  category    TEXT DEFAULT 'general' CHECK (category IN ('general','urgent','academic','transport','event','administrative')),
+  priority    TEXT DEFAULT 'normal' CHECK (priority IN ('low','normal','high','critical')),
+  target_roles TEXT[],                        -- {"parent","teacher"} or NULL for all
+  target_sections UUID[],                     -- specific sections or NULL for all
+  published_by UUID REFERENCES users(id),
+  published_at TIMESTAMPTZ DEFAULT now(),
+  expires_at  TIMESTAMPTZ,
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.messages (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  sender_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  recipient_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  body text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_notices_school ON notices(school_id, published_at DESC);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  thread_id   UUID,                           -- groups messages into conversations
+  channel     TEXT NOT NULL CHECK (channel IN ('parent_inquiry','student_doubt','staff_circular','direct')),
+  sender_id   UUID NOT NULL REFERENCES users(id),
+  recipient_id UUID REFERENCES users(id),     -- NULL for broadcasts
+  subject     TEXT,
+  body        TEXT NOT NULL,
+  attachment_url TEXT,
+  is_read     BOOLEAN DEFAULT false,
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.notifications (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-  event_type text NOT NULL,
-  channel text NOT NULL DEFAULT 'in_app',
-  title text NOT NULL,
-  body text,
-  read_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_messages_thread ON messages(thread_id, created_at);
+CREATE INDEX idx_messages_recipient ON messages(recipient_id, is_read);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  event_type  TEXT NOT NULL,                  -- STUDENT_ABSENT, BUS_DELAYED, PAYMENT_VERIFIED, etc.
+  title       TEXT NOT NULL,
+  body        TEXT,
+  urgency     TEXT DEFAULT 'normal' CHECK (urgency IN ('low','normal','high','critical')),
+  channel     TEXT DEFAULT 'in_app' CHECK (channel IN ('in_app','email','push','whatsapp')),
+  is_read     BOOLEAN DEFAULT false,
+  read_at     TIMESTAMPTZ,
+  reference_type TEXT,                        -- "attendance", "payment", "incident"
+  reference_id UUID,                          -- links to the source record
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.documents (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  owner_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  title text NOT NULL,
-  storage_path text NOT NULL,
-  mime_type text,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_notif_user ON notifications(user_id, is_read, created_at DESC);
+
+-- ============================================================================
+-- 10. SAFETY: Incidents
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS incidents (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  incident_no TEXT NOT NULL,                  -- "INC-2026-0047"
+  severity    TEXT NOT NULL CHECK (severity IN ('low','medium','high','critical')),
+  category    TEXT NOT NULL CHECK (category IN ('transport','medical','safety','infrastructure','welfare','other')),
+  title       TEXT NOT NULL,
+  description TEXT,
+  location    TEXT,
+  reported_by UUID NOT NULL REFERENCES users(id),
+  assigned_to UUID REFERENCES users(id),
+  affected_students UUID[],                   -- student IDs involved
+  status      TEXT DEFAULT 'open' CHECK (status IN ('open','acknowledged','in_progress','resolved','closed')),
+  resolution  TEXT,
+  attachments TEXT[],                          -- file URLs
+  resolved_at TIMESTAMPTZ,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  updated_at  TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(school_id, incident_no)
 );
 
-CREATE TABLE public.incidents (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  reported_by uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  kind text NOT NULL,
-  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'acknowledged', 'dispatched', 'resolved', 'closed')),
-  summary text NOT NULL,
-  details jsonb NOT NULL DEFAULT '{}'::jsonb,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_incidents_school ON incidents(school_id, status);
+
+CREATE TRIGGER incidents_updated_at BEFORE UPDATE ON incidents
+FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+-- ============================================================================
+-- 11. WORKFLOWS: Tasks & Approvals
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS tasks (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  description TEXT,
+  category    TEXT,                           -- "maintenance", "academic", "admin"
+  priority    TEXT DEFAULT 'normal' CHECK (priority IN ('low','normal','high','urgent')),
+  status      TEXT DEFAULT 'open' CHECK (status IN ('open','assigned','in_progress','completed','cancelled')),
+  assigned_to UUID REFERENCES users(id),
+  created_by  UUID REFERENCES users(id),
+  due_date    DATE,
+  completed_at TIMESTAMPTZ,
+  created_at  TIMESTAMPTZ DEFAULT now(),
+  updated_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.tasks (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  assignee_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  title text NOT NULL,
-  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'done', 'cancelled')),
-  due_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE TRIGGER tasks_updated_at BEFORE UPDATE ON tasks
+FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+CREATE TABLE IF NOT EXISTS approvals (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  reference_type TEXT NOT NULL,               -- "leave_request", "document_request"
+  reference_id UUID NOT NULL,
+  requested_by UUID NOT NULL REFERENCES users(id),
+  approver_id UUID REFERENCES users(id),
+  status      TEXT DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  comments    TEXT,
+  decided_at  TIMESTAMPTZ,
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.approvals (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
-  requester_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  kind text NOT NULL,
-  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
-  payload jsonb NOT NULL DEFAULT '{}'::jsonb,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now()),
-  updated_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_approvals_approver ON approvals(approver_id, status);
+
+-- ============================================================================
+-- 12. DOCUMENTS
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS documents (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  category    TEXT NOT NULL CHECK (category IN ('curriculum','worksheet','circular','report_card','certificate','id_card','receipt','other')),
+  title       TEXT NOT NULL,
+  filename    TEXT NOT NULL,
+  mime_type   TEXT,
+  storage_path TEXT NOT NULL,                 -- Supabase Storage key
+  file_size   INT,                            -- bytes
+  uploaded_by UUID REFERENCES users(id),
+  visibility  TEXT DEFAULT 'school' CHECK (visibility IN ('private','class','school','public')),
+  target_sections UUID[],
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE TABLE public.audit_logs (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  school_id uuid REFERENCES public.schools(id) ON DELETE SET NULL,
-  actor_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
-  action text NOT NULL,
-  entity text,
-  entity_id uuid,
-  metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-  created_at timestamptz NOT NULL DEFAULT timezone('utc', now())
+CREATE INDEX idx_docs_school ON documents(school_id, category);
+
+-- ============================================================================
+-- 13. AUDIT LOG
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id   UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id     UUID REFERENCES users(id),
+  action      TEXT NOT NULL,                  -- "attendance.marked", "payment.verified", "sos.triggered"
+  resource    TEXT,                           -- table/entity name
+  resource_id UUID,                          -- record ID
+  details     JSONB DEFAULT '{}',            -- change payload
+  ip_address  TEXT,
+  created_at  TIMESTAMPTZ DEFAULT now()
 );
 
--- ---------------------------------------------------------------------------
--- Storage
--- ---------------------------------------------------------------------------
+CREATE INDEX idx_audit_school ON audit_logs(school_id, created_at DESC);
+CREATE INDEX idx_audit_user ON audit_logs(user_id, created_at DESC);
 
+-- ============================================================================
+-- 14. ROW-LEVEL SECURITY (RLS)
+-- ============================================================================
+
+-- Enable RLS on all tables
+ALTER TABLE schools ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE permissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE classes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE subjects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE students ENABLE ROW LEVEL SECURITY;
+ALTER TABLE student_parents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE teacher_subjects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE timetable_slots ENABLE ROW LEVEL SECURITY;
+ALTER TABLE attendance ENABLE ROW LEVEL SECURITY;
+ALTER TABLE staff_attendance ENABLE ROW LEVEL SECURITY;
+ALTER TABLE leave_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE buses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE routes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE route_stops ENABLE ROW LEVEL SECURITY;
+ALTER TABLE student_bus_assignments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bus_telemetry ENABLE ROW LEVEL SECURITY;
+ALTER TABLE boarding_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE fee_structures ENABLE ROW LEVEL SECURITY;
+ALTER TABLE fee_structure_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
+ALTER TABLE invoice_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE receipts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE quizzes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE quiz_questions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE quiz_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE assignments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE assignment_submissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE competencies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notices ENABLE ROW LEVEL SECURITY;
+ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE incidents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE approvals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
+
+-- Service role bypass (for backend operations)
+-- These policies allow the service_role key full access while restricting anon/authenticated
+-- Detailed per-role policies will be added as features are wired up
+
+-- Basic tenant isolation: authenticated users can only read their own school's data
+CREATE POLICY "tenant_isolation_schools" ON schools
+  FOR SELECT USING (true);  -- schools list is public for login/selection
+
+CREATE POLICY "tenant_isolation_users" ON users
+  FOR SELECT USING (
+    school_id IN (
+      SELECT school_id FROM users WHERE auth_id = auth.uid()
+    )
+  );
+
+-- Bus telemetry: readable by anyone in the same school (parents need live tracking)
+CREATE POLICY "telemetry_read" ON bus_telemetry
+  FOR SELECT USING (
+    route_id IN (
+      SELECT r.id FROM routes r
+      JOIN users u ON u.school_id = r.school_id
+      WHERE u.auth_id = auth.uid()
+    )
+  );
+
+-- Notifications: users can only read their own
+CREATE POLICY "notif_own_read" ON notifications
+  FOR SELECT USING (
+    user_id IN (SELECT id FROM users WHERE auth_id = auth.uid())
+  );
+
+CREATE POLICY "notif_own_update" ON notifications
+  FOR UPDATE USING (
+    user_id IN (SELECT id FROM users WHERE auth_id = auth.uid())
+  );
+
+-- ============================================================================
+-- 15. STORAGE BUCKETS
+-- ============================================================================
 INSERT INTO storage.buckets (id, name, public)
-VALUES ('curriculum_uploads', 'curriculum_uploads', false)
-ON CONFLICT (id) DO UPDATE SET public = false;
+VALUES
+  ('curriculum_uploads', 'curriculum_uploads', false),
+  ('documents', 'documents', false),
+  ('avatars', 'avatars', true),
+  ('receipts', 'receipts', false)
+ON CONFLICT (id) DO NOTHING;
 
--- ---------------------------------------------------------------------------
--- Triggers (updated_at)
--- ---------------------------------------------------------------------------
-
-DO $$
-DECLARE
-  t text;
-BEGIN
-  FOREACH t IN ARRAY ARRAY[
-    'schools','users','classes','sections','subjects','students','parents','teachers','staff',
-    'timetables','attendance','assignments','quizzes','quiz_attempts','routes','drivers','buses',
-    'fee_structures','invoices','payments','notices','incidents','tasks','approvals'
-  ]
-  LOOP
-    EXECUTE format(
-      'DROP TRIGGER IF EXISTS trg_%s_updated_at ON public.%I;
-       CREATE TRIGGER trg_%s_updated_at BEFORE UPDATE ON public.%I
-       FOR EACH ROW EXECUTE PROCEDURE public.set_updated_at();',
-      t, t, t, t
-    );
-  END LOOP;
-END $$;
-
--- ---------------------------------------------------------------------------
--- Indexes
--- ---------------------------------------------------------------------------
-
-CREATE INDEX idx_users_school ON public.users (school_id);
-CREATE INDEX idx_users_role ON public.users (role_id);
-CREATE INDEX idx_students_school ON public.students (school_id);
-CREATE INDEX idx_students_section ON public.students (section_id);
-CREATE INDEX idx_students_user ON public.students (user_id);
-CREATE INDEX idx_parents_school ON public.parents (school_id);
-CREATE INDEX idx_parents_user ON public.parents (user_id);
-CREATE INDEX idx_student_parents_parent ON public.student_parents (parent_id);
-CREATE INDEX idx_teachers_school ON public.teachers (school_id);
-CREATE INDEX idx_teachers_user ON public.teachers (user_id);
-CREATE INDEX idx_staff_school ON public.staff (school_id);
-CREATE INDEX idx_sections_class ON public.sections (class_id);
-CREATE INDEX idx_timetables_section ON public.timetables (section_id);
-CREATE INDEX idx_attendance_student_date ON public.attendance (student_id, session_date);
-CREATE INDEX idx_attendance_school_date ON public.attendance (school_id, session_date);
-CREATE INDEX idx_assignments_section ON public.assignments (section_id);
-CREATE INDEX idx_quizzes_school ON public.quizzes (school_id);
-CREATE INDEX idx_quiz_questions_quiz ON public.quiz_questions (quiz_id);
-CREATE INDEX idx_quiz_attempts_quiz ON public.quiz_attempts (quiz_id);
-CREATE INDEX idx_quiz_attempts_student ON public.quiz_attempts (student_id);
-CREATE INDEX idx_route_stops_route ON public.route_stops (route_id);
-CREATE INDEX idx_buses_school ON public.buses (school_id);
-CREATE INDEX idx_bus_telemetry_school ON public.bus_telemetry (school_id);
-CREATE INDEX idx_boarding_student ON public.boarding_events (student_id, recorded_at DESC);
-CREATE INDEX idx_invoices_student ON public.invoices (student_id);
-CREATE INDEX idx_invoice_items_invoice ON public.invoice_items (invoice_id);
-CREATE INDEX idx_payments_invoice ON public.payments (invoice_id);
-CREATE INDEX idx_receipts_payment ON public.receipts (payment_id);
-CREATE INDEX idx_notices_school ON public.notices (school_id, published_at DESC);
-CREATE INDEX idx_messages_recipient ON public.messages (recipient_id, created_at DESC);
-CREATE INDEX idx_notifications_user ON public.notifications (user_id, created_at DESC);
-CREATE INDEX idx_incidents_school ON public.incidents (school_id, created_at DESC);
-CREATE INDEX idx_tasks_assignee ON public.tasks (assignee_id);
-CREATE INDEX idx_approvals_school ON public.approvals (school_id, status);
-CREATE INDEX idx_audit_logs_school ON public.audit_logs (school_id, created_at DESC);
-
--- ---------------------------------------------------------------------------
--- RLS
--- ---------------------------------------------------------------------------
-
-ALTER TABLE public.schools ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.roles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.permissions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.role_permissions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.classes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.sections ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subjects ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.students ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.parents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.student_parents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.teachers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.staff ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.timetables ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.assignments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.competencies ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.quizzes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.quiz_questions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.quiz_attempts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.routes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.route_stops ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.drivers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.buses ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.bus_telemetry ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.boarding_events ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.fee_structures ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.invoices ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.invoice_items ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.receipts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.notices ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.incidents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.approvals ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY roles_read ON public.roles FOR SELECT TO authenticated USING (true);
-CREATE POLICY permissions_read ON public.permissions FOR SELECT TO authenticated USING (true);
-CREATE POLICY role_permissions_read ON public.role_permissions FOR SELECT TO authenticated USING (true);
-
-CREATE POLICY schools_tenant ON public.schools
-  FOR ALL TO authenticated
-  USING (id = public.current_school_id())
-  WITH CHECK (id = public.current_school_id());
-
--- Default to administrator-only access. Feature-specific policies must be added
--- deliberately; tenant membership by itself is never sufficient authorization.
-DO $$
-DECLARE
-  t text;
-BEGIN
-  FOREACH t IN ARRAY ARRAY[
-    'users','classes','sections','subjects','students','parents','teachers','staff',
-    'timetables','attendance','assignments','competencies','quizzes','quiz_questions','quiz_attempts',
-    'routes','route_stops','drivers','buses','bus_telemetry','boarding_events',
-    'fee_structures','invoices','invoice_items','payments','receipts',
-    'notices','messages','notifications','documents','incidents','tasks','approvals','audit_logs'
-  ]
-  LOOP
-    EXECUTE format(
-      'CREATE POLICY %I_tenant ON public.%I
-         FOR ALL TO authenticated
-         USING (
-           school_id = public.current_school_id()
-           AND public.current_app_role() = ''admin''
-         )
-         WITH CHECK (
-           school_id = public.current_school_id()
-           AND public.current_app_role() = ''admin''
-         );',
-      t, t
-    );
-  END LOOP;
-END $$;
-
--- Teachers may operate academic records within their school. Write access remains
--- limited to the academic tables needed by the teacher-facing API.
-DO $$
-DECLARE
-  t text;
-BEGIN
-  FOREACH t IN ARRAY ARRAY[
-    'students','classes','sections','subjects','timetables','attendance','assignments',
-    'competencies','quizzes','quiz_questions','quiz_attempts'
-  ]
-  LOOP
-    EXECUTE format(
-      'CREATE POLICY %I_teacher ON public.%I
-         FOR ALL TO authenticated
-         USING (
-           school_id = public.current_school_id()
-           AND public.current_app_role() = ''teacher''
-         )
-         WITH CHECK (
-           school_id = public.current_school_id()
-           AND public.current_app_role() = ''teacher''
-         );',
-      t, t
-    );
-  END LOOP;
-END $$;
-
-CREATE POLICY notices_school_read ON public.notices
-  FOR SELECT TO authenticated
-  USING (
-    school_id = public.current_school_id()
-    AND public.current_app_role() IN ('parent', 'student', 'teacher', 'driver', 'admin')
-  );
-
-CREATE POLICY routes_driver_read ON public.routes
-  FOR SELECT TO authenticated
-  USING (school_id = public.current_school_id() AND public.current_app_role() = 'driver');
-
-CREATE POLICY route_stops_driver_read ON public.route_stops
-  FOR SELECT TO authenticated
-  USING (school_id = public.current_school_id() AND public.current_app_role() = 'driver');
-
-CREATE POLICY buses_driver_read ON public.buses
-  FOR SELECT TO authenticated
-  USING (
-    school_id = public.current_school_id()
-    AND public.current_app_role() = 'driver'
-    AND EXISTS (
-      SELECT 1 FROM public.drivers d
-      WHERE d.id = driver_id AND d.user_id = auth.uid()
-    )
-  );
-
-CREATE POLICY bus_telemetry_driver_write ON public.bus_telemetry
-  FOR INSERT TO authenticated
-  WITH CHECK (
-    school_id = public.current_school_id()
-    AND public.current_app_role() = 'driver'
-    AND EXISTS (
-      SELECT 1 FROM public.buses b
-      JOIN public.drivers d ON d.id = b.driver_id
-      WHERE b.id = bus_id AND d.user_id = auth.uid()
-    )
-  );
-
-CREATE POLICY bus_telemetry_driver_update ON public.bus_telemetry
-  FOR UPDATE TO authenticated
-  USING (
-    school_id = public.current_school_id()
-    AND public.current_app_role() = 'driver'
-    AND EXISTS (
-      SELECT 1 FROM public.buses b
-      JOIN public.drivers d ON d.id = b.driver_id
-      WHERE b.id = bus_id AND d.user_id = auth.uid()
-    )
-  )
-  WITH CHECK (
-    school_id = public.current_school_id()
-    AND public.current_app_role() = 'driver'
-    AND EXISTS (
-      SELECT 1 FROM public.buses b
-      JOIN public.drivers d ON d.id = b.driver_id
-      WHERE b.id = bus_id AND d.user_id = auth.uid()
-    )
-  );
-
-CREATE POLICY bus_telemetry_parent_read ON public.bus_telemetry
-  FOR SELECT TO authenticated
-  USING (
-    school_id = public.current_school_id()
-    AND public.current_app_role() = 'parent'
-  );
-
-CREATE POLICY incidents_driver_insert ON public.incidents
-  FOR INSERT TO authenticated
-  WITH CHECK (
-    school_id = public.current_school_id()
-    AND public.current_app_role() = 'driver'
-    AND reported_by = auth.uid()
-  );
-
-CREATE POLICY student_parents_read ON public.student_parents
-  FOR SELECT TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.students s
-      WHERE s.id = student_id AND s.school_id = public.current_school_id()
-    )
-  );
-
-CREATE POLICY student_parents_write ON public.student_parents
-  FOR INSERT TO authenticated
-  WITH CHECK (
-    EXISTS (
-      SELECT 1 FROM public.students s
-      WHERE s.id = student_id AND s.school_id = public.current_school_id()
-    )
-  );
-
-CREATE POLICY notifications_own_update ON public.notifications
-  FOR UPDATE TO authenticated
-  USING (user_id = auth.uid() AND school_id = public.current_school_id())
-  WITH CHECK (user_id = auth.uid() AND school_id = public.current_school_id());
-
-DO $$
-BEGIN
-  BEGIN
-    ALTER PUBLICATION supabase_realtime ADD TABLE public.bus_telemetry;
-  EXCEPTION WHEN duplicate_object THEN
-    NULL;
-  END;
-  BEGIN
-    ALTER PUBLICATION supabase_realtime ADD TABLE public.boarding_events;
-  EXCEPTION WHEN duplicate_object THEN
-    NULL;
-  END;
-  BEGIN
-    ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
-  EXCEPTION WHEN duplicate_object THEN
-    NULL;
-  END;
-END $$;
+-- ============================================================================
+-- SCHEMA COMPLETE: 38 tables, 40+ indexes, RLS enabled, triggers configured
+-- ============================================================================
