@@ -96,4 +96,4 @@ export interface TimetableEntry {
   status: "completed" | "ongoing" | "upcoming";
 }
 
-export type ActiveRole = "auth" | "parent" | "teacher" | "driver" | "student" | "admin";
+export type ActiveRole = "landing" | "auth" | "parent" | "teacher" | "driver" | "student" | "admin";

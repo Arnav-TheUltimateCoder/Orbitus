@@ -21,10 +21,15 @@ import {
   INITIAL_TIMETABLE,
   ROUTE_WAYPOINTS,
 } from "@/data/mockData";
+import { isDevMode, roleFromClaims, schoolIdFromClaims } from "@/lib/auth";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface CampusContextType {
   role: ActiveRole;
   setRole: (role: ActiveRole) => void;
+  userId: string | null;
+  schoolId: string | null;
+  signOut: () => Promise<void>;
   // Bus Telemetry
   telemetry: BusTelemetry;
   students: StudentPassenger[];
@@ -53,7 +58,9 @@ interface CampusContextType {
 const CampusContext = createContext<CampusContextType | undefined>(undefined);
 
 export function CampusProvider({ children }: { children: React.ReactNode }) {
-  const [role, setRole] = useState<ActiveRole>("auth");
+  const [role, setRoleState] = useState<ActiveRole>("landing");
+  const [userId, setUserId] = useState<string | null>(null);
+  const [schoolId, setSchoolId] = useState<string | null>(null);
   const [telemetry, setTelemetry] = useState<BusTelemetry>(INITIAL_TELEMETRY);
   const [students, setStudents] = useState<StudentPassenger[]>(INITIAL_STUDENTS);
   const [isSimulatorActive, setIsSimulatorActive] = useState<boolean>(true);
@@ -66,6 +73,79 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   const waypointIndexRef = useRef<number>(0);
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
   const watchPositionIdRef = useRef<number | null>(null);
+
+  const setRole = useCallback((next: ActiveRole) => {
+    if (!isDevMode() && next !== "landing" && next !== "auth") {
+      return;
+    }
+    setRoleState(next);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    const client = createSupabaseBrowserClient();
+    if (client) {
+      await client.auth.signOut();
+    }
+    setUserId(null);
+    setSchoolId(null);
+    setRoleState("auth");
+  }, []);
+
+  useEffect(() => {
+    const client = createSupabaseBrowserClient();
+    if (!client) return;
+
+    client.auth.getUser().then(({ data }) => {
+      if (!data.user) return;
+      setUserId(data.user.id);
+      setSchoolId(schoolIdFromClaims(data.user));
+      setRoleState(roleFromClaims(data.user));
+    });
+
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        setUserId(session.user.id);
+        setSchoolId(schoolIdFromClaims(session.user));
+        setRoleState(roleFromClaims(session.user));
+        return;
+      }
+      setUserId(null);
+      setSchoolId(null);
+      setRoleState("landing");
+    });
+
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  // Supabase Realtime is the cross-device source of truth for live transport.
+  useEffect(() => {
+    const client = createSupabaseBrowserClient();
+    if (!client || !schoolId) return;
+
+    const channel = client
+      .channel(`bus-telemetry:${schoolId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bus_telemetry", filter: `school_id=eq.${schoolId}` },
+        (payload) => {
+          const row = payload.new as Record<string, unknown>;
+          if (!row.lat || !row.lng) return;
+          setTelemetry((previous) => ({
+            ...previous,
+            lat: Number(row.lat),
+            lng: Number(row.lng),
+            speed: Number(row.speed ?? previous.speed),
+            heading: Number(row.heading ?? previous.heading),
+            delayMinutes: Number(row.delay_minutes ?? previous.delayMinutes),
+            isOffline: Boolean(row.is_offline),
+            lastSignalTime: "Live GPS",
+          }));
+        }
+      )
+      .subscribe();
+
+    return () => { void client.removeChannel(channel); };
+  }, [schoolId]);
 
   // Initialize BroadcastChannel for cross-tab sync
   useEffect(() => {
@@ -379,6 +459,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       value={{
         role,
         setRole,
+        userId,
+        schoolId,
+        signOut,
         telemetry,
         students,
         isSimulatorActive,

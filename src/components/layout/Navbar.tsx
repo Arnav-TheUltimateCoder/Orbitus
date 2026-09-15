@@ -3,6 +3,7 @@
 import React from "react";
 import { useCampusStore } from "@/context/CampusContext";
 import { ActiveRole } from "@/types";
+import { isDevMode } from "@/lib/auth";
 import {
   Bus,
   GraduationCap,
@@ -64,9 +65,10 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Role Switcher Pill Container */}
-          <div className="flex items-center p-1 bg-slate-200/60 backdrop-blur-md rounded-2xl border border-slate-300/40">
-            {roles.map((r) => {
+          {/* Role switching is deliberately limited to local demo mode. */}
+          {isDevMode() && (
+            <div className="flex items-center p-1 bg-slate-200/60 backdrop-blur-md rounded-2xl border border-slate-300/40">
+              {roles.map((r) => {
               const Icon = r.icon;
               const isActive = role === r.id;
               return (
@@ -88,8 +90,9 @@ export default function Navbar() {
                   </div>
                 </button>
               );
-            })}
-          </div>
+              })}
+            </div>
+          )}
 
           {/* Status Indicators & Student Pill */}
           <div className="hidden lg:flex items-center gap-3">

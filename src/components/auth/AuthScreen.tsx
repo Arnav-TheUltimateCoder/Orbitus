@@ -3,6 +3,12 @@
 import React, { useState } from "react";
 import { useCampusStore } from "@/context/CampusContext";
 import {
+  emailForAdmission,
+  emailForParentPhone,
+  isDevMode,
+} from "@/lib/auth";
+import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
   School,
   Lock,
   KeyRound,
@@ -16,10 +22,39 @@ import {
 
 export default function AuthScreen() {
   const { setRole } = useCampusStore();
-  
-  // false = Parent Mode (Overlay on Right, Parent Form on Left)
-  // true = Student Mode (Overlay on Left, Student Form on Right)
   const [isStudent, setIsStudent] = useState(false);
+  const [parentPhone, setParentPhone] = useState("9876543210");
+  const [parentPin, setParentPin] = useState("4209");
+  const [admissionNo, setAdmissionNo] = useState("GR-2024-418");
+  const [studentPin, setStudentPin] = useState("1408");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function signIn(email: string, password: string, fallbackRole: "parent" | "student" | "teacher" | "driver" | "admin") {
+    setError("");
+    setLoading(true);
+    try {
+      if (!isSupabaseConfigured()) {
+        if (!isDevMode()) {
+          setError("Authentication is not configured.");
+          return;
+        }
+        setRole(fallbackRole);
+        return;
+      }
+      const client = createSupabaseBrowserClient();
+      if (!client) {
+        setError("Authentication is not configured.");
+        return;
+      }
+      const { error: signError } = await client.auth.signInWithPassword({ email, password });
+      if (signError) {
+        setError(signError.message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans">
@@ -50,13 +85,14 @@ export default function AuthScreen() {
             <h2 className="text-2xl font-black text-slate-900 tracking-tight">Parent Central</h2>
           </div>
 
-          <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); setRole("parent"); }}>
+          <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void signIn(emailForParentPhone(parentPhone), parentPin, "parent"); }}>
             <div>
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Registered Mobile Number</label>
               <div className="relative">
                 <input 
                   type="text" 
-                  defaultValue="9876543210"
+                  value={parentPhone}
+                  onChange={(e) => setParentPhone(e.target.value)}
                   className="w-full pl-4 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
                 />
               </div>
@@ -67,7 +103,8 @@ export default function AuthScreen() {
               <div className="relative">
                 <input 
                   type="password" 
-                  defaultValue="4209"
+                  value={parentPin}
+                  onChange={(e) => setParentPin(e.target.value)}
                   className="w-full pl-4 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-lg tracking-widest font-black text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
                 />
                 <KeyRound className="absolute right-3 top-3.5 w-5 h-5 text-slate-400" />
@@ -79,7 +116,8 @@ export default function AuthScreen() {
 
             <button 
               type="submit"
-              className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-transform active:scale-95 shadow-lg shadow-slate-900/20"
+              disabled={loading}
+              className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-transform active:scale-95 shadow-lg shadow-slate-900/20 disabled:opacity-60"
             >
               Unlock Parent Hub <ArrowRight className="w-4 h-4" />
             </button>
@@ -114,13 +152,14 @@ export default function AuthScreen() {
             <h2 className="text-2xl font-black text-slate-900 tracking-tight">Student Deck</h2>
           </div>
 
-          <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); setRole("student"); }}>
+          <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void signIn(emailForAdmission(admissionNo), studentPin, "student"); }}>
             <div>
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Admission / GR Number</label>
               <div className="relative">
                 <input 
                   type="text" 
-                  defaultValue="GR-2024-418"
+                  value={admissionNo}
+                  onChange={(e) => setAdmissionNo(e.target.value)}
                   className="w-full pl-4 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                 />
               </div>
@@ -131,7 +170,8 @@ export default function AuthScreen() {
               <div className="relative">
                 <input 
                   type="password" 
-                  defaultValue="1408"
+                  value={studentPin}
+                  onChange={(e) => setStudentPin(e.target.value)}
                   className="w-full pl-4 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-lg tracking-widest font-black text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                 />
                 <Lock className="absolute right-3 top-3.5 w-5 h-5 text-slate-400" />
@@ -190,8 +230,8 @@ export default function AuthScreen() {
 
       </div>
 
-      {/* Persistent Bottom Bar: Judge Fast-Pass */}
-      <div className="absolute bottom-8 flex flex-col items-center gap-3 z-10">
+      {/* Demo-only role shortcuts */}
+      {isDevMode() && <div className="absolute bottom-8 flex flex-col items-center gap-3 z-10">
         <p className="text-xs font-bold uppercase tracking-widest text-slate-500">Judge Fast-Pass (Hackathon Mode)</p>
         <div className="flex items-center gap-3 p-1.5 bg-slate-800/80 backdrop-blur-md rounded-2xl border border-slate-700/50">
           <button onClick={() => setRole("teacher")} className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition-all">
@@ -206,7 +246,7 @@ export default function AuthScreen() {
             <Building2 className="w-4 h-4 text-emerald-400" /> Admin Core
           </button>
         </div>
-      </div>
+      </div>}
 
     </div>
   );

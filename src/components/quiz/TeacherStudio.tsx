@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useCampusStore } from "@/context/CampusContext";
+import { isDevMode } from "@/lib/auth";
 import { Quiz, QuizQuestion } from "@/types";
 import {
   Sparkles,
@@ -109,7 +110,7 @@ export default function TeacherStudio() {
     }
   };
 
-  const handlePublishQuiz = () => {
+  const handlePublishQuiz = async () => {
     if (!generatedQuestions || generatedQuestions.length === 0) return;
 
     const newQuiz: Quiz = {
@@ -123,8 +124,24 @@ export default function TeacherStudio() {
       questions: generatedQuestions,
     };
 
-    addQuiz(newQuiz);
-    setPublishSuccess(true);
+    try {
+      const response = await fetch("/api/quizzes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newQuiz),
+      });
+      if (!response.ok) throw new Error("Publish failed");
+      const { quiz } = await response.json();
+      addQuiz({ ...newQuiz, id: quiz.id, createdAt: quiz.created_at });
+      setPublishSuccess(true);
+    } catch {
+      if (!isDevMode()) {
+        alert("Quiz publishing failed. Please try again.");
+        return;
+      }
+      addQuiz(newQuiz);
+      setPublishSuccess(true);
+    }
   };
 
   const [activeTab, setActiveTab] = useState<"ai-studio" | "roll-call" | "comms">("ai-studio");
@@ -378,7 +395,7 @@ export default function TeacherStudio() {
                 </div>
               ) : (
                 <button
-                  onClick={handlePublishQuiz}
+                  onClick={() => void handlePublishQuiz()}
                   className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all active:scale-95"
                 >
                   <Send className="w-4 h-4" />

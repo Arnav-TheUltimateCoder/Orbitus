@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useCampusStore } from "@/context/CampusContext";
 import {
   Play,
@@ -32,6 +32,65 @@ export default function DriverCockpit() {
     toggleOffline,
     updateStudentStatus,
   } = useCampusStore();
+  const [syncState, setSyncState] = useState<"idle" | "syncing" | "live" | "error">("idle");
+  const [sosState, setSosState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const lastSyncAt = useRef(0);
+  const wakeLock = useRef<WakeLockSentinel | null>(null);
+
+  useEffect(() => {
+    async function updateWakeLock() {
+      if (!telemetry.isTripActive || !("wakeLock" in navigator)) {
+        await wakeLock.current?.release();
+        wakeLock.current = null;
+        return;
+      }
+      try {
+        wakeLock.current = await navigator.wakeLock.request("screen");
+      } catch {
+        wakeLock.current = null;
+      }
+    }
+    void updateWakeLock();
+    return () => { void wakeLock.current?.release(); };
+  }, [telemetry.isTripActive]);
+
+  useEffect(() => {
+    if (!telemetry.isTripActive || Date.now() - lastSyncAt.current < 5_000) return;
+    lastSyncAt.current = Date.now();
+    setSyncState("syncing");
+    void fetch("/api/transport/telemetry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bus_id: "BUS_01",
+        lat: telemetry.lat,
+        lng: telemetry.lng,
+        speed: telemetry.speed,
+        heading: Math.round(telemetry.heading),
+        delay_minutes: telemetry.delayMinutes,
+        is_offline: telemetry.isOffline,
+      }),
+    }).then((response) => setSyncState(response.ok ? "live" : "error"))
+      .catch(() => setSyncState("error"));
+  }, [telemetry]);
+
+  async function sendSos() {
+    setSosState("sending");
+    try {
+      const response = await fetch("/api/incidents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "transport_sos",
+          summary: "Driver SOS from BUS_01",
+          details: { lat: telemetry.lat, lng: telemetry.lng, speed: telemetry.speed },
+        }),
+      });
+      setSosState(response.ok ? "sent" : "error");
+    } catch {
+      setSosState("error");
+    }
+  }
 
   const currentStop = telemetry.stops[telemetry.nextStopIndex] || telemetry.stops[0];
   const boardedCount = students.filter((s) => s.status === "boarded").length;
@@ -162,11 +221,12 @@ export default function DriverCockpit() {
 
             {/* Emergency SOS (F18) */}
             <button
-              onClick={() => alert("SOS Triggered! Central dispatch notified.")}
+              onClick={() => void sendSos()}
+              disabled={sosState === "sending" || sosState === "sent"}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-600/30 text-xs font-bold transition-all active:scale-95"
             >
               <AlertCircle className="w-4 h-4" />
-              <span>Emergency SOS</span>
+              <span>{sosState === "sent" ? "SOS Sent" : sosState === "sending" ? "Sending SOS…" : "Emergency SOS"}</span>
             </button>
 
             {/* Simulate Signal Loss / Offline */}
@@ -185,8 +245,8 @@ export default function DriverCockpit() {
           
           {/* Wake-Lock Power Guard Badge (F17) */}
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-slate-200 text-[10px] font-bold border border-slate-700">
-             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-             Wake-Lock Power Guard Active
+             <div className={`w-2 h-2 rounded-full ${wakeLock.current ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`}></div>
+             {wakeLock.current ? "Wake-Lock Active" : "Wake-Lock Unavailable"} · {syncState === "live" ? "Telemetry Live" : syncState === "syncing" ? "Syncing" : syncState === "error" ? "Sync Failed" : "Ready"}
           </div>
         </div>
       </div>

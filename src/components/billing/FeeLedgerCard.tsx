@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useCampusStore } from "@/context/CampusContext";
+import { isDevMode } from "@/lib/auth";
 import { QRCodeSVG } from "qrcode.react";
 import ReceiptModal from "./ReceiptModal";
 import {
@@ -186,15 +187,15 @@ export default function FeeLedgerCard() {
         )}
       </div>
 
-      {/* Simulator Actions Footer */}
-      <div className="mt-4 pt-3 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2">
+      {/* Simulation is intentionally unavailable outside local demo mode. */}
+      {isDevMode() && <div className="mt-4 pt-3 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2">
         {!isSettled ? (
           <button
             onClick={simulateBankWebhook}
             className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 active:scale-98"
           >
             <Zap className="w-4 h-4 fill-amber-300 text-amber-300" />
-            <span>Simulate Instant Bank Webhook</span>
+            <span>Demo: Simulate Bank Webhook</span>
           </button>
         ) : (
           <div className="w-full flex items-center justify-between">
@@ -208,7 +209,7 @@ export default function FeeLedgerCard() {
             </button>
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Receipt Modal */}
       {showReceipt && (

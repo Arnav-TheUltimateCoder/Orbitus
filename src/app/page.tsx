@@ -7,10 +7,10 @@ import ParentDashboard from "@/components/parent/ParentDashboard";
 import TeacherStudio from "@/components/quiz/TeacherStudio";
 import DriverCockpit from "@/components/transit/DriverCockpit";
 import AuthScreen from "@/components/auth/AuthScreen";
-import { GraduationCap, Sparkles, Bus } from "lucide-react";
+import { isDevMode } from "@/lib/auth";
 
 export default function HomePage() {
-  const { role, setRole } = useCampusStore();
+  const { role, setRole, signOut } = useCampusStore();
 
   if (role === "auth") {
     return <AuthScreen />;
@@ -48,37 +48,18 @@ export default function HomePage() {
             <span>· All-in-One Digital Campus Operating System</span>
           </div>
 
-          {/* Quick role jumper shortcuts */}
-          <div className="flex items-center gap-3 font-medium">
-            <span>Quick Switch:</span>
-            <button
-              onClick={() => setRole("auth")}
-              className={`hover:text-slate-900 transition-colors text-slate-400 font-bold underline`}
-            >
-              Sign Out (Auth)
-            </button>
-            <span>•</span>
-            <button
-              onClick={() => setRole("parent")}
-              className={`hover:text-slate-900 transition-colors ${role === "parent" ? "text-emerald-600 font-bold underline" : ""}`}
-            >
-              Parent Dashboard
-            </button>
-            <span>•</span>
-            <button
-              onClick={() => setRole("teacher")}
-              className={`hover:text-slate-900 transition-colors ${role === "teacher" ? "text-purple-600 font-bold underline" : ""}`}
-            >
-              Teacher Studio
-            </button>
-            <span>•</span>
-            <button
-              onClick={() => setRole("driver")}
-              className={`hover:text-slate-900 transition-colors ${role === "driver" ? "text-blue-600 font-bold underline" : ""}`}
-            >
-              Driver View
-            </button>
-          </div>
+          {isDevMode() ? (
+            <div className="flex items-center gap-3 font-medium">
+              <span>Quick Switch:</span>
+              <button onClick={() => setRole("parent")} className={role === "parent" ? "text-emerald-600 font-bold underline" : "hover:text-slate-900 transition-colors"}>Parent Dashboard</button>
+              <span>•</span>
+              <button onClick={() => setRole("teacher")} className={role === "teacher" ? "text-purple-600 font-bold underline" : "hover:text-slate-900 transition-colors"}>Teacher Studio</button>
+              <span>•</span>
+              <button onClick={() => setRole("driver")} className={role === "driver" ? "text-blue-600 font-bold underline" : "hover:text-slate-900 transition-colors"}>Driver View</button>
+            </div>
+          ) : (
+            <button onClick={() => void signOut()} className="font-medium text-slate-500 hover:text-slate-900 transition-colors">Sign out</button>
+          )}
 
           <div className="text-slate-400">
             Powered by Next.js 14 • Gemini 1.5/2.5 • OpenStreetMap • NPCI UPI

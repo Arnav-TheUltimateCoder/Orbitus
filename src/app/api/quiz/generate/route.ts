@@ -1,11 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { QuizQuestion } from "@/types";
+import { requireApiRole } from "@/lib/api/auth";
+import { apiError } from "@/lib/api/errors";
+import { rateLimit } from "@/lib/api/rateLimit";
+import { quizGenerateSchema } from "@/lib/api/schemas";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { text, imageBase64, mimeType = "image/jpeg", subject = "Science", topic = "General Curriculum" } = body;
+    const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+    if (configured) {
+      const { user } = await requireApiRole("admin", "teacher");
+      const limited = rateLimit(`quiz:${user.id}`, 10, 10 * 60 * 1000);
+      if (!limited.ok) {
+        return apiError("Rate limit exceeded", 429);
+      }
+    } else if (process.env.NEXT_PUBLIC_DEV_MODE !== "true") {
+      return apiError("Unauthorized", 401);
+    }
+
+    const parsed = quizGenerateSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return apiError("Invalid quiz generate payload", 400);
+    }
+    const { text, imageBase64, mimeType = "image/jpeg", subject = "Science", topic = "General Curriculum" } = parsed.data;
 
     const apiKey = process.env.GEMINI_API_KEY;
 
