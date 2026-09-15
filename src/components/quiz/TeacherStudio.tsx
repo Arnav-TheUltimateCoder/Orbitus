@@ -15,6 +15,7 @@ import {
   AlertCircle,
   HelpCircle,
   Trash2,
+  Users,
 } from "lucide-react";
 
 export default function TeacherStudio() {
@@ -126,34 +127,84 @@ export default function TeacherStudio() {
     setPublishSuccess(true);
   };
 
+  const [activeTab, setActiveTab] = useState<"ai-studio" | "roll-call" | "comms">("ai-studio");
+
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      {/* Studio Banner */}
-      <div className="glass-panel-elevated rounded-3xl p-6 border border-white/60">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-purple-600/30">
-              <Sparkles className="w-7 h-7" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-black text-slate-900 tracking-tight">Educator GenAI Studio</h1>
-                <span className="text-xs uppercase font-bold tracking-widest px-2.5 py-1 rounded-full bg-purple-100 text-purple-800 border border-purple-300">
-                  Gemini Multimodal
-                </span>
-              </div>
-              <p className="text-sm text-slate-500 mt-0.5">
-                Convert textbook photos, worksheets, or lesson excerpts into auto-graded, Bloom-aligned quizzes in seconds.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-slate-500 font-medium bg-slate-100 px-3 py-1.5 rounded-xl">
-            <span>Teacher: Mrs. Nandini Rao</span>
-            <span>·</span>
-            <span>Science Dept</span>
-          </div>
+      {/* Integrated HRMS Bar (F04, F05) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white/60 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-sm">
+        <div className="flex items-center gap-4 text-xs font-semibold text-slate-700">
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Geo-Punch In: 07:42 AM
+          </span>
+          <span className="hidden sm:flex items-center gap-1.5">
+             Casual Leave: 8 remaining
+          </span>
         </div>
+        <div className="flex items-center gap-2">
+          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-xs font-bold transition-colors">
+            <AlertCircle className="w-3.5 h-3.5" /> 1 Proxy Period Available (P3)
+          </button>
+        </div>
+      </div>
+
+      {/* Clean Tab Switcher */}
+      <div className="flex items-center gap-2 p-1 bg-slate-200/60 backdrop-blur-md rounded-2xl border border-slate-300/40 w-max overflow-x-auto">
+        <button
+          onClick={() => setActiveTab("ai-studio")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+            activeTab === "ai-studio" ? "bg-white text-purple-700 shadow-sm" : "text-slate-600 hover:bg-white/40"
+          }`}
+        >
+          <Sparkles className="w-4 h-4" /> NCERT AI Studio & CBSE Export
+        </button>
+        <button
+          onClick={() => setActiveTab("roll-call")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+            activeTab === "roll-call" ? "bg-white text-emerald-700 shadow-sm" : "text-slate-600 hover:bg-white/40"
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4" /> 1-Tap Class Roll Call
+        </button>
+        <button
+          onClick={() => setActiveTab("comms")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+            activeTab === "comms" ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:bg-white/40"
+          }`}
+        >
+          <Send className="w-4 h-4" /> Unified School Comms
+        </button>
+      </div>
+
+      {/* TAB A: AI STUDIO */}
+      {activeTab === "ai-studio" && (
+        <>
+          {/* Studio Banner */}
+          <div className="glass-panel-elevated rounded-3xl p-6 border border-white/60">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-purple-600/30">
+                  <Sparkles className="w-7 h-7" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-2xl font-black text-slate-900 tracking-tight">Educator GenAI Studio</h1>
+                    <span className="text-xs uppercase font-bold tracking-widest px-2.5 py-1 rounded-full bg-purple-100 text-purple-800 border border-purple-300">
+                      NEP 2020 Aligned
+                    </span>
+                  </div>
+                  <p className="text-sm text-slate-500 mt-0.5">
+                    Convert textbook photos into auto-graded, Bloom-aligned quizzes. Synced to Competency Ledger (F20).
+                  </p>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-2 text-xs text-slate-500 font-medium bg-slate-100 px-3 py-1.5 rounded-xl">
+                <span>Teacher: Mrs. Nandini Rao</span>
+                <span>·</span>
+                <span>Science Dept</span>
+              </div>
+            </div>
 
         {/* 1-Click Sample Curriculum Presets */}
         <div className="mt-6 pt-5 border-t border-slate-200/60">
@@ -312,6 +363,14 @@ export default function TeacherStudio() {
             </div>
 
             <div className="flex items-center gap-3">
+              <button
+                onClick={() => alert("Downloading CBSE A4 Printable Exam format...")}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-sm border border-slate-200 transition-all active:scale-95"
+              >
+                <FileText className="w-4 h-4" />
+                <span>Export CBSE A4 Printable</span>
+              </button>
+              
               {publishSuccess ? (
                 <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3.5 py-2 rounded-xl border border-emerald-200">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -386,6 +445,110 @@ export default function TeacherStudio() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+      </>
+      )}
+
+      {/* TAB B: 1-Tap Class Roll Call (F01) */}
+      {activeTab === "roll-call" && (
+        <div className="glass-panel-elevated rounded-3xl p-6 border border-white/60 animate-fadeIn">
+          <div className="flex items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-200/60">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">1-Tap Exception Grid</h2>
+                <p className="text-xs text-slate-500">Grade 9-B • Auto-defaults to Present</p>
+              </div>
+            </div>
+            <button
+              onClick={() => alert("Roll call locked and synced to office.")}
+              className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md transition-all active:scale-95"
+            >
+              Submit to Office
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+            {/* Mock Students */}
+            {[
+              { id: 1, name: "Aarav S.", status: "present" },
+              { id: 2, name: "Isha M.", status: "absent" },
+              { id: 3, name: "Rohan K.", status: "present" },
+              { id: 4, name: "Diya V.", status: "late" },
+              { id: 5, name: "Kabir D.", status: "present" },
+              { id: 6, name: "Ananya P.", status: "present" },
+            ].map((s) => (
+              <div
+                key={s.id}
+                className={`p-3 rounded-2xl border flex flex-col items-center justify-center text-center cursor-pointer transition-all active:scale-95 ${
+                  s.status === "present"
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                    : s.status === "absent"
+                    ? "bg-rose-50 border-rose-200 text-rose-900"
+                    : "bg-amber-50 border-amber-200 text-amber-900"
+                }`}
+              >
+                <div
+                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm mb-2 shadow-sm ${
+                    s.status === "present"
+                      ? "bg-emerald-200 text-emerald-800"
+                      : s.status === "absent"
+                      ? "bg-rose-200 text-rose-800"
+                      : "bg-amber-200 text-amber-800"
+                  }`}
+                >
+                  {s.name.charAt(0)}
+                </div>
+                <span className="text-xs font-bold">{s.name}</span>
+                <span className="text-[10px] font-semibold opacity-70 uppercase tracking-widest mt-0.5">
+                  {s.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB C: Unified Comms (F06) */}
+      {activeTab === "comms" && (
+        <div className="glass-panel-elevated rounded-3xl p-6 border border-white/60 animate-fadeIn">
+           <div className="flex flex-col items-center justify-center text-center py-10">
+              <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+                <Send className="w-8 h-8" />
+              </div>
+              <h2 className="text-xl font-bold text-slate-900">Tri-Directional Unified Comms</h2>
+              <p className="text-sm text-slate-500 max-w-md mt-2">
+                Connect with Parents, Students, and the Staff Room in isolated channels. 
+                (F24) WhatsApp Digest triggers automatically at 4 PM.
+              </p>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 w-full max-w-3xl">
+                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col items-center gap-2">
+                   <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                     <Users className="w-5 h-5" />
+                   </div>
+                   <span className="font-bold text-sm text-slate-900">Parent Inquiries</span>
+                   <span className="text-xs text-slate-500">2 Pending Tickets</span>
+                </div>
+                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col items-center gap-2">
+                   <div className="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center">
+                     <BookOpen className="w-5 h-5" />
+                   </div>
+                   <span className="font-bold text-sm text-slate-900">Student Doubts</span>
+                   <span className="text-xs text-slate-500">Chapter-linked Q&A</span>
+                </div>
+                <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col items-center gap-2">
+                   <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+                     <Sparkles className="w-5 h-5" />
+                   </div>
+                   <span className="font-bold text-sm text-slate-900">Staff Circulars</span>
+                   <span className="text-xs text-slate-500">Latest: Half-yearly duty</span>
+                </div>
+              </div>
+           </div>
         </div>
       )}
     </div>

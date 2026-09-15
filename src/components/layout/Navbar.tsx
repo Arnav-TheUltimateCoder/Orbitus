@@ -42,10 +42,10 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 w-full glass-panel border-b border-white/40 shadow-sm backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20">
-          {/* Logo & School Branding */}
+          {/* Logo & School Branding (Tenant Selector) */}
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white font-bold shadow-md shadow-emerald-500/20">
-              <span className="text-xl">Ω</span>
+              <span className="text-xl">OS</span>
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -54,7 +54,13 @@ export default function Navbar() {
                   MVP v2.5
                 </span>
               </div>
-              <p className="text-xs text-slate-500 hidden sm:block">Green Valley Public School · Term 2</p>
+              <div className="flex items-center gap-1 mt-0.5">
+                <select className="bg-transparent text-xs font-semibold text-slate-600 border-none p-0 cursor-pointer focus:ring-0 outline-none">
+                  <option>Green Valley Public School</option>
+                  <option>Delhi Public School</option>
+                  <option>Ryan International</option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -76,7 +82,7 @@ export default function Navbar() {
                   <Icon className={`w-4 h-4 ${isActive ? "text-emerald-600" : "text-slate-500"}`} />
                   <div className="text-left">
                     <span className="block leading-none">{r.label}</span>
-                    <span className="text-[10px] text-slate-400 font-normal hidden md:block mt-0.5 leading-none">
+                    <span className="text-[10px] text-slate-400 font-normal hidden xl:block mt-0.5 leading-none">
                       {r.sub}
                     </span>
                   </div>
@@ -87,6 +93,11 @@ export default function Navbar() {
 
           {/* Status Indicators & Student Pill */}
           <div className="hidden lg:flex items-center gap-3">
+            {/* Zero Commission Pill (F21) */}
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border bg-purple-50 text-purple-800 border-purple-200">
+              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+              <span>₹0 Commission Leakage Active</span>
+            </div>
             {/* Bus Live Status Pill */}
             <div
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ${

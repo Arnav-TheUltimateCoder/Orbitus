@@ -136,41 +136,58 @@ export default function DriverCockpit() {
         </div>
 
         {/* Action Controls Toolbar */}
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          {/* Toggle Simulator */}
-          <button
-            onClick={() => toggleSimulator()}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
-              isSimulatorActive
-                ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                : "bg-slate-100 text-slate-600 border-slate-200"
-            }`}
-          >
-            <Radio className="w-4 h-4 text-emerald-600" />
-            <span>{isSimulatorActive ? "Stop Simulator" : "Start Route Simulator"}</span>
-          </button>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Toggle Simulator */}
+            <button
+              onClick={() => toggleSimulator()}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
+                isSimulatorActive
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                  : "bg-slate-100 text-slate-600 border-slate-200"
+              }`}
+            >
+              <Radio className="w-4 h-4 text-emerald-600" />
+              <span>{isSimulatorActive ? "Stop Simulator" : "Start Route Simulator"}</span>
+            </button>
 
-          {/* Report 10m delay */}
-          <button
-            onClick={() => reportDelay(10)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-all active:scale-95"
-          >
-            <Clock className="w-4 h-4" />
-            <span>Report Delay (+10m)</span>
-          </button>
+            {/* Report 10m delay (F14) */}
+            <button
+              onClick={() => reportDelay(10)}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 text-xs font-bold transition-all active:scale-95"
+            >
+              <Clock className="w-4 h-4" />
+              <span>Report Delay (+10m)</span>
+            </button>
 
-          {/* Simulate Signal Loss / Offline */}
-          <button
-            onClick={toggleOffline}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
-              telemetry.isOffline
-                ? "bg-amber-100 text-amber-900 border-amber-300"
-                : "bg-slate-100 text-slate-600 border-slate-200"
-            }`}
-          >
-            {telemetry.isOffline ? <WifiOff className="w-4 h-4 text-amber-700" /> : <Wifi className="w-4 h-4 text-slate-500" />}
-            <span>{telemetry.isOffline ? "Restore Signal" : "Toggle Signal Loss"}</span>
-          </button>
+            {/* Emergency SOS (F18) */}
+            <button
+              onClick={() => alert("SOS Triggered! Central dispatch notified.")}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-600/30 text-xs font-bold transition-all active:scale-95"
+            >
+              <AlertCircle className="w-4 h-4" />
+              <span>Emergency SOS</span>
+            </button>
+
+            {/* Simulate Signal Loss / Offline */}
+            <button
+              onClick={toggleOffline}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
+                telemetry.isOffline
+                  ? "bg-amber-100 text-amber-900 border-amber-300"
+                  : "bg-slate-100 text-slate-600 border-slate-200"
+              }`}
+            >
+              {telemetry.isOffline ? <WifiOff className="w-4 h-4 text-amber-700" /> : <Wifi className="w-4 h-4 text-slate-500" />}
+              <span>{telemetry.isOffline ? "Restore Signal" : "Toggle Signal Loss"}</span>
+            </button>
+          </div>
+          
+          {/* Wake-Lock Power Guard Badge (F17) */}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-slate-200 text-[10px] font-bold border border-slate-700">
+             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+             Wake-Lock Power Guard Active
+          </div>
         </div>
       </div>
 
