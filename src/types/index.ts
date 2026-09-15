@@ -96,4 +96,30 @@ export interface TimetableEntry {
   status: "completed" | "ongoing" | "upcoming";
 }
 
-export type ActiveRole = "landing" | "auth" | "parent" | "teacher" | "driver" | "student" | "admin";
+export interface SchoolInstitution {
+  id: string;
+  name: string;
+  slug: string;
+  type: "school" | "college";
+  city: string;
+  state?: string;
+  affiliation?: string;
+  adminEmail: string;
+  adminPassword: string;
+  upiId: string;
+  tagline: string;
+  code?: string;
+  isCustomRegistered?: boolean;
+}
+
+export type ActiveRole =
+  | "landing"
+  | "roles"
+  | "auth"
+  | "register"
+  | "parent"
+  | "teacher"
+  | "driver"
+  | "student"
+  | "admin";
+

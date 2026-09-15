@@ -1,4 +1,4 @@
-import { BusStop, BusTelemetry, FeeState, Quiz, SchoolNotice, StudentPassenger, TimetableEntry } from "@/types";
+import { BusStop, BusTelemetry, FeeState, Quiz, SchoolInstitution, SchoolNotice, StudentPassenger, TimetableEntry } from "@/types";
 
 // Realistic route coordinates around Indiranagar / Koramangala tech hub
 export const ROUTE_WAYPOINTS: [number, number][] = [
@@ -313,3 +313,63 @@ export const INITIAL_TIMETABLE: TimetableEntry[] = [
     status: "upcoming"
   }
 ];
+
+export const DEMO_SCHOOLS: SchoolInstitution[] = [
+  {
+    id: "33333333-3333-4333-8333-333333333333",
+    name: "MAD School",
+    slug: "mad-school",
+    type: "school",
+    city: "Pune",
+    state: "Maharashtra",
+    affiliation: "Autonomous Innovation Board / CBSE",
+    adminEmail: "admin@madschool.orbitus",
+    adminPassword: "OrbitusTest!2026",
+    code: "MAD-2026",
+    upiId: "orbitus.madschool@axisbank",
+    tagline: "Autonomous Test Campus & Creative Technology Hub",
+  },
+  {
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "Green Valley Public School",
+    slug: "green-valley",
+    type: "school",
+    city: "Pune",
+    state: "Maharashtra",
+    affiliation: "CBSE Affiliated Senior Secondary",
+    adminEmail: "admin@greenvalley.orbitus",
+    adminPassword: "4209",
+    code: "GVPS-108",
+    upiId: "campusos.greenvalley@sbi",
+    tagline: "CBSE Certified Model Smart Campus",
+  },
+  {
+    id: "44444444-4444-4444-8444-444444444444",
+    name: "Delhi Public School",
+    slug: "delhi-public-school",
+    type: "school",
+    city: "Bangalore",
+    state: "Karnataka",
+    affiliation: "CBSE / Cambridge International",
+    adminEmail: "admin@dps.orbitus",
+    adminPassword: "4209",
+    code: "DPS-BLR-04",
+    upiId: "orbitus.dps@icici",
+    tagline: "Excellence in Holistic Digital Education",
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555555",
+    name: "Ryan International Academy",
+    slug: "ryan-intl",
+    type: "school",
+    city: "Mumbai",
+    state: "Maharashtra",
+    affiliation: "ICSE / IB World School",
+    adminEmail: "admin@ryan.orbitus",
+    adminPassword: "4209",
+    code: "RYAN-MUM-12",
+    upiId: "orbitus.ryan@hdfc",
+    tagline: "Empowering Next-Gen Global Leaders",
+  },
+];
+

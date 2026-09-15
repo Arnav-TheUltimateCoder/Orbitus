@@ -7,14 +7,31 @@ import ParentDashboard from "@/components/parent/ParentDashboard";
 import TeacherStudio from "@/components/quiz/TeacherStudio";
 import DriverCockpit from "@/components/transit/DriverCockpit";
 import AuthScreen from "@/components/auth/AuthScreen";
+import RoleSelectionScreen from "@/components/auth/RoleSelectionScreen";
+import SchoolRegistrationPortal from "@/components/registration/SchoolRegistrationPortal";
 import { isDevMode } from "@/lib/auth";
+import OrbitusLanding from "@/components/landing/OrbitusLanding";
+import { AdminCenter, StudentHub } from "@/components/hubs/RoleHubs";
 
 export default function HomePage() {
   const { role, setRole, signOut } = useCampusStore();
 
+  if (role === "landing") {
+    return <OrbitusLanding />;
+  }
+
+  if (role === "roles") {
+    return <RoleSelectionScreen />;
+  }
+
+  if (role === "register") {
+    return <SchoolRegistrationPortal />;
+  }
+
   if (role === "auth") {
     return <AuthScreen />;
   }
+
 
   return (
     <div className="min-h-screen flex flex-col justify-between">
@@ -25,18 +42,8 @@ export default function HomePage() {
           {role === "parent" && <ParentDashboard />}
           {role === "teacher" && <TeacherStudio />}
           {role === "driver" && <DriverCockpit />}
-          {role === "student" && (
-            <div className="text-center py-20 text-slate-500">
-              <h1 className="text-2xl font-bold text-slate-800">Student Deck</h1>
-              <p>Mock View for Hackathon</p>
-            </div>
-          )}
-          {role === "admin" && (
-            <div className="text-center py-20 text-slate-500">
-              <h1 className="text-2xl font-bold text-slate-800">Admin Command Center</h1>
-              <p>Mock View for Hackathon</p>
-            </div>
-          )}
+          {role === "student" && <StudentHub />}
+          {role === "admin" && <AdminCenter />}
         </main>
       </div>
 

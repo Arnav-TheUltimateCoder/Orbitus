@@ -15,11 +15,12 @@ export async function requireApiUser(): Promise<{ user: User; schoolId: string |
   }
 
   const role = roleFromClaims(user);
-  if (role === "auth" || role === "landing") {
+  if (role === "auth" || role === "landing" || role === "roles" || role === "register") {
     throw Object.assign(new Error("Forbidden"), { status: 403 });
   }
 
   return { user, schoolId: schoolIdFromClaims(user), role };
+
 }
 
 export async function requireApiRole(...allowed: AppRole[]) {

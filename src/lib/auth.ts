@@ -35,7 +35,28 @@ export function emailForAdmission(admissionNo: string) {
 }
 
 export const DEMO_STAFF_LOGINS: Record<"teacher" | "driver" | "admin", { email: string; password: string }> = {
-  teacher: { email: "teacher@greenvalley.orbitus", password: "1408" },
-  driver: { email: "driver@greenvalley.orbitus", password: "1408" },
-  admin: { email: "admin@greenvalley.orbitus", password: "4209" },
+  teacher: { email: "teacher@madschool.orbitus", password: "OrbitusTest!2026" },
+  driver: { email: "driver@madschool.orbitus", password: "OrbitusTest!2026" },
+  admin: { email: "admin@madschool.orbitus", password: "OrbitusTest!2026" },
 };
+
+export const SCHOOL_DEMO_LOGINS: Record<
+  string,
+  Record<"teacher" | "driver" | "admin" | "student" | "parent", { emailOrId: string; passwordOrPin: string }>
+> = {
+  "mad-school": {
+    admin: { emailOrId: "admin@madschool.orbitus", passwordOrPin: "OrbitusTest!2026" },
+    teacher: { emailOrId: "teacher@madschool.orbitus", passwordOrPin: "OrbitusTest!2026" },
+    driver: { emailOrId: "driver@madschool.orbitus", passwordOrPin: "OrbitusTest!2026" },
+    student: { emailOrId: "GR-MAD-2026", passwordOrPin: "1408" },
+    parent: { emailOrId: "9876543210", passwordOrPin: "4209" },
+  },
+  "green-valley": {
+    admin: { emailOrId: "admin@greenvalley.orbitus", passwordOrPin: "4209" },
+    teacher: { emailOrId: "teacher@greenvalley.orbitus", passwordOrPin: "1408" },
+    driver: { emailOrId: "driver@greenvalley.orbitus", passwordOrPin: "1408" },
+    student: { emailOrId: "GR-2024-418", passwordOrPin: "1408" },
+    parent: { emailOrId: "9876543210", passwordOrPin: "4209" },
+  },
+};
+

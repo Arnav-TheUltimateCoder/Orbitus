@@ -9,19 +9,24 @@ DELETE FROM auth.identities WHERE user_id IN (
   '22222222-2222-4222-8222-222222222222',
   '22222222-2222-4222-8222-222222222223',
   '22222222-2222-4222-8222-222222222224',
-  '22222222-2222-4222-8222-222222222225'
+  '22222222-2222-4222-8222-222222222225',
+  '33333333-3333-4333-8333-333333333325'
 );
 DELETE FROM auth.users WHERE id IN (
   '22222222-2222-4222-8222-222222222221',
   '22222222-2222-4222-8222-222222222222',
   '22222222-2222-4222-8222-222222222223',
   '22222222-2222-4222-8222-222222222224',
-  '22222222-2222-4222-8222-222222222225'
+  '22222222-2222-4222-8222-222222222225',
+  '33333333-3333-4333-8333-333333333325'
 );
 
 INSERT INTO public.schools (id, name, slug, city)
-VALUES ('11111111-1111-4111-8111-111111111111', 'Green Valley Public School', 'green-valley', 'Pune')
+VALUES 
+  ('11111111-1111-4111-8111-111111111111', 'Green Valley Public School', 'green-valley', 'Pune'),
+  ('33333333-3333-4333-8333-333333333333', 'MAD School', 'mad-school', 'Pune')
 ON CONFLICT (id) DO NOTHING;
+
 
 INSERT INTO public.roles (id, slug, name) VALUES
   ('aaaaaaaa-0000-4000-8000-000000000001', 'parent', 'Parent'),
@@ -126,6 +131,17 @@ INSERT INTO auth.users (
   jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'), 'role', 'admin', 'school_id', '11111111-1111-4111-8111-111111111111'),
   jsonb_build_object('role', 'admin', 'school_id', '11111111-1111-4111-8111-111111111111', 'full_name', 'Campus Admin'),
   timezone('utc', now()), timezone('utc', now()), '', '', '', ''
+),
+(
+  '00000000-0000-0000-0000-000000000000',
+  '33333333-3333-4333-8333-333333333325',
+  'authenticated', 'authenticated',
+  'admin@madschool.orbitus',
+  crypt('OrbitusTest!2026', gen_salt('bf')),
+  timezone('utc', now()),
+  jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'), 'role', 'admin', 'school_id', '33333333-3333-4333-8333-333333333333'),
+  jsonb_build_object('role', 'admin', 'school_id', '33333333-3333-4333-8333-333333333333', 'full_name', 'MAD School Admin'),
+  timezone('utc', now()), timezone('utc', now()), '', '', '', ''
 );
 
 INSERT INTO auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
@@ -138,7 +154,8 @@ WHERE id IN (
   '22222222-2222-4222-8222-222222222222',
   '22222222-2222-4222-8222-222222222223',
   '22222222-2222-4222-8222-222222222224',
-  '22222222-2222-4222-8222-222222222225'
+  '22222222-2222-4222-8222-222222222225',
+  '33333333-3333-4333-8333-333333333325'
 );
 
 INSERT INTO public.users (id, school_id, role_id, email, phone, full_name) VALUES
@@ -146,7 +163,9 @@ INSERT INTO public.users (id, school_id, role_id, email, phone, full_name) VALUE
   ('22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000002', 'teacher@greenvalley.orbitus', NULL, 'Anjali Rao'),
   ('22222222-2222-4222-8222-222222222223', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000003', 'driver@greenvalley.orbitus', NULL, 'Rajesh Kumar'),
   ('22222222-2222-4222-8222-222222222224', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000004', 'gr-2024-418@student.orbitus', NULL, 'Aarav Sharma'),
-  ('22222222-2222-4222-8222-222222222225', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000005', 'admin@greenvalley.orbitus', NULL, 'Campus Admin');
+  ('22222222-2222-4222-8222-222222222225', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000005', 'admin@greenvalley.orbitus', NULL, 'Campus Admin'),
+  ('33333333-3333-4333-8333-333333333325', '33333333-3333-4333-8333-333333333333', 'aaaaaaaa-0000-4000-8000-000000000005', 'admin@madschool.orbitus', NULL, 'MAD School Admin');
+
 
 INSERT INTO public.teachers (id, school_id, user_id, full_name, employee_code) VALUES
   ('eeeeeeee-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'Anjali Rao', 'TCH-014');

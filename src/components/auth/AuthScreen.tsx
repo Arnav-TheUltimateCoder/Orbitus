@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useCampusStore } from "@/context/CampusContext";
 import {
+  DEMO_STAFF_LOGINS,
   emailForAdmission,
   emailForParentPhone,
   isDevMode,
@@ -21,12 +22,27 @@ import {
 } from "lucide-react";
 
 export default function AuthScreen() {
-  const { setRole } = useCampusStore();
-  const [isStudent, setIsStudent] = useState(false);
+  const { setRole, authIntent, currentSchool, fastLogin } = useCampusStore();
+  const staffRole = authIntent === "teacher" || authIntent === "driver" || authIntent === "admin" ? authIntent : null;
+  const [isStudent, setIsStudent] = useState(authIntent !== "parent" && authIntent !== null);
   const [parentPhone, setParentPhone] = useState("9876543210");
   const [parentPin, setParentPin] = useState("4209");
-  const [admissionNo, setAdmissionNo] = useState("GR-2024-418");
+  const [admissionNo, setAdmissionNo] = useState(currentSchool.code || "GR-2024-418");
   const [studentPin, setStudentPin] = useState("1408");
+  const [staffEmail, setStaffEmail] = useState(
+    staffRole === "admin"
+      ? currentSchool.adminEmail
+      : staffRole
+      ? `teacher@${currentSchool.slug}.orbitus`
+      : DEMO_STAFF_LOGINS.admin.email
+  );
+  const [staffPin, setStaffPin] = useState(
+    staffRole === "admin"
+      ? currentSchool.adminPassword
+      : staffRole
+      ? "1408"
+      : DEMO_STAFF_LOGINS.admin.password
+  );
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -64,10 +80,18 @@ export default function AuthScreen() {
       <div className="absolute bottom-[-10%] right-[-10%] w-[40vw] h-[40vw] bg-indigo-600/20 blur-[120px] rounded-full pointer-events-none"></div>
 
       {/* Top Header Pill */}
-      <div className="absolute top-8 flex items-center gap-2 px-4 py-2 rounded-full bg-slate-800/50 border border-slate-700/50 backdrop-blur-md text-slate-300 text-xs font-semibold z-10">
+      <div className="absolute top-8 flex items-center gap-3 px-4 py-2 rounded-full bg-slate-800/80 border border-slate-700/60 backdrop-blur-md text-slate-300 text-xs font-semibold z-10">
         <School className="w-4 h-4 text-emerald-400" />
-        <span>Green Valley Public School · Pune | CampusOS Cloud</span>
+        <span>{currentSchool.name} · {currentSchool.city} | CampusOS Cloud</span>
+        <span className="w-1 h-1 rounded-full bg-slate-600" />
+        <button
+          onClick={() => setRole("roles")}
+          className="text-emerald-400 hover:text-emerald-300 font-bold transition-colors"
+        >
+          All Roles &rarr;
+        </button>
       </div>
+
 
       {/* Center Master Container */}
       <div className="w-full max-w-4xl h-[560px] bg-white rounded-3xl overflow-hidden relative shadow-2xl shadow-black/50 z-10 flex">
@@ -149,17 +173,17 @@ export default function AuthScreen() {
             <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
               <GraduationCap className="w-5 h-5" />
             </div>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">Student Deck</h2>
+            <h2 className="text-2xl font-black text-slate-900 tracking-tight">{staffRole ? `${staffRole === "admin" ? "School Admin" : staffRole[0].toUpperCase() + staffRole.slice(1)} Access` : "Student Deck"}</h2>
           </div>
 
-          <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void signIn(emailForAdmission(admissionNo), studentPin, "student"); }}>
+          <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void signIn(staffRole ? staffEmail : emailForAdmission(admissionNo), staffRole ? staffPin : studentPin, staffRole || "student"); }}>
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Admission / GR Number</label>
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">{staffRole ? "School email" : "Admission / GR Number"}</label>
               <div className="relative">
                 <input 
                   type="text" 
-                  value={admissionNo}
-                  onChange={(e) => setAdmissionNo(e.target.value)}
+                  value={staffRole ? staffEmail : admissionNo}
+                  onChange={(e) => staffRole ? setStaffEmail(e.target.value) : setAdmissionNo(e.target.value)}
                   className="w-full pl-4 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                 />
               </div>
@@ -170,14 +194,14 @@ export default function AuthScreen() {
               <div className="relative">
                 <input 
                   type="password" 
-                  value={studentPin}
-                  onChange={(e) => setStudentPin(e.target.value)}
+                  value={staffRole ? staffPin : studentPin}
+                  onChange={(e) => staffRole ? setStaffPin(e.target.value) : setStudentPin(e.target.value)}
                   className="w-full pl-4 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-lg tracking-widest font-black text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                 />
                 <Lock className="absolute right-3 top-3.5 w-5 h-5 text-slate-400" />
               </div>
               <p className="text-[10px] font-semibold text-slate-400 mt-2 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-indigo-500" /> Default PIN: Date of Birth (DDMM)
+                <Sparkles className="w-3 h-3 text-indigo-500" /> {staffRole ? "Use the school-issued password" : "Default PIN: Date of Birth (DDMM)"}
               </p>
             </div>
 
@@ -185,7 +209,7 @@ export default function AuthScreen() {
               type="submit"
               className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-transform active:scale-95 shadow-lg shadow-indigo-600/25"
             >
-              Launch Student Deck <ArrowRight className="w-4 h-4" />
+              {staffRole ? "Continue to workspace" : "Launch Student Deck"} <ArrowRight className="w-4 h-4" />
             </button>
 
             <div className="relative flex items-center justify-center mt-6 mb-6">
@@ -246,8 +270,19 @@ export default function AuthScreen() {
             <Building2 className="w-4 h-4 text-emerald-400" /> Admin Core
           </button>
         </div>
+
+        <div className="flex items-center gap-3 text-xs text-slate-400 font-semibold">
+          <button onClick={() => setRole("roles")} className="text-emerald-400 hover:underline">
+            &larr; Role Selection Hub
+          </button>
+          <span>•</span>
+          <button onClick={() => setRole("register")} className="text-slate-300 hover:text-white transition-colors">
+            Register School / College Portal
+          </button>
+        </div>
       </div>}
 
     </div>
   );
 }
+

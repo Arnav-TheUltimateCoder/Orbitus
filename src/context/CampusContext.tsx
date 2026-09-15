@@ -8,11 +8,13 @@ import {
   BusTelemetry,
   FeeState,
   Quiz,
+  SchoolInstitution,
   SchoolNotice,
   StudentPassenger,
   TimetableEntry,
 } from "@/types";
 import {
+  DEMO_SCHOOLS,
   INITIAL_FEE_STATE,
   INITIAL_NOTICES,
   INITIAL_QUIZZES,
@@ -22,6 +24,7 @@ import {
   ROUTE_WAYPOINTS,
 } from "@/data/mockData";
 import { isDevMode, roleFromClaims, schoolIdFromClaims } from "@/lib/auth";
+import type { AppRole } from "@/lib/auth";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface CampusContextType {
@@ -30,6 +33,15 @@ interface CampusContextType {
   userId: string | null;
   schoolId: string | null;
   signOut: () => Promise<void>;
+  authIntent: AppRole | null;
+  selectAuthRole: (role: AppRole) => void;
+  // School & Tenancy
+  schools: SchoolInstitution[];
+  currentSchool: SchoolInstitution;
+  setSelectedSchool: (schoolIdOrSlug: string) => void;
+  registerSchool: (school: Omit<SchoolInstitution, "id">) => SchoolInstitution;
+  fastLogin: (role: AppRole, schoolIdOrSlug?: string) => void;
+
   // Bus Telemetry
   telemetry: BusTelemetry;
   students: StudentPassenger[];
@@ -59,8 +71,11 @@ const CampusContext = createContext<CampusContextType | undefined>(undefined);
 
 export function CampusProvider({ children }: { children: React.ReactNode }) {
   const [role, setRoleState] = useState<ActiveRole>("landing");
+  const [schools, setSchools] = useState<SchoolInstitution[]>(DEMO_SCHOOLS);
+  const [currentSchool, setCurrentSchool] = useState<SchoolInstitution>(DEMO_SCHOOLS[0]); // MAD School default
   const [userId, setUserId] = useState<string | null>(null);
-  const [schoolId, setSchoolId] = useState<string | null>(null);
+  const [schoolId, setSchoolId] = useState<string | null>(DEMO_SCHOOLS[0].id);
+  const [authIntent, setAuthIntent] = useState<AppRole | null>(null);
   const [telemetry, setTelemetry] = useState<BusTelemetry>(INITIAL_TELEMETRY);
   const [students, setStudents] = useState<StudentPassenger[]>(INITIAL_STUDENTS);
   const [isSimulatorActive, setIsSimulatorActive] = useState<boolean>(true);
@@ -74,8 +89,46 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
   const watchPositionIdRef = useRef<number | null>(null);
 
+  const setSelectedSchool = useCallback(
+    (idOrSlug: string) => {
+      const found = schools.find((s) => s.id === idOrSlug || s.slug === idOrSlug);
+      if (found) {
+        setCurrentSchool(found);
+        setSchoolId(found.id);
+      }
+    },
+    [schools]
+  );
+
+  const registerSchool = useCallback((schoolData: Omit<SchoolInstitution, "id">) => {
+    const newId = `school-custom-${Date.now()}`;
+    const fullSchool: SchoolInstitution = {
+      ...schoolData,
+      id: newId,
+      isCustomRegistered: true,
+    };
+    setSchools((prev) => [fullSchool, ...prev]);
+    setCurrentSchool(fullSchool);
+    setSchoolId(newId);
+    return fullSchool;
+  }, []);
+
+  const fastLogin = useCallback(
+    (targetRole: AppRole, schoolIdOrSlug?: string) => {
+      if (schoolIdOrSlug) {
+        const found = schools.find((s) => s.id === schoolIdOrSlug || s.slug === schoolIdOrSlug);
+        if (found) {
+          setCurrentSchool(found);
+          setSchoolId(found.id);
+        }
+      }
+      setRoleState(targetRole);
+    },
+    [schools]
+  );
+
   const setRole = useCallback((next: ActiveRole) => {
-    if (!isDevMode() && next !== "landing" && next !== "auth") {
+    if (!isDevMode() && next !== "landing" && next !== "auth" && next !== "roles" && next !== "register") {
       return;
     }
     setRoleState(next);
@@ -87,9 +140,14 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       await client.auth.signOut();
     }
     setUserId(null);
-    setSchoolId(null);
+    setRoleState("landing");
+  }, []);
+
+  const selectAuthRole = useCallback((next: AppRole) => {
+    setAuthIntent(next);
     setRoleState("auth");
   }, []);
+
 
   useEffect(() => {
     const client = createSupabaseBrowserClient();
@@ -462,6 +520,13 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         userId,
         schoolId,
         signOut,
+        authIntent,
+        selectAuthRole,
+        schools,
+        currentSchool,
+        setSelectedSchool,
+        registerSchool,
+        fastLogin,
         telemetry,
         students,
         isSimulatorActive,

@@ -13,29 +13,43 @@ import {
   WifiOff,
   User,
   CreditCard,
+  Building2,
+  School,
 } from "lucide-react";
 
 export default function Navbar() {
-  const { role, setRole, telemetry, feeState } = useCampusStore();
+  const { role, setRole, telemetry, feeState, currentSchool, schools, setSelectedSchool } = useCampusStore();
 
   const roles: { id: ActiveRole; label: string; sub: string; icon: React.ComponentType<{ className?: string }> }[] = [
     {
-      id: "parent",
-      label: "Parent Dashboard",
-      sub: "Bento Radar & Dues",
-      icon: GraduationCap,
+      id: "admin",
+      label: "Admin Center",
+      sub: "Fleet & Operations",
+      icon: Building2,
     },
     {
       id: "teacher",
       label: "Teacher Studio",
-      sub: "GenAI Quiz Generator",
+      sub: "GenAI Quiz Studio",
       icon: Sparkles,
+    },
+    {
+      id: "parent",
+      label: "Parent Dashboard",
+      sub: "Bento Radar & Dues",
+      icon: User,
     },
     {
       id: "driver",
       label: "Driver Cockpit",
       sub: "Telemetry & Route 14",
       icon: Bus,
+    },
+    {
+      id: "student",
+      label: "Student Hub",
+      sub: "Schedule & Tasks",
+      icon: GraduationCap,
     },
   ];
 
@@ -45,25 +59,44 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16 sm:h-20">
           {/* Logo & School Branding (Tenant Selector) */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white font-bold shadow-md shadow-emerald-500/20">
-              <span className="text-xl">OS</span>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-black tracking-tight text-xl text-slate-900">CampusOS</span>
-                <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300/60">
-                  MVP v2.5
-                </span>
+            <button
+              onClick={() => setRole("roles")}
+              className="flex items-center gap-2 text-left group"
+              title="Switch Hub / Return to Roles"
+            >
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white font-bold shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+                <span className="text-xl">OS</span>
               </div>
-              <div className="flex items-center gap-1 mt-0.5">
-                <select className="bg-transparent text-xs font-semibold text-slate-600 border-none p-0 cursor-pointer focus:ring-0 outline-none">
-                  <option>Green Valley Public School</option>
-                  <option>Delhi Public School</option>
-                  <option>Ryan International</option>
-                </select>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-black tracking-tight text-xl text-slate-900 group-hover:text-emerald-700 transition-colors">
+                    Orbitus
+                  </span>
+                  <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300/60">
+                    Live
+                  </span>
+                </div>
               </div>
+            </button>
+
+            <div className="h-6 w-px bg-slate-200 hidden sm:block ml-1" />
+
+            <div className="flex items-center gap-1.5 bg-slate-100/80 px-2.5 py-1 rounded-xl border border-slate-200">
+              <School className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <select
+                value={currentSchool.id}
+                onChange={(e) => setSelectedSchool(e.target.value)}
+                className="bg-transparent text-xs font-bold text-slate-700 border-none p-0 cursor-pointer focus:ring-0 outline-none"
+              >
+                {schools.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} {s.slug === "mad-school" ? "★ (Test)" : ""}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
+
 
           {/* Role switching is deliberately limited to local demo mode. */}
           {isDevMode() && (
