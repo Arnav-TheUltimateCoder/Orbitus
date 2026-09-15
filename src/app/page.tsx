@@ -6,10 +6,15 @@ import Navbar from "@/components/layout/Navbar";
 import ParentDashboard from "@/components/parent/ParentDashboard";
 import TeacherStudio from "@/components/quiz/TeacherStudio";
 import DriverCockpit from "@/components/transit/DriverCockpit";
+import AuthScreen from "@/components/auth/AuthScreen";
 import { GraduationCap, Sparkles, Bus } from "lucide-react";
 
 export default function HomePage() {
   const { role, setRole } = useCampusStore();
+
+  if (role === "auth") {
+    return <AuthScreen />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col justify-between">
@@ -20,6 +25,18 @@ export default function HomePage() {
           {role === "parent" && <ParentDashboard />}
           {role === "teacher" && <TeacherStudio />}
           {role === "driver" && <DriverCockpit />}
+          {role === "student" && (
+            <div className="text-center py-20 text-slate-500">
+              <h1 className="text-2xl font-bold text-slate-800">Student Deck</h1>
+              <p>Mock View for Hackathon</p>
+            </div>
+          )}
+          {role === "admin" && (
+            <div className="text-center py-20 text-slate-500">
+              <h1 className="text-2xl font-bold text-slate-800">Admin Command Center</h1>
+              <p>Mock View for Hackathon</p>
+            </div>
+          )}
         </main>
       </div>
 
@@ -28,26 +45,33 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <span className="font-bold text-slate-700">CampusOS</span>
-            <span>— All-in-One Digital Campus Operating System</span>
+            <span>· All-in-One Digital Campus Operating System</span>
           </div>
 
           {/* Quick role jumper shortcuts */}
           <div className="flex items-center gap-3 font-medium">
             <span>Quick Switch:</span>
             <button
+              onClick={() => setRole("auth")}
+              className={`hover:text-slate-900 transition-colors text-slate-400 font-bold underline`}
+            >
+              Sign Out (Auth)
+            </button>
+            <span>•</span>
+            <button
               onClick={() => setRole("parent")}
               className={`hover:text-slate-900 transition-colors ${role === "parent" ? "text-emerald-600 font-bold underline" : ""}`}
             >
               Parent Dashboard
             </button>
-            <span>·</span>
+            <span>•</span>
             <button
               onClick={() => setRole("teacher")}
               className={`hover:text-slate-900 transition-colors ${role === "teacher" ? "text-purple-600 font-bold underline" : ""}`}
             >
               Teacher Studio
             </button>
-            <span>·</span>
+            <span>•</span>
             <button
               onClick={() => setRole("driver")}
               className={`hover:text-slate-900 transition-colors ${role === "driver" ? "text-blue-600 font-bold underline" : ""}`}
@@ -57,7 +81,7 @@ export default function HomePage() {
           </div>
 
           <div className="text-slate-400">
-            Powered by Next.js 14 · Gemini 1.5/2.5 · OpenStreetMap · NPCI UPI
+            Powered by Next.js 14 • Gemini 1.5/2.5 • OpenStreetMap • NPCI UPI
           </div>
         </div>
       </footer>

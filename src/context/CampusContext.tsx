@@ -53,7 +53,7 @@ interface CampusContextType {
 const CampusContext = createContext<CampusContextType | undefined>(undefined);
 
 export function CampusProvider({ children }: { children: React.ReactNode }) {
-  const [role, setRole] = useState<ActiveRole>("parent");
+  const [role, setRole] = useState<ActiveRole>("auth");
   const [telemetry, setTelemetry] = useState<BusTelemetry>(INITIAL_TELEMETRY);
   const [students, setStudents] = useState<StudentPassenger[]>(INITIAL_STUDENTS);
   const [isSimulatorActive, setIsSimulatorActive] = useState<boolean>(true);
