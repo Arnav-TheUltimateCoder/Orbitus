@@ -137,15 +137,6 @@ export default function DriverCockpit() {
 
         {/* Action Controls Toolbar */}
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          {/* Report 10m delay */}
-          <button
-            onClick={() => reportDelay(10)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-all active:scale-95"
-          >
-            <Clock className="w-4 h-4" />
-            <span>Report Congestion Delay (+10m)</span>
-          </button>
-
           {/* Toggle Simulator */}
           <button
             onClick={() => toggleSimulator()}
@@ -156,20 +147,16 @@ export default function DriverCockpit() {
             }`}
           >
             <Radio className="w-4 h-4 text-emerald-600" />
-            <span>Route Simulator: {isSimulatorActive ? "ON (Auto-Steering)" : "PAUSED"}</span>
+            <span>{isSimulatorActive ? "Stop Simulator" : "Start Route Simulator"}</span>
           </button>
 
-          {/* Real Phone GPS Toggle */}
+          {/* Report 10m delay */}
           <button
-            onClick={toggleRealGps}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
-              isRealGpsActive
-                ? "bg-blue-50 text-blue-800 border-blue-300"
-                : "bg-slate-100 text-slate-600 border-slate-200"
-            }`}
+            onClick={() => reportDelay(10)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-all active:scale-95"
           >
-            <Compass className="w-4 h-4 text-blue-600" />
-            <span>Hardware GPS Watcher: {isRealGpsActive ? "STREAMING" : "OFF"}</span>
+            <Clock className="w-4 h-4" />
+            <span>Report Delay (+10m)</span>
           </button>
 
           {/* Simulate Signal Loss / Offline */}
@@ -182,7 +169,7 @@ export default function DriverCockpit() {
             }`}
           >
             {telemetry.isOffline ? <WifiOff className="w-4 h-4 text-amber-700" /> : <Wifi className="w-4 h-4 text-slate-500" />}
-            <span>{telemetry.isOffline ? "Re-establish 4G Link" : "Simulate 4G Signal Loss (Dead Reckoning)"}</span>
+            <span>{telemetry.isOffline ? "Restore Signal" : "Toggle Signal Loss"}</span>
           </button>
         </div>
       </div>

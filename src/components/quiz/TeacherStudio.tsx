@@ -34,22 +34,16 @@ export default function TeacherStudio() {
   // Sample curriculum presets for instant hackathon testing
   const samplePresets = [
     {
-      title: "Biology: Photosynthesis",
-      subject: "Biology",
-      topic: "Thylakoid Photolysis & Calvin Cycle",
-      text: "Photosynthesis occurs in chloroplasts. In the light-dependent reactions within thylakoid membranes, chlorophyll absorbs photons, splitting water molecules into oxygen, protons, and high-energy electrons (photolysis). These electrons move through Photosystem II and I to generate ATP and NADPH. The dark reaction (Calvin-Benson cycle) operates in the stroma, utilizing RuBisCO to fix atmospheric carbon dioxide into carbohydrates.",
+      title: "Load NCERT Science Ch 5",
+      subject: "Science",
+      topic: "The Fundamental Unit of Life (Cell)",
+      text: "The cell is the fundamental structural and functional unit of all living organisms. In eukaryotic cells, the nucleus contains chromosomes, which are composed of DNA and protein. The endoplasmic reticulum (ER) forms a network of membrane-bound tubes. Rough ER has ribosomes attached and synthesizes proteins, while Smooth ER manufactures fat molecules or lipids.",
     },
     {
-      title: "Physics: Newton's Laws",
-      subject: "Physics",
-      topic: "Kinematics & Conservation of Momentum",
-      text: "Newton's First Law states that an object continues in its state of rest or uniform motion unless an unbalanced net external force acts upon it. Newton's Second Law quantifies this: Force equals the time rate of change of momentum (F = dp/dt = m*a). Newton's Third Law establishes that whenever object A exerts a force on object B, object B simultaneously exerts an equal and opposite reaction force on object A. In isolated systems, total linear momentum is strictly conserved.",
-    },
-    {
-      title: "Civics: Constitution",
-      subject: "Social Science",
-      topic: "Indian Federalism & Fundamental Rights",
-      text: "The Constitution of India establishes a sovereign, socialist, secular, democratic republic. Part III guarantees Fundamental Rights enforceable through judicial review under Article 32 (Right to Constitutional Remedies). The Seventh Schedule divides legislative powers into Union, State, and Concurrent Lists, embodying an asymmetric quasi-federal structure with a strong central bias in emergency situations.",
+      title: "Load Civics Ch 2",
+      subject: "Social Science (Civics)",
+      topic: "Constitutional Design",
+      text: "A constitution is the supreme law that determines the relationship among people living in a territory and their relationship with the government. The Indian Constitution was drafted by an assembly of elected representatives called the Constituent Assembly. It guarantees equality, liberty, and justice, establishing India as a sovereign, socialist, secular, and democratic republic.",
     },
   ];
 
