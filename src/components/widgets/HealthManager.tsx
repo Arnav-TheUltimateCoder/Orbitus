@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import { Activity, Database, Server, Globe2, ChevronUp, ChevronDown, RefreshCw } from "lucide-react";
+import { useCampusStore } from "@/context/CampusContext";
 
 export default function HealthManager() {
+  const { role } = useCampusStore();
   const [isOpen, setIsOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   
@@ -12,6 +14,9 @@ export default function HealthManager() {
     supabase: { status: "checking", latency: 0 },
     python: { status: "checking", latency: 0 },
   });
+
+  // Only render for admins
+  if (role !== "admin") return null;
 
   const checkHealth = async () => {
     setIsRefreshing(true);
