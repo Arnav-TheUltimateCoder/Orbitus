@@ -36,7 +36,7 @@ export function ReportCardModal({ student, onClose }: { student: StudentData; on
             <h3 className="font-bold text-slate-900">CBSE Scholastic Achievement Report</h3>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => window.print()} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-700">
+            <button onClick={() => window.open(`http://localhost:8000/api/v1/print/report-card/${student.id}?student_name=${encodeURIComponent(student.full_name)}`, `_blank`)} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-700">
               <Printer className="w-3.5 h-3.5" /> Print / Save PDF
             </button>
             <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded-xl">
@@ -150,7 +150,7 @@ export function StudentIdCardModal({ student, onClose }: { student: StudentData;
             <h3 className="font-bold text-slate-900">Student Identity Card</h3>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => window.print()} className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-blue-700">
+            <button onClick={() => window.open(`http://localhost:8000/api/v1/print/report-card/${student.id}?student_name=${encodeURIComponent(student.full_name)}`, `_blank`)} className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-blue-700">
               <Printer className="w-3.5 h-3.5" /> Print
             </button>
             <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl">
@@ -243,7 +243,7 @@ export function TransferCertificateModal({ student, onClose }: { student: Studen
             <h3 className="font-bold text-slate-900">Transfer Certificate (School Leaving Certificate)</h3>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => window.print()} className="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold flex items-center gap-1 hover:bg-amber-700">
+            <button onClick={() => window.open(`http://localhost:8000/api/v1/print/report-card/${student.id}?student_name=${encodeURIComponent(student.full_name)}`, `_blank`)} className="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold flex items-center gap-1 hover:bg-amber-700">
               <Printer className="w-3.5 h-3.5" /> Print TC
             </button>
             <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl">

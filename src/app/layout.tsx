@@ -7,9 +7,12 @@ import HealthManager from "@/components/widgets/HealthManager";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "CampusOS — All-In-One School Operating Platform",
+  title: "Orbitus | Real School Operating System",
   description:
     "Next-generation digital campus platform integrating real-time bus telemetry, GenAI multimodal quiz studio, zero-fee UPI checkout, and modern glassmorphic Bento dashboard.",
+  icons: {
+    icon: "/icon.svg",
+  },
 };
 
 export default function RootLayout({
@@ -28,3 +31,4 @@ export default function RootLayout({
     </html>
   );
 }
+

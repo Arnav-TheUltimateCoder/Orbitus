@@ -12,9 +12,9 @@ interface ReceiptModalProps {
 
 export default function ReceiptModal({ feeState, onClose }: ReceiptModalProps) {
   const handlePrint = () => {
-    if (typeof window !== "undefined") {
-      window.print();
-    }
+    // Open the backend PDF engine in a new tab instead of buggy window.print()
+    const invoiceId = feeState.utrNumber || "DEMO-123";
+    window.open(`http://localhost:8000/api/v1/print/invoice/${invoiceId}`, "_blank");
   };
 
   return (

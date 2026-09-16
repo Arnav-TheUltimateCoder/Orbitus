@@ -762,3 +762,27 @@ ON CONFLICT (id) DO NOTHING;
 -- ============================================================================
 -- SCHEMA COMPLETE: 38 tables, 40+ indexes, RLS enabled, triggers configured
 -- ============================================================================
+
+-- ============================================================================
+-- 39. CMS: School Website Settings
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS school_website_settings (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  hero_title TEXT,
+  hero_subtitle TEXT,
+  about_text TEXT,
+  primary_color TEXT,
+  secondary_color TEXT,
+  contact_email TEXT,
+  contact_phone TEXT,
+  address TEXT,
+  is_published BOOLEAN DEFAULT false,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(school_id)
+);
+
+CREATE TRIGGER school_website_settings_updated_at BEFORE UPDATE ON school_website_settings
+  FOR EACH ROW EXECUTE PROCEDURE update_updated_at();
+

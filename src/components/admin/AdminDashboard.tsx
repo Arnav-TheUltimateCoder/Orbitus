@@ -5,6 +5,8 @@ import { ArrowLeft, Users, Bus, IndianRupee, AlertTriangle, CheckCircle2, Shield
 import { supabase } from "@/lib/supabase";
 import { useCampusStore } from "@/context/CampusContext";
 
+import { useRouter } from "next/navigation";
+
 // Fallback data
 const DEMO_METRICS = {
   totalStudents: 4,
@@ -33,7 +35,7 @@ const DEMO_CLASS_STRENGTH = [
 ];
 
 export function AdminDashboard() {
-  const { setRole } = useCampusStore();
+  const router = useRouter();
   const [metrics, setMetrics] = useState(DEMO_METRICS);
   const [exceptions, setExceptions] = useState(DEMO_EXCEPTIONS);
   const [activities, setActivities] = useState(DEMO_ACTIVITY);
@@ -167,7 +169,7 @@ export function AdminDashboard() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
-          <button onClick={() => setRole("landing")} className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 mb-3">
+          <button onClick={() => router.push("/")} className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 mb-3">
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Orbitus
           </button>
           <h1 className="text-3xl font-black tracking-tight text-slate-950">Command Center</h1>
@@ -309,25 +311,25 @@ export function AdminDashboard() {
           <section className="rounded-2xl bg-[#103d42] text-white p-6 shadow-lg">
             <p className="text-emerald-200 text-sm font-bold mb-4">QUICK ACTIONS</p>
             <div className="space-y-3">
-              <button onClick={() => setRole("admin_students")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
+              <button onClick={() => router.push("/admin/students")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
                 Student Management <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
               </button>
-              <button onClick={() => setRole("admin_comms")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
+              <button onClick={() => router.push("/admin/comms")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
                 Communication Center <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
               </button>
-              <button onClick={() => setRole("admin_reports")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
+              <button onClick={() => router.push("/admin/reports")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
                 Reports & Analytics <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
               </button>
-              <button onClick={() => setRole("admin_teachers")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
+              <button onClick={() => router.push("/admin/teachers")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
                 Staff Management <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
               </button>
-              <button onClick={() => setRole("admin_fees")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
+              <button onClick={() => router.push("/admin/fees")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
                 Fee & Finance <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
               </button>
-              <button onClick={() => setRole("admin_academics")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
+              <button onClick={() => router.push("/admin/academics")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
                 Academics & Exams <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
               </button>
-              <button onClick={() => setRole("admin_system")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
+              <button onClick={() => router.push("/admin/system")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
                 System Governance & Backup <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
               </button>
             </div>

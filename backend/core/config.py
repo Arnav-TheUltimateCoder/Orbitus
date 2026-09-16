@@ -1,0 +1,34 @@
+import os
+import logging
+from dotenv import load_dotenv
+from supabase import create_client, Client
+
+load_dotenv()
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+logger = logging.getLogger("orbitus.core")
+
+ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "https://orbitus.onrender.com",
+    "http://localhost:8000"
+]
+
+SUPABASE_URL = os.environ.get("NEXT_PUBLIC_SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+
+supabase: Client | None = None
+if SUPABASE_URL and SUPABASE_KEY:
+    try:
+        supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+        logger.info("Supabase client initialized with Service Role.")
+    except Exception as e:
+        logger.error(f"Failed to initialize Supabase client: {e}")
+else:
+    logger.warning("Supabase credentials missing. Backend operating in disconnected mode.")
+
+def get_supabase() -> Client:
+    if not supabase:
+        raise Exception("Supabase is not configured.")
+    return supabase
+

@@ -4,6 +4,7 @@ import React from "react";
 import { useCampusStore } from "@/context/CampusContext";
 import { ActiveRole } from "@/types";
 import { isDevMode } from "@/lib/auth";
+import { useRouter, usePathname } from "next/navigation";
 import {
   Bus,
   GraduationCap,
@@ -19,6 +20,8 @@ import {
 
 export default function Navbar() {
   const { role, setRole, telemetry, feeState, currentSchool, schools, setSelectedSchool } = useCampusStore();
+  const router = useRouter();
+  const pathname = usePathname();
 
   const roles: { id: ActiveRole; label: string; sub: string; icon: React.ComponentType<{ className?: string }> }[] = [
     {
@@ -60,7 +63,10 @@ export default function Navbar() {
           {/* Logo & School Branding (Tenant Selector) */}
           <div className="flex items-center gap-3">
             <button
-              onClick={() => setRole("roles")}
+              onClick={() => {
+                setRole("roles");
+                router.push("/");
+              }}
               className="flex items-center gap-2 text-left group"
               title="Switch Hub / Return to Roles"
             >
@@ -103,11 +109,11 @@ export default function Navbar() {
             <div className="flex items-center p-1 bg-slate-200/60 backdrop-blur-md rounded-2xl border border-slate-300/40">
               {roles.map((r) => {
               const Icon = r.icon;
-              const isActive = role === r.id;
+              const isActive = pathname.startsWith('/' + r.id);
               return (
                 <button
                   key={r.id}
-                  onClick={() => setRole(r.id)}
+                  onClick={() => router.push('/' + r.id)}
                   className={`flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 ${
                     isActive
                       ? "bg-white text-slate-900 shadow-md shadow-slate-950/5 scale-[1.02]"
