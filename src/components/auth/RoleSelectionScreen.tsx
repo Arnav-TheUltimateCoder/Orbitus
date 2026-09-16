@@ -58,7 +58,7 @@ export default function RoleSelectionScreen() {
       icon: Sparkles,
       accentColor: "from-purple-500 to-indigo-700",
       tag: "Academics",
-      testCreds: `teacher@${currentSchool.slug}.orbitus · 1408`,
+      testCreds: "Fast Test Entry available",
     },
     {
       id: "student",
@@ -69,7 +69,7 @@ export default function RoleSelectionScreen() {
       icon: GraduationCap,
       accentColor: "from-sky-500 to-blue-700",
       tag: "Learning",
-      testCreds: `${currentSchool.code || "GR-MAD-2026"} · PIN: 1408`,
+      testCreds: "Fast Test Entry available",
     },
     {
       id: "parent",
@@ -80,7 +80,7 @@ export default function RoleSelectionScreen() {
       icon: Users,
       accentColor: "from-amber-500 to-orange-700",
       tag: "Family",
-      testCreds: "9876543210 · PIN: 4209",
+      testCreds: "Fast Test Entry available",
     },
     {
       id: "driver",
@@ -91,7 +91,7 @@ export default function RoleSelectionScreen() {
       icon: Bus,
       accentColor: "from-blue-600 to-cyan-700",
       tag: "Transport",
-      testCreds: `driver@${currentSchool.slug}.orbitus · 1408`,
+      testCreds: "Fast Test Entry available",
     },
   ];
 

@@ -173,7 +173,7 @@ export default function MapComponent({ telemetry, autoCenter = true }: MapCompon
               <Marker key={stop.id} position={[stop.lat, stop.lng]} icon={createPickupIcon()}>
                 <Popup>
                   <div className="text-xs p-1">
-                    <p className="font-bold text-blue-700">📍 Aarav's Pickup Point</p>
+                    <p className="font-bold text-blue-700">📍 Aarav&apos;s Pickup Point</p>
                     <p className="text-slate-700">{stop.name}</p>
                     <p className="text-slate-500">Scheduled: {stop.scheduledTime}</p>
                     <span className="inline-block mt-1 px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded font-semibold text-[10px]">

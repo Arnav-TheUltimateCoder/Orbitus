@@ -273,7 +273,7 @@ export default function TeacherStudio() {
               onChange={(e) => setGrade(e.target.value)}
               className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
             >
-              <option value="Grade 9-B">Grade 9-B (Aarav's Class)</option>
+              <option value="Grade 9-B">Grade 9-B (Aarav&apos;s Class)</option>
               <option value="Grade 9-A">Grade 9-A</option>
               <option value="Grade 10-A">Grade 10-A</option>
             </select>
@@ -375,7 +375,7 @@ export default function TeacherStudio() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Assigned to: <strong>{grade}</strong> · Includes Bloom's Taxonomy tags and pedagogical explanations
+                Assigned to: <strong>{grade}</strong> · Includes Bloom&apos;s Taxonomy tags and pedagogical explanations
               </p>
             </div>
 

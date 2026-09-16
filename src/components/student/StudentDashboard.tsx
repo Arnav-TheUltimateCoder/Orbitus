@@ -150,7 +150,7 @@ export function StudentDashboard() {
             {/* TODAY'S BRIEFING */}
             <section className="rounded-2xl backdrop-blur bg-white/80 border border-slate-200/60 p-6 shadow-sm">
               <div className="flex items-center gap-2 font-black text-slate-900 mb-6">
-                <Clock3 className="w-5 h-5 text-emerald-600" /> Today's Briefing
+                <Clock3 className="w-5 h-5 text-emerald-600" /> Today&apos;s Briefing
               </div>
               <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
                 {timetable.length > 0 ? timetable.map((slot, i) => (

@@ -151,7 +151,7 @@ export default function ParentTransitCard() {
         <div className="absolute bottom-3 right-3 z-[400] glass-panel px-3 py-1.5 rounded-xl shadow-md text-xs border border-white/60 flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-600" />
           <span className="text-slate-600">
-            Aarav's Stop: <strong className="text-slate-900">{distKm.toFixed(1)} km</strong> away
+            Aarav&apos;s Stop: <strong className="text-slate-900">{distKm.toFixed(1)} km</strong> away
           </span>
         </div>
       </div>

@@ -15,9 +15,6 @@ export default function HealthManager() {
     python: { status: "checking", latency: 0 },
   });
 
-  // Only render for admins
-  if (role !== "admin") return null;
-
   const checkHealth = async () => {
     setIsRefreshing(true);
     
@@ -58,11 +55,12 @@ export default function HealthManager() {
 
   // Initial check on mount
   useEffect(() => {
+    if (role !== "admin") return;
     checkHealth();
     // Poll every 30 seconds
     const interval = setInterval(checkHealth, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [role]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -83,6 +81,9 @@ export default function HealthManager() {
   };
 
   const anyOffline = services.python.status === "offline" || services.supabase.status === "offline";
+
+  // Hooks above must run for every role; visibility is admin-only.
+  if (role !== "admin") return null;
 
   return (
     <div className="fixed bottom-6 right-6 z-[100] flex flex-col items-end pointer-events-none">

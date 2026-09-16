@@ -40,7 +40,7 @@ export default function AcademicFeedCard() {
                   Grade 9-B
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-1">Today's periods & AI-assigned self-check tests</p>
+              <p className="text-xs text-slate-500 mt-1">Today&apos;s periods & AI-assigned self-check tests</p>
             </div>
           </div>
 

@@ -117,7 +117,7 @@ export function ReportCardModal({ student, onClose }: { student: StudentData; on
 
           {/* Teacher Remarks & Signatures */}
           <div className="mt-6 pt-4 border-t border-slate-300 text-xs">
-            <p><span className="font-bold text-slate-700">Class Teacher Remarks:</span> <span className="italic text-slate-600 font-serif">"Exemplary dedication in STEM and conceptual analysis. Active participation in school quizzes."</span></p>
+            <p><span className="font-bold text-slate-700">Class Teacher Remarks:</span> <span className="italic text-slate-600 font-serif">&quot;Exemplary dedication in STEM and conceptual analysis. Active participation in school quizzes.&quot;</span></p>
             <div className="grid grid-cols-3 gap-8 mt-12 text-center text-[11px] font-bold text-slate-700">
               <div className="border-t border-slate-400 pt-1">Class Teacher</div>
               <div className="border-t border-slate-400 pt-1">Exam In-Charge</div>
@@ -262,7 +262,7 @@ export function TransferCertificateModal({ student, onClose }: { student: Studen
 
           <div className="space-y-2 pt-2">
             <p>1. Name of Pupil: <strong className="uppercase">{student.full_name}</strong></p>
-            <p>2. Father's / Guardian's Name: <strong>Vikram Sharma</strong></p>
+            <p>2. Father&apos;s / Guardian&apos;s Name: <strong>Vikram Sharma</strong></p>
             <p>3. Nationality: <strong>Indian</strong></p>
             <p>4. Date of first admission in School: <strong>12-June-2022 in Class VI</strong></p>
             <p>5. Class in which the pupil last studied: <strong>{student.section}</strong></p>
