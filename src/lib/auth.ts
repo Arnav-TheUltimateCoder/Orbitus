@@ -10,10 +10,10 @@ export function isDevMode() {
 
 export function roleFromClaims(user: {
   app_metadata?: Record<string, unknown>;
-} | null): ActiveRole {
+} | null): AppRole | "auth" {
   const role = user?.app_metadata?.role as string | undefined;
   if (role && (DASHBOARD_ROLES as readonly string[]).includes(role)) {
-    return role as ActiveRole;
+    return role as AppRole;
   }
   return "auth";
 }

@@ -121,5 +121,12 @@ export type ActiveRole =
   | "teacher"
   | "driver"
   | "student"
-  | "admin";
+  | "admin"
+  | "admin_students"
+  | "admin_fees"
+  | "admin_teachers"
+  | "admin_comms"
+  | "admin_reports"
+  | "admin_academics"
+  | "admin_system";
 

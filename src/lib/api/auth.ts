@@ -15,7 +15,7 @@ export async function requireApiUser(): Promise<{ user: User; schoolId: string |
   }
 
   const role = roleFromClaims(user);
-  if (role === "auth" || role === "landing" || role === "roles" || role === "register") {
+  if (role === "auth") {
     throw Object.assign(new Error("Forbidden"), { status: 403 });
   }
 

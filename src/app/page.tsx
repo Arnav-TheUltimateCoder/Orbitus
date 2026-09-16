@@ -12,6 +12,13 @@ import SchoolRegistrationPortal from "@/components/registration/SchoolRegistrati
 import { isDevMode } from "@/lib/auth";
 import OrbitusLanding from "@/components/landing/OrbitusLanding";
 import { AdminCenter, StudentHub } from "@/components/hubs/RoleHubs";
+import StudentAdmission from "@/components/admin/StudentAdmission";
+import FeeManagement from "@/components/admin/FeeManagement";
+import TeacherManagement from "@/components/teacher/TeacherManagement";
+import CommunicationCenter from "@/components/communication/CommunicationCenter";
+import ReportsCenter from "@/components/reports/ReportsCenter";
+import AcademicExamManager from "@/components/admin/AcademicExamManager";
+import SystemAdminManager from "@/components/admin/SystemAdminManager";
 
 export default function HomePage() {
   const { role, setRole, signOut } = useCampusStore();
@@ -44,6 +51,13 @@ export default function HomePage() {
           {role === "driver" && <DriverCockpit />}
           {role === "student" && <StudentHub />}
           {role === "admin" && <AdminCenter />}
+          {role === "admin_students" && <StudentAdmission />}
+          {role === "admin_fees" && <FeeManagement />}
+          {role === "admin_teachers" && <TeacherManagement />}
+          {role === "admin_comms" && <CommunicationCenter />}
+          {role === "admin_reports" && <ReportsCenter />}
+          {role === "admin_academics" && <AcademicExamManager />}
+          {role === "admin_system" && <SystemAdminManager />}
         </main>
       </div>
 
