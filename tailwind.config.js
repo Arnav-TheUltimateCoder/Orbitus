@@ -1,4 +1,4 @@
-/** @type {import('tailwindcss').Config} */
+﻿/** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ["class"],
   content: [
@@ -9,6 +9,14 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        orbitus: {
+          dark: "#050505",
+          blue: "#111111",
+          lightBlue: "#222222",
+          silver: "#E2E8F0",
+          gold: "#D4AF37",
+          goldDark: "#AA8622"
+        },
         campus: {
           50: "#f0fdf4",
           100: "#dcfce7",
@@ -25,7 +33,7 @@ module.exports = {
       boxShadow: {
         glass: "0 8px 32px 0 rgba(31, 38, 135, 0.08)",
         "glass-elevated": "0 12px 40px 0 rgba(31, 38, 135, 0.15)",
-        "glass-glow": "0 0 25px -5px rgba(34, 197, 94, 0.25)",
+        "glass-glow": "0 0 25px -5px rgba(197, 168, 128, 0.25)",
       },
       keyframes: {
         pulseRadar: {
@@ -39,5 +47,8 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    require('@tailwindcss/typography'),
+  ],
 };
+

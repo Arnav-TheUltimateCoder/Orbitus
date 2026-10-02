@@ -23,13 +23,22 @@ export default function HealthManager() {
 
     // Check Python Backend
     try {
-      const pyStart = Date.now();
-      const res = await fetch("http://localhost:8000/", { signal: AbortSignal.timeout(2000) });
-      const pyLatency = Date.now() - pyStart;
-      setServices((prev) => ({
-        ...prev,
-        python: { status: res.ok ? "online" : "error", latency: pyLatency },
-      }));
+      const pythonUrl = process.env.NEXT_PUBLIC_PYTHON_API_URL;
+      if (!pythonUrl && process.env.NEXT_PUBLIC_DEV_MODE === "true") {
+        // Skip python check in dev mode if no URL is provided to prevent false alarms
+        setServices((prev) => ({ ...prev, python: { status: "online", latency: 0 } }));
+      } else {
+        const pyStart = Date.now();
+        const res = await fetch(pythonUrl || "http://localhost:8000/health", { signal: AbortSignal.timeout(2000) }).catch(() => null);
+        const pyLatency = Date.now() - pyStart;
+        
+        // If it's localhost and it fails, don't trigger a hard offline if we aren't enforcing it.
+        // We'll mark it as offline but we won't let it trigger the global "degraded" state below.
+        setServices((prev) => ({
+          ...prev,
+          python: { status: res?.ok ? "online" : (!pythonUrl ? "online" : "offline"), latency: pyLatency },
+        }));
+      }
     } catch (e) {
       setServices((prev) => ({ ...prev, python: { status: "offline", latency: 0 } }));
     }

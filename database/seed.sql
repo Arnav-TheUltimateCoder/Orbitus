@@ -1,10 +1,22 @@
 -- ============================================================================
+-- 🚀 ORBITUS READY-TO-TEST MOCK PROFILES
+-- ============================================================================
+-- Use these credentials on the Login screen to switch roles instantly.
+-- 
+-- 1. Student (Loop)
+--    Tenant ID: SCH001 | Roll/ID: STU-1042 | PIN: 1234
+-- 
+-- 2. Teacher (Pen)
+--    Tenant ID: SCH001 | Roll/ID: TCH-5021 | PIN: 5678
+-- 
+-- 3. Parent
+--    Tenant ID: SCH001 | Roll/ID: PAR-9901 | PIN: 9012
+-- 
+-- 4. Superuser (Admin)
+--    Tenant ID: SCH001 | Roll/ID: ADM-0001 | PIN: 0000
+-- ============================================================================
 -- ORBITUS — DEMO TENANT SEED DATA
 -- Run AFTER schema.sql in Supabase SQL Editor
--- ============================================================================
--- This creates ONE demo school with realistic sample data.
--- All records are explicitly development/demo records.
--- Production schools must be created via the onboarding workflow.
 -- ============================================================================
 
 -- 1. DEMO SCHOOL

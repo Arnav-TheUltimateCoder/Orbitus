@@ -1,5 +1,66 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <rect width="256" height="256" fill="#022c22"/>
-  <circle cx="128" cy="128" r="96" fill="none" stroke="#34d399" stroke-width="24" stroke-dasharray="80 20" stroke-linecap="round"/>
-  <circle cx="128" cy="128" r="48" fill="#10b981"/>
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <defs>
+    <!-- Comet tail gradient: fading smoothly backwards from head to tail -->
+    <linearGradient id="cometTailGrad" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.9" />
+      <stop offset="40%" stop-color="#10b981" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Clean Canvas -->
+  <rect width="500" height="500" fill="#000000" rx="120" />
+
+  <!-- Orbit Guide Track (R = 120px) -->
+  <circle cx="250" cy="250" r="120"
+          fill="none"
+          stroke="#10b981"
+          stroke-opacity="0.15"
+          stroke-width="4" />
+
+  <!-- Static Carrier for Favicon -->
+  <g>
+    <!-- COMET 1 -->
+    <g>
+      <path d="M 181.18 152.01 A 120 120 0 0 1 250 130"
+            fill="none"
+            stroke="url(#cometTailGrad)"
+            stroke-width="12"
+            stroke-linecap="round" />
+      <circle cx="250" cy="130" r="16" fill="#10b981" />
+    </g>
+
+    <!-- COMET 2 -->
+    <g>
+      <path d="M 347.99 181.18 A 120 120 0 0 1 370 250"
+            fill="none"
+            stroke="url(#cometTailGrad)"
+            stroke-width="12"
+            stroke-linecap="round" />
+      <circle cx="370" cy="250" r="16" fill="#10b981" />
+    </g>
+
+    <!-- COMET 3 -->
+    <g>
+      <path d="M 318.82 347.99 A 120 120 0 0 1 250 370"
+            fill="none"
+            stroke="url(#cometTailGrad)"
+            stroke-width="12"
+            stroke-linecap="round" />
+      <circle cx="250" cy="370" r="16" fill="#10b981" />
+    </g>
+
+    <!-- COMET 4 -->
+    <g>
+      <path d="M 152.01 318.82 A 120 120 0 0 1 130 250"
+            fill="none"
+            stroke="url(#cometTailGrad)"
+            stroke-width="12"
+            stroke-linecap="round" />
+      <circle cx="130" cy="250" r="16" fill="#10b981" />
+    </g>
+  </g>
+
+  <!-- Small Central Dot -->
+  <circle cx="250" cy="250" r="12" fill="#10b981" />
 </svg>

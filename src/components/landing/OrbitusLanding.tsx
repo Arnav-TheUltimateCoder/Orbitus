@@ -49,7 +49,7 @@ export default function OrbitusLanding() {
       <section className="max-w-7xl mx-auto px-5 sm:px-8 pt-12 pb-20 lg:pt-20 lg:pb-28 grid lg:grid-cols-12 gap-12 items-end">
         <div className="lg:col-span-7">
           <div className="inline-flex items-center gap-2 text-emerald-300 text-sm font-bold mb-7">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" /> The connected school operating system
+            <span className="w-2 h-2 rounded-full bg-emerald-400" /> The connected digital campus platform
           </div>
           <h1 className="text-5xl sm:text-6xl lg:text-7xl tracking-[-0.06em] leading-[0.94] font-black max-w-3xl">
             A clearer day for every person in school.

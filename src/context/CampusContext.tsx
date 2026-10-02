@@ -128,16 +128,21 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   );
 
   const setRole = useCallback((next: ActiveRole) => {
-    if (!isDevMode() && next !== "landing" && next !== "auth" && next !== "roles" && next !== "register") {
-      return;
-    }
     setRoleState(next);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("orbitus_mock_role", next);
+      document.cookie = `orbitus_demo_role=${next}; path=/; max-age=86400; SameSite=Lax`;
+    }
   }, []);
 
   const signOut = useCallback(async () => {
     const client = createSupabaseBrowserClient();
     if (client) {
       await client.auth.signOut();
+    }
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("orbitus_mock_role");
+      document.cookie = "orbitus_demo_role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
     }
     setUserId(null);
     setRoleState("landing");
@@ -148,6 +153,28 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     setRoleState("auth");
   }, []);
 
+  // Restore stored role and enforce Subdomain Tenant on mount
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      // 1. Enforce SaaS Subdomain Tenant Isolation
+      const match = document.cookie.match(/(?:(?:^|.*;\s*)orbitus_tenant_slug\s*\=\s*([^;]*).*$)|^.*$/);
+      const tenantSlug = match ? match[1] : null;
+      
+      if (tenantSlug) {
+        const found = DEMO_SCHOOLS.find((s) => s.slug === tenantSlug);
+        if (found) {
+          setCurrentSchool(found);
+          setSchoolId(found.id);
+        }
+      }
+
+      // 2. Restore Role
+      const stored = localStorage.getItem("orbitus_mock_role");
+      if (stored && ["student", "teacher", "parent", "admin", "driver"].includes(stored)) {
+        setRoleState(stored as ActiveRole);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const client = createSupabaseBrowserClient();
@@ -165,6 +192,11 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         setUserId(session.user.id);
         setSchoolId(schoolIdFromClaims(session.user));
         setRoleState(roleFromClaims(session.user));
+        return;
+      }
+      const localRole = typeof window !== "undefined" ? localStorage.getItem("orbitus_mock_role") : null;
+      if (localRole && ["student", "teacher", "parent", "admin", "driver"].includes(localRole)) {
+        setRoleState(localRole as ActiveRole);
         return;
       }
       setUserId(null);

@@ -1,4 +1,4 @@
-# dependencies
+﻿# dependencies
 /node_modules
 /.pnp
 .pnp.js
@@ -9,21 +9,36 @@
 # next.js
 /.next/
 /out/
+build/
+.swc/
 
 # production
 /build
+dist/
 
 # misc
 .DS_Store
 *.pem
+*.zip
+*.tar.gz
+*.rar
+Thumbs.db
+Desktop.ini
 
-# debug
+# debug / logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
+*.log
 
 # local env files
-.env*.local
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+backend/.env
 
 # vercel
 .vercel
@@ -32,8 +47,20 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Visual Studio
+# IDE / Editor folders
 .vs/
+.vscode/
+.idea/
+.claude/
+.cursor/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# AI / Agents (if not meant for sharing)
+# .agents/
 
 # Python
 __pycache__/
@@ -41,10 +68,22 @@ __pycache__/
 *$py.class
 .venv/
 venv/
+env/
 *.egg-info/
 .pytest_cache/
-backend/.env
 
-# SQLite (if used locally)
+# SQLite
 *.db
 *.sqlite3
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# 3rd party temp files
+3rd pty connection services/

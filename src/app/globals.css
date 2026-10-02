@@ -1,4 +1,4 @@
-@import "leaflet/dist/leaflet.css";
+﻿@import "leaflet/dist/leaflet.css";
 
 @tailwind base;
 @tailwind components;
@@ -12,13 +12,6 @@
 
 body {
   color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      135deg,
-      rgba(240, 253, 244, 0.6) 0%,
-      rgba(241, 245, 249, 0.8) 50%,
-      rgba(238, 242, 255, 0.6) 100%
-    ),
-    #f8fafc;
   min-height: 100vh;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   overflow-x: hidden;
@@ -107,3 +100,4 @@ body {
     border: none;
   }
 }
+

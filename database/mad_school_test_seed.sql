@@ -51,17 +51,19 @@ ON CONFLICT (provider_id, provider) DO UPDATE SET
   identity_data = EXCLUDED.identity_data,
   updated_at = timezone('utc', now());
 
-INSERT INTO public.users (id, school_id, role_id, email, full_name)
-SELECT
+INSERT INTO public.users (id, auth_id, school_id, role, email, full_name, is_active)
+VALUES (
+  '33333333-0000-4000-8000-000000000001',
   '33333333-0000-4000-8000-000000000001',
   '33333333-3333-4333-8333-333333333333',
-  roles.id,
+  'admin',
   'admin@madschool.orbitus',
-  'MAD School Test Admin'
-FROM public.roles
-WHERE roles.slug = 'admin'
+  'MAD School Test Admin',
+  true
+)
 ON CONFLICT (id) DO UPDATE SET
+  auth_id = EXCLUDED.auth_id,
   school_id = EXCLUDED.school_id,
-  role_id = EXCLUDED.role_id,
+  role = EXCLUDED.role,
   email = EXCLUDED.email,
   full_name = EXCLUDED.full_name;
