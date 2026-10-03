@@ -1,9 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from "react";
 import { Search, CheckCircle, Clock, AlertCircle } from "lucide-react";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { useCampusStore } from "@/context/CampusContext";
+import { createSupabaseBrowserClient } from "../../../lib/supabase/client";
+import { useCampusStore } from "../../../context/CampusContext";
 
 type StudentData = {
   id: string;

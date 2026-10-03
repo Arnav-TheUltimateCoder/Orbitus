@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { Settings, Shield, Bell, User, Key, Loader2, CheckCircle2 } from "lucide-react";
-import { useCampusStore } from "@/context/CampusContext";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useCampusStore } from "../../../context/CampusContext";
+import { createSupabaseBrowserClient } from "../../../lib/supabase/client";
 import OneSignalPreferences from "@/components/notifications/OneSignalPreferences";
 import { motion } from "framer-motion";
 

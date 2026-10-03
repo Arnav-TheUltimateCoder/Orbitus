@@ -1,9 +1,9 @@
-﻿"use client";
+"use client";
 
 import { AlertTriangle, Clock, CheckCircle, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { useCampusStore } from "@/context/CampusContext";
+import { createSupabaseBrowserClient } from "../../../lib/supabase/client";
+import { useCampusStore } from "../../../context/CampusContext";
 
 type Incident = {
   id: string;

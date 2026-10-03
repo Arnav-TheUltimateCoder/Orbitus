@@ -2,11 +2,11 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Search, Bot, Paperclip, Send, Loader2, ChevronDown, Sparkles, ArrowUpRight } from "lucide-react";
-import { useCampusStore } from "@/context/CampusContext";
+import { useCampusStore } from "../../../context/CampusContext";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
-import { GroqModelSelector } from "@/components/ai/GroqModelSelector";
+import { GroqModelSelector } from "../../../components/ai/GroqModelSelector";
 
 type Message = {
   role: "user" | "assistant";
