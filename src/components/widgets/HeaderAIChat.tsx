@@ -18,7 +18,7 @@ export function HeaderAIChat() {
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [provider, setProvider] = useState<"groq" | "gemini">("gemini");
+  const [provider, setProvider] = useState<"groq" | "gemini">("groq");
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -47,7 +47,7 @@ export function HeaderAIChat() {
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: newMessages, provider }),
+        body: JSON.stringify({ messages: newMessages, provider, groqModel: "llama-3.1-8b-instant" }),
       });
 
       const data = await res.json();

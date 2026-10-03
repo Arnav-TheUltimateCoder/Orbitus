@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { OrbitusAnimatedLogo } from "@/components/ui/OrbitusAnimatedLogo";
 import { motion } from "framer-motion";
@@ -16,10 +16,10 @@ export default function LoadingPreviewPage() {
   if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#050505] text-white overflow-hidden">
+    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#f4f5f6] dark:bg-[#050505] text-zinc-900 dark:text-white overflow-hidden">
       
       {/* Visuals in BG: Subtle Grid & Animated Ambient Orbs */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_10%,transparent_100%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,0,0,0.03)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_10%,transparent_100%)] pointer-events-none" />
       <motion.div 
         animate={{ 
           scale: [1, 1.2, 1],
@@ -39,7 +39,7 @@ export default function LoadingPreviewPage() {
         <OrbitusAnimatedLogo className="h-28 w-28 text-orbitus-gold" />
 
         <div className="flex flex-col items-center gap-4">
-          <h2 className="text-[10px] font-bold tracking-[0.4em] uppercase text-white/50">
+          <h2 className="text-[10px] font-bold tracking-[0.4em] uppercase text-zinc-400 dark:text-white/50">
             Establishing Link
           </h2>
           <div className="flex items-center gap-2">
@@ -57,8 +57,8 @@ export default function LoadingPreviewPage() {
         transition={{ duration: 0.8, delay: 0.2 }}
         className="absolute bottom-8 left-8 flex flex-col pointer-events-none"
       >
-        <span className="text-[9px] font-bold tracking-[0.3em] uppercase text-white/30">User</span>
-        <span className="text-xs font-light tracking-widest text-white/90 mt-1">Demo User</span>
+        <span className="text-[9px] font-bold tracking-[0.3em] uppercase text-zinc-400 dark:text-white/30">User</span>
+        <span className="text-xs font-light tracking-widest text-zinc-900 dark:text-white/90 mt-1">Demo User</span>
       </motion.div>
 
       {/* Bottom Right: Type/Role */}
@@ -68,7 +68,7 @@ export default function LoadingPreviewPage() {
         transition={{ duration: 0.8, delay: 0.2 }}
         className="absolute bottom-8 right-8 flex flex-col items-end pointer-events-none"
       >
-        <span className="text-[9px] font-bold tracking-[0.3em] uppercase text-white/30">Clearance</span>
+        <span className="text-[9px] font-bold tracking-[0.3em] uppercase text-zinc-400 dark:text-white/30">Clearance</span>
         <span className="text-xs font-light tracking-widest text-orbitus-gold mt-1 uppercase">TYPE: {role}</span>
       </motion.div>
 

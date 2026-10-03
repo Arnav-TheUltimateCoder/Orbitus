@@ -1,0 +1,6 @@
+node_modules/
+orbitus/
+.git/
+android/
+ios/
+.expo/

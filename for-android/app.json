@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Orbitus",
+    "slug": "orbitus-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.orbitus.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#050505"
+      }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#050505",
+          "image": "./assets/splash.png",
+          "imageWidth": 150
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "0f77964a-0832-48f1-b08b-96622518bfb1"
+      }
+    }
+  }
+}

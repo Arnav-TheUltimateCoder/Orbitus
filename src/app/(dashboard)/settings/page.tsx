@@ -1,10 +1,11 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from "react";
 import { Settings, Shield, Bell, User, Key, Loader2, CheckCircle2 } from "lucide-react";
 import { useCampusStore } from "@/context/CampusContext";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import OneSignalPreferences from "@/components/notifications/OneSignalPreferences";
+import { motion } from "framer-motion";
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("profile");
@@ -77,18 +78,18 @@ export default function SettingsPage() {
     <div className="flex h-[calc(100vh-8rem)] flex-col space-y-6 overflow-y-auto pr-2 pb-10">
       
       {/* Page Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+      <motion.div initial={{opacity:0, y:20}} animate={{opacity:1, y:0}}>
+        <h1 className="text-2xl font-bold text-zinc-900 dark:text-white flex items-center gap-2">
           <Settings className="h-6 w-6 text-emerald-500" />
           Settings
         </h1>
         <p className="text-sm text-gray-500 mt-1">Manage your account preferences and security.</p>
-      </div>
+      </motion.div>
 
       <div className="flex flex-1 flex-col gap-6 lg:flex-row">
         
         {/* Left Sidebar */}
-        <div className="w-full lg:w-64 shrink-0">
+        <motion.div initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} transition={{delay: 0.1}} className="w-full lg:w-64 shrink-0">
           <nav className="flex flex-col gap-1">
             <button 
               onClick={() => setActiveTab("profile")}
@@ -115,10 +116,13 @@ export default function SettingsPage() {
               <Key className="h-4 w-4" /> Connected Apps
             </button>
           </nav>
-        </div>
+        </motion.div>
 
         {/* Right Content Area */}
-        <div className="flex-1 rounded-xl border bg-white p-6 shadow-sm dark:border-white/10 dark:bg-orbitus-dark relative min-h-[500px]">
+        <motion.div 
+          initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} transition={{delay: 0.2}}
+          className="flex-1 rounded-[2rem] border border-zinc-200 dark:border-white/5 bg-white/50 dark:bg-[#0a0a0a]/50 p-6 sm:p-8 backdrop-blur-3xl shadow-sm relative min-h-[500px]"
+        >
           {loading ? (
             <div className="absolute inset-0 flex items-center justify-center">
                <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
@@ -127,7 +131,7 @@ export default function SettingsPage() {
             <>
               {activeTab === "profile" && (
                 <div className="animate-in fade-in slide-in-from-bottom-2">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Account Profile</h2>
+                  <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">Account Profile</h2>
                   <div className="mt-6 max-w-xl space-y-6">
                     
                     {/* Avatar Section */}
@@ -136,40 +140,40 @@ export default function SettingsPage() {
                         {profile.firstName.charAt(0) || "U"}
                       </div>
                       <div>
-                        <button className="rounded-lg border bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-white/10 dark:bg-orbitus-dark dark:text-gray-300 transition-colors">
+                        <button className="rounded-lg border bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-300 transition-colors">
                           Change Avatar
                         </button>
-                        <p className="mt-2 text-xs text-gray-500">JPG, GIF or PNG. Max size of 800K</p>
+                        <p className="mt-2 text-xs text-zinc-500">JPG, GIF or PNG. Max size of 800K</p>
                       </div>
                     </div>
 
                     {/* Form Fields */}
                     <div className="grid grid-cols-2 gap-4">
                       <div className="col-span-2 sm:col-span-1">
-                        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">First Name</label>
+                        <label className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">First Name</label>
                         <input 
                           type="text" 
                           value={profile.firstName} 
                           onChange={(e) => setProfile(p => ({...p, firstName: e.target.value}))}
-                          className="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2 text-sm outline-none focus:border-emerald-500 dark:border-white/10 dark:text-white" 
+                          className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 dark:border-white/10 dark:bg-white/[0.02] px-4 py-3 outline-none focus:border-orbitus-gold/50 focus:ring-2 focus:ring-orbitus-gold/20 text-sm dark:text-white" 
                         />
                       </div>
                       <div className="col-span-2 sm:col-span-1">
-                        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Last Name</label>
+                        <label className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Last Name</label>
                         <input 
                           type="text" 
                           value={profile.lastName} 
                           onChange={(e) => setProfile(p => ({...p, lastName: e.target.value}))}
-                          className="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2 text-sm outline-none focus:border-emerald-500 dark:border-white/10 dark:text-white" 
+                          className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 dark:border-white/10 dark:bg-white/[0.02] px-4 py-3 outline-none focus:border-orbitus-gold/50 focus:ring-2 focus:ring-orbitus-gold/20 text-sm dark:text-white" 
                         />
                       </div>
                       <div className="col-span-2">
-                        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
+                        <label className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Email Address</label>
                         <input 
                           type="email" 
                           value={profile.email} 
                           onChange={(e) => setProfile(p => ({...p, email: e.target.value}))}
-                          className="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2 text-sm outline-none focus:border-emerald-500 dark:border-white/10 dark:text-white" 
+                          className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 dark:border-white/10 dark:bg-white/[0.02] px-4 py-3 outline-none focus:border-orbitus-gold/50 focus:ring-2 focus:ring-orbitus-gold/20 text-sm dark:text-white" 
                         />
                       </div>
                     </div>
@@ -178,7 +182,7 @@ export default function SettingsPage() {
                       <button 
                         onClick={handleSave}
                         disabled={saving}
-                        className="inline-flex items-center justify-center min-w-[120px] rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-70"
+                        className="inline-flex items-center justify-center min-w-[120px] rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 px-6 py-2.5 text-sm font-medium transition-colors disabled:opacity-70"
                       >
                         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Changes"}
                       </button>
@@ -194,15 +198,15 @@ export default function SettingsPage() {
 
               {activeTab === "security" && (
                 <div className="animate-in fade-in slide-in-from-bottom-2">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Security Settings</h2>
-                  <p className="mt-4 text-sm text-gray-500">Security configurations will appear here.</p>
+                  <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">Security Settings</h2>
+                  <p className="mt-4 text-sm text-zinc-500">Security configurations will appear here.</p>
                 </div>
               )}
 
               {activeTab === "notifications" && (
                 <div className="animate-in fade-in slide-in-from-bottom-2">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Notification Preferences</h2>
-                  <p className="mt-2 mb-6 text-sm text-gray-500">Configure how and when you receive campus alerts on this device.</p>
+                  <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">Notification Preferences</h2>
+                  <p className="mt-2 mb-6 text-sm text-zinc-500">Configure how and when you receive campus alerts on this device.</p>
                   
                   <div className="max-w-xl">
                     <OneSignalPreferences />
@@ -212,14 +216,14 @@ export default function SettingsPage() {
 
               {activeTab === "apps" && (
                 <div className="animate-in fade-in slide-in-from-bottom-2">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Connected Apps</h2>
+                  <h2 className="text-lg font-semibold text-zinc-900 dark:text-white mb-6">Connected Apps</h2>
                   
-                  <div className="rounded-xl border border-gray-200 dark:border-white/10 p-5 bg-gray-50 dark:bg-white/[0.02]">
-                    <h3 className="mb-2 text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                  <div className="rounded-xl border border-zinc-200 dark:border-white/10 p-5 bg-zinc-50 dark:bg-white/[0.02]">
+                    <h3 className="mb-2 text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-2">
                       <svg className="h-5 w-5 text-[#229ED9]" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.18-.08-.05-.18-.02-.26 0-.11.03-1.84 1.18-5.18 3.44-.49.33-.93.5-1.33.49-.44-.01-1.28-.25-1.91-.45-.77-.24-1.38-.37-1.33-.78.03-.22.34-.44.93-.68 3.65-1.59 6.09-2.64 7.33-3.15 3.49-1.46 4.22-1.72 4.69-1.73.1 0 .34.02.49.14.13.1.18.25.19.38.01.07.01.16 0 .2z"/></svg>
                       Telegram Notifications
                     </h3>
-                    <p className="mb-5 text-xs text-gray-500 max-w-sm leading-relaxed">
+                    <p className="mb-5 text-xs text-zinc-500 max-w-sm leading-relaxed">
                       Link your Telegram account to instantly receive priority circulars, attendance alerts, and secure login OTPs right on your phone.
                     </p>
                     <a
@@ -235,9 +239,8 @@ export default function SettingsPage() {
               )}
             </>
           )}
-        </div>
+        </motion.div>
       </div>
     </div>
   );
 }
-

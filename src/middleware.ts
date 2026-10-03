@@ -1,4 +1,4 @@
-﻿import { createServerClient } from "@supabase/ssr";
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_API = new Set(["/api/health"]);
@@ -81,6 +81,15 @@ export async function middleware(request: NextRequest) {
   // ==========================================
   // AUTHENTICATION & ROUTE GUARDS
   // ==========================================
+  
+  // SuperAdmin Guard for Platform Routes
+  if (pathname.startsWith("/platform") || pathname.startsWith("/api/v1/platform")) {
+    if (!user || user.email !== "arnavshesh@gmail.com") {
+      // Redirect unauthorized users to a forbidden/403 page
+      return NextResponse.redirect(new URL("/forbidden", request.url));
+    }
+  }
+
   // Block Beta/Dev Routes in Production
   if (process.env.NODE_ENV === "production") {
     if (pathname.startsWith("/beta") || pathname.startsWith("/loading-preview")) {
