@@ -15,6 +15,15 @@ const nextConfig = {
     };
     return config;
   },
+  async redirects() {
+    return [
+      {
+        source: '/download',
+        destination: '/downloads',
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

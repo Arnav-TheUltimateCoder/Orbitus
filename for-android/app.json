@@ -27,6 +27,12 @@
       "eas": {
         "projectId": "0f77964a-0832-48f1-b08b-96622518bfb1"
       }
+    },
+    "ios": {
+      "bundleIdentifier": "com.orbitus.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     }
   }
 }

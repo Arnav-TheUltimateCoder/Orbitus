@@ -7,6 +7,8 @@ import FeeLedgerCard from "@/components/billing/FeeLedgerCard";
 import NoticeBulletinCard from "@/components/parent/NoticeBulletinCard";
 import { ReportCardModal } from "@/components/admin/StudentModals";
 import { FileText, Calendar, MessageCircle, CheckCircle2, X, Send } from "lucide-react";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function ParentDashboard() {
   const [showReportCard, setShowReportCard] = useState(false);
@@ -34,132 +36,170 @@ export default function ParentDashboard() {
     }, 2000);
   };
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: { staggerChildren: 0.1 }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.32, 0.72, 0, 1] as const } }
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="max-w-[1600px] mx-auto space-y-8 p-4 md:p-8 lg:px-12 xl:px-16 animate-in fade-in duration-1000">
       {/* Welcome Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200/50 dark:border-white/5 pb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-4xl sm:text-5xl font-black text-zinc-950 dark:text-white tracking-tight">
             Parent Central Command
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Student: <strong>Aarav Sharma</strong> · Grade 9-B · Green Valley Public School
+          <p className="text-base text-zinc-500 dark:text-white/50 mt-2">
+            Student: <strong className="text-zinc-900 dark:text-white/80">Aarav Sharma</strong> · Grade 9-B · Green Valley Public School
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => setShowReportCard(true)}
-            className="px-3.5 py-2 rounded-2xl bg-white border border-slate-200/80 shadow-sm text-xs font-bold text-slate-700 hover:text-emerald-700 hover:border-emerald-300 flex items-center gap-2 transition-all"
+            className="px-5 py-3 rounded-2xl bg-zinc-100 dark:bg-white/5 border border-zinc-200 dark:border-white/10 shadow-sm text-sm font-bold text-zinc-700 dark:text-white/80 hover:text-emerald-700 dark:hover:text-emerald-400 hover:border-emerald-300 dark:hover:border-emerald-500/50 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 flex items-center gap-2 transition-all"
           >
-            <FileText className="w-3.5 h-3.5 text-emerald-600" />
+            <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>Download Report Card</span>
           </button>
 
           <button
             onClick={() => setShowLeaveModal(true)}
-            className="px-3.5 py-2 rounded-2xl bg-white border border-slate-200/80 shadow-sm text-xs font-bold text-slate-700 hover:text-emerald-700 hover:border-emerald-300 flex items-center gap-2 transition-all"
+            className="px-5 py-3 rounded-2xl bg-zinc-100 dark:bg-white/5 border border-zinc-200 dark:border-white/10 shadow-sm text-sm font-bold text-zinc-700 dark:text-white/80 hover:text-orbitus-gold hover:border-orbitus-gold/50 hover:bg-orbitus-gold/10 flex items-center gap-2 transition-all"
           >
-            <Calendar className="w-3.5 h-3.5 text-purple-600" />
-            <span>Apply Student Leave</span>
+            <Calendar className="w-4 h-4 text-orbitus-gold" />
+            <span>Apply Leave</span>
           </button>
 
-          <div className="px-3 py-1.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm text-xs text-slate-600 flex items-center gap-2">
+          <div className="px-4 py-2.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 shadow-sm text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-            <span className="font-semibold text-slate-800">Campus Live Sync Active</span>
+            <span className="font-bold tracking-wide uppercase">Live Sync</span>
           </div>
         </div>
       </div>
 
       {/* 4-Panel Bento Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <motion.div 
+        variants={containerVariants}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch"
+      >
         {/* Bento Panel A: Live Transit & Bus Radar */}
-        <div className="lg:col-span-7 flex flex-col">
+        <motion.div variants={itemVariants} className="lg:col-span-7 flex flex-col h-full">
           <ParentTransitCard />
-        </div>
+        </motion.div>
 
         {/* Bento Panel C: Zero-Fee Checkout Card */}
-        <div className="lg:col-span-5 flex flex-col">
+        <motion.div variants={itemVariants} className="lg:col-span-5 flex flex-col h-full">
           <FeeLedgerCard />
-        </div>
+        </motion.div>
 
         {/* Bento Panel B: Academic Feed & Daily Timetable */}
-        <div className="lg:col-span-5 flex flex-col">
+        <motion.div variants={itemVariants} className="lg:col-span-5 flex flex-col h-full">
           <AcademicFeedCard />
-        </div>
+        </motion.div>
 
         {/* Bento Panel D: School Notice Bulletin & Attendance */}
-        <div className="lg:col-span-7 flex flex-col">
+        <motion.div variants={itemVariants} className="lg:col-span-7 flex flex-col h-full">
           <NoticeBulletinCard />
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Report Card Modal */}
-      {showReportCard && (
-        <ReportCardModal student={studentData} onClose={() => setShowReportCard(false)} />
-      )}
+      <AnimatePresence>
+        {showReportCard && (
+          <ReportCardModal student={studentData} onClose={() => setShowReportCard(false)} />
+        )}
+      </AnimatePresence>
 
       {/* Leave Application Modal */}
-      {showLeaveModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-purple-600" />
-                <h3 className="font-bold text-slate-900">Student Leave Application</h3>
-              </div>
-              <button onClick={() => setShowLeaveModal(false)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {leaveSubmitted ? (
-              <div className="text-center py-6">
-                <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto mb-2 animate-bounce" />
-                <h4 className="font-black text-slate-900">Leave Application Submitted</h4>
-                <p className="text-xs text-slate-500 mt-1">Notification sent to Class Teacher Mrs. Nandini Rao.</p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmitLeave} className="space-y-3">
-                <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1">
-                  <p><span className="text-slate-500">Student:</span> <strong>Aarav Sharma</strong> (Grade 9-B)</p>
-                  <p><span className="text-slate-500">Class Teacher:</span> <strong>Mrs. Nandini Rao</strong></p>
+      <AnimatePresence>
+        {showLeaveModal && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          >
+            <motion.div 
+              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 20 }}
+              className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-white/10 rounded-[2rem] max-w-md w-full p-8 shadow-2xl space-y-6"
+            >
+              <div className="flex justify-between items-center border-b border-zinc-100 dark:border-white/5 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-orbitus-gold/20 flex items-center justify-center">
+                    <Calendar className="w-5 h-5 text-orbitus-gold" />
+                  </div>
+                  <h3 className="font-black text-lg text-zinc-950 dark:text-white tracking-tight">Leave Application</h3>
                 </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">Leave Date / Period</label>
-                  <input
-                    type="date"
-                    value={leaveDate}
-                    onChange={e => setLeaveDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">Reason for Absence</label>
-                  <textarea
-                    rows={3}
-                    placeholder="Medical reason, family event, personal..."
-                    value={leaveReason}
-                    onChange={e => setLeaveReason(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs resize-none focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    required
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-xl bg-purple-600 text-white font-bold text-xs hover:bg-purple-700 transition-all flex items-center justify-center gap-1.5"
-                >
-                  <Send className="w-3.5 h-3.5" /> Submit to School Office
+                <button onClick={() => setShowLeaveModal(false)} className="p-2 text-zinc-400 hover:text-zinc-600 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 rounded-xl transition-colors">
+                  <X className="w-5 h-5" />
                 </button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+              </div>
+
+              {leaveSubmitted ? (
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="text-center py-8"
+                >
+                  <CheckCircle2 className="w-16 h-16 text-emerald-600 dark:text-emerald-400 mx-auto mb-4" />
+                  <h4 className="font-black text-xl text-zinc-950 dark:text-white">Leave Submitted</h4>
+                  <p className="text-sm font-medium text-zinc-500 dark:text-white/50 mt-2">Notification sent to Class Teacher Mrs. Nandini Rao.</p>
+                </motion.div>
+              ) : (
+                <form onSubmit={handleSubmitLeave} className="space-y-5">
+                  <div className="p-4 bg-zinc-50 dark:bg-white/[0.02] border border-zinc-200 dark:border-white/5 rounded-2xl text-sm space-y-2">
+                    <p className="text-zinc-600 dark:text-white/60"><span className="font-semibold text-zinc-400 dark:text-white/40 w-24 inline-block">Student:</span> <strong className="text-zinc-900 dark:text-white">Aarav Sharma</strong> (Grade 9-B)</p>
+                    <p className="text-zinc-600 dark:text-white/60"><span className="font-semibold text-zinc-400 dark:text-white/40 w-24 inline-block">Teacher:</span> <strong className="text-zinc-900 dark:text-white">Mrs. Nandini Rao</strong></p>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-bold text-zinc-700 dark:text-white/80 block mb-2">Leave Date / Period</label>
+                    <input
+                      type="date"
+                      value={leaveDate}
+                      onChange={e => setLeaveDate(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white text-sm font-medium outline-none focus:ring-2 focus:ring-orbitus-gold/50 focus:border-orbitus-gold transition-all"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-bold text-zinc-700 dark:text-white/80 block mb-2">Reason for Absence</label>
+                    <textarea
+                      rows={3}
+                      placeholder="Medical reason, family event, personal..."
+                      value={leaveReason}
+                      onChange={e => setLeaveReason(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white text-sm font-medium resize-none outline-none focus:ring-2 focus:ring-orbitus-gold/50 focus:border-orbitus-gold transition-all placeholder:text-zinc-400 dark:placeholder:text-white/30"
+                      required
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3.5 rounded-xl bg-orbitus-gold hover:bg-orbitus-gold/90 text-zinc-950 font-bold text-sm transition-all flex items-center justify-center gap-2"
+                  >
+                    <Send className="w-4 h-4" /> Submit to School Office
+                  </button>
+                </form>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

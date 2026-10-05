@@ -34,6 +34,9 @@ const DEMO_CLASS_STRENGTH = [
   { id: "s2", name: "Grade 10 - B", count: 2 },
 ];
 
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { motion } from "framer-motion";
+
 export function AdminDashboard() {
   const router = useRouter();
   const [metrics, setMetrics] = useState(DEMO_METRICS);
@@ -164,201 +167,222 @@ export function AdminDashboard() {
     fetchData();
   }, []);
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: { staggerChildren: 0.1 }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.32, 0.72, 0, 1] as const } }
+  };
+
   return (
-    <div className="max-w-7xl mx-auto space-y-8 p-4 pb-20">
+    <div className="max-w-[1600px] mx-auto space-y-12 p-4 md:p-8 lg:px-12 xl:px-16 animate-in fade-in duration-1000">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200/50 dark:border-white/5 pb-8">
         <div>
-          <button onClick={() => router.push("/")} className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 mb-3">
+          <button onClick={() => router.push("/")} className="inline-flex items-center gap-1.5 text-xs font-bold text-orbitus-gold hover:text-orbitus-gold/80 mb-4 transition-colors">
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Orbitus
           </button>
-          <h1 className="text-3xl font-black tracking-tight text-slate-950">Command Center</h1>
-          <p className="mt-1 text-sm text-slate-500">Real-time operational overview.</p>
+          <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-zinc-950 dark:text-white">Command Center</h1>
+          <p className="mt-2 text-base text-zinc-500 dark:text-white/50">Real-time operational overview.</p>
         </div>
-        <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold inline-flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> Live operations
-        </div>
-      </div>
-
-      {/* TOP METRICS ROW */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="rounded-2xl bg-white/80 backdrop-blur-md border border-slate-200/60 p-6 flex flex-col justify-between hover:shadow-md transition-shadow cursor-pointer">
-          <div className="flex justify-between items-start">
-            <p className="text-sm font-medium text-slate-500">Total Students</p>
-            <Users className="w-5 h-5 text-emerald-600" />
-          </div>
-          <div className="mt-4">
-            <p className="text-3xl font-black text-slate-900">{metrics.totalStudents}</p>
-            <p className="text-xs text-emerald-600 font-medium mt-1">Active enrollments</p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white/80 backdrop-blur-md border border-slate-200/60 p-6 flex flex-col justify-between hover:shadow-md transition-shadow cursor-pointer">
-          <div className="flex justify-between items-start">
-            <p className="text-sm font-medium text-slate-500">Present Today</p>
-            <ClipboardCheck className="w-5 h-5 text-emerald-600" />
-          </div>
-          <div className="mt-4">
-            <p className="text-3xl font-black text-slate-900">{metrics.presentToday}</p>
-            <p className="text-xs text-slate-500 mt-1">out of {metrics.totalStudents}</p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white/80 backdrop-blur-md border border-slate-200/60 p-6 flex flex-col justify-between hover:shadow-md transition-shadow cursor-pointer">
-          <div className="flex justify-between items-start">
-            <p className="text-sm font-medium text-slate-500">Fee Status</p>
-            <IndianRupee className="w-5 h-5 text-emerald-600" />
-          </div>
-          <div className="mt-4">
-            <p className="text-xl font-black text-slate-900 flex items-center gap-1">
-              <span className="text-emerald-600">₹{metrics.feeCollected.toLocaleString()}</span>
-              <span className="text-sm text-slate-400 font-normal"> / ₹{metrics.feePending.toLocaleString()}</span>
-            </p>
-            <p className="text-xs text-slate-500 mt-1">Collected vs Pending</p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white/80 backdrop-blur-md border border-slate-200/60 p-6 flex flex-col justify-between hover:shadow-md transition-shadow cursor-pointer">
-          <div className="flex justify-between items-start">
-            <p className="text-sm font-medium text-slate-500">Active Buses</p>
-            <Bus className="w-5 h-5 text-emerald-600" />
-          </div>
-          <div className="mt-4">
-            <p className="text-3xl font-black text-slate-900">{metrics.activeBuses}</p>
-            <p className="text-xs text-emerald-600 font-medium mt-1">On route</p>
-          </div>
+        <div className="px-4 py-2.5 rounded-full bg-orbitus-gold/10 border border-orbitus-gold/20 text-orbitus-gold text-xs font-bold inline-flex items-center gap-2 shadow-[0_0_15px_rgba(212,175,55,0.15)]">
+          <span className="w-2 h-2 rounded-full bg-orbitus-gold animate-pulse" /> Live operations
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* EXCEPTION ALERTS PANEL */}
-        <div className="lg:col-span-2 space-y-6">
-          <section className="rounded-2xl bg-white/80 backdrop-blur-md border border-slate-200/60 p-6">
-            <div className="flex items-center gap-2 mb-6">
-              <ShieldAlert className="w-5 h-5 text-amber-500" />
-              <h2 className="text-lg font-bold text-slate-900">Attention Required</h2>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-center justify-between p-4 rounded-xl bg-amber-50/50 border border-amber-100">
-                <div>
-                  <p className="text-sm font-bold text-amber-900">Students Absent</p>
-                  <p className="text-xs text-amber-700/70 mt-0.5">Need to verify leave</p>
-                </div>
-                <div className="text-xl font-black text-amber-600">{exceptions.absentToday}</div>
-              </div>
-
-              <div className="flex items-center justify-between p-4 rounded-xl bg-red-50/50 border border-red-100">
-                <div>
-                  <p className="text-sm font-bold text-red-900">Unresolved Incidents</p>
-                  <p className="text-xs text-red-700/70 mt-0.5">Awaiting action</p>
-                </div>
-                <div className="text-xl font-black text-red-600">{exceptions.unresolvedIncidents}</div>
-              </div>
-
-              <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <div>
-                  <p className="text-sm font-bold text-slate-900">Pending Approvals</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Leaves, documents</p>
-                </div>
-                <div className="text-xl font-black text-slate-700">{exceptions.pendingApprovals}</div>
-              </div>
-
-              <div className="flex items-center justify-between p-4 rounded-xl bg-blue-50/50 border border-blue-100">
-                <div>
-                  <p className="text-sm font-bold text-blue-900">Buses Delayed</p>
-                  <p className="text-xs text-blue-700/70 mt-0.5">Check telemetry</p>
-                </div>
-                <div className="text-xl font-black text-blue-600">{exceptions.busesDelayed}</div>
+      <motion.div 
+        variants={containerVariants}
+        initial="hidden"
+        animate="show"
+        className="space-y-12"
+      >
+        {/* TOP METRICS ROW */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+          <PremiumCard variants={itemVariants} className="hover:-translate-y-1" innerClassName="p-6 md:p-8 cursor-pointer">
+            <div className="flex justify-between items-start">
+              <p className="text-sm font-semibold text-zinc-500 dark:text-white/50 tracking-wide uppercase">Total Students</p>
+              <div className="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-white/10 flex items-center justify-center">
+                <Users className="w-5 h-5 text-zinc-900 dark:text-white" />
               </div>
             </div>
-          </section>
-
-          {/* CLASS-WISE STRENGTH TABLE */}
-          <section className="rounded-2xl bg-white/80 backdrop-blur-md border border-slate-200/60 p-6">
-            <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <Users className="w-5 h-5 text-slate-400" />
-              Class Strength
-            </h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-slate-600">
-                <thead className="bg-slate-50 text-slate-500 font-medium">
-                  <tr>
-                    <th className="px-4 py-3 rounded-tl-xl rounded-bl-xl">Section</th>
-                    <th className="px-4 py-3 rounded-tr-xl rounded-br-xl text-right">Students</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {classStrength.length === 0 ? (
-                    <tr>
-                      <td colSpan={2} className="px-4 py-8 text-center text-slate-400">No classes configured</td>
-                    </tr>
-                  ) : classStrength.map((c) => (
-                    <tr key={c.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50 transition-colors">
-                      <td className="px-4 py-3 font-medium text-slate-800">{c.name}</td>
-                      <td className="px-4 py-3 text-right">{c.count}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="mt-6">
+              <p className="text-4xl font-black tracking-tighter text-zinc-950 dark:text-white">{metrics.totalStudents}</p>
+              <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-2">Active enrollments</p>
             </div>
-          </section>
+          </PremiumCard>
+
+          <PremiumCard variants={itemVariants} className="hover:-translate-y-1" innerClassName="p-6 md:p-8 cursor-pointer">
+            <div className="flex justify-between items-start">
+              <p className="text-sm font-semibold text-zinc-500 dark:text-white/50 tracking-wide uppercase">Present Today</p>
+              <div className="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-white/10 flex items-center justify-center">
+                <ClipboardCheck className="w-5 h-5 text-zinc-900 dark:text-white" />
+              </div>
+            </div>
+            <div className="mt-6">
+              <p className="text-4xl font-black tracking-tighter text-zinc-950 dark:text-white">{metrics.presentToday}</p>
+              <p className="text-xs font-bold text-zinc-500 dark:text-white/40 mt-2">out of {metrics.totalStudents}</p>
+            </div>
+          </PremiumCard>
+
+          <PremiumCard variants={itemVariants} className="hover:-translate-y-1" innerClassName="p-6 md:p-8 cursor-pointer">
+            <div className="flex justify-between items-start">
+              <p className="text-sm font-semibold text-zinc-500 dark:text-white/50 tracking-wide uppercase">Fee Status</p>
+              <div className="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-white/10 flex items-center justify-center">
+                <IndianRupee className="w-5 h-5 text-zinc-900 dark:text-white" />
+              </div>
+            </div>
+            <div className="mt-6">
+              <p className="text-2xl font-black tracking-tighter text-zinc-950 dark:text-white flex items-center gap-1.5">
+                <span className="text-zinc-950 dark:text-white">₹{metrics.feeCollected.toLocaleString()}</span>
+                <span className="text-base text-zinc-400 dark:text-white/30 font-semibold">/ ₹{metrics.feePending.toLocaleString()}</span>
+              </p>
+              <p className="text-xs font-bold text-zinc-500 dark:text-white/40 mt-2">Collected vs Pending</p>
+            </div>
+          </PremiumCard>
+
+          <PremiumCard variants={itemVariants} glow className="hover:-translate-y-1" innerClassName="p-6 md:p-8 cursor-pointer">
+            <div className="flex justify-between items-start">
+              <p className="text-sm font-semibold text-zinc-500 dark:text-white/50 tracking-wide uppercase">Active Buses</p>
+              <div className="w-10 h-10 rounded-xl bg-orbitus-gold/20 flex items-center justify-center border border-orbitus-gold/30">
+                <Bus className="w-5 h-5 text-orbitus-gold" />
+              </div>
+            </div>
+            <div className="mt-6">
+              <p className="text-4xl font-black tracking-tighter text-zinc-950 dark:text-white">{metrics.activeBuses}</p>
+              <p className="text-xs font-bold text-orbitus-gold mt-2">On route right now</p>
+            </div>
+          </PremiumCard>
         </div>
 
-        {/* RIGHT COLUMN */}
-        <div className="space-y-6">
-          {/* QUICK ACTIONS */}
-          <section className="rounded-2xl bg-[#103d42] text-white p-6 shadow-lg">
-            <p className="text-emerald-200 text-sm font-bold mb-4">QUICK ACTIONS</p>
-            <div className="space-y-3">
-              <button onClick={() => router.push("/admin/students")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
-                Student Management <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
-              </button>
-              <button onClick={() => router.push("/admin/comms")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
-                Communication Center <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
-              </button>
-              <button onClick={() => router.push("/admin/reports")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
-                Reports & Analytics <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
-              </button>
-              <button onClick={() => router.push("/admin/teachers")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
-                Staff Management <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
-              </button>
-              <button onClick={() => router.push("/admin/fees")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
-                Fee & Finance <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
-              </button>
-              <button onClick={() => router.push("/admin/academics")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
-                Academics & Exams <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
-              </button>
-              <button onClick={() => router.push("/admin/system")} className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-bold text-left">
-                System Governance & Backup <ArrowLeft className="w-4 h-4" style={{transform: "rotate(135deg)"}} />
-              </button>
-            </div>
-          </section>
-
-          {/* RECENT ACTIVITY FEED */}
-          <section className="rounded-2xl bg-white/80 backdrop-blur-md border border-slate-200/60 p-6">
-            <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <Activity className="w-5 h-5 text-slate-400" />
-              Activity Feed
-            </h2>
-            <div className="space-y-4">
-              {activities.length === 0 ? (
-                <p className="text-sm text-slate-500 text-center py-4">No recent activity.</p>
-              ) : activities.map((log) => (
-                <div key={log.id} className="flex gap-3 text-sm">
-                  <div className="mt-0.5 shrink-0">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                  </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* EXCEPTION ALERTS PANEL */}
+          <div className="lg:col-span-2 space-y-8">
+            <PremiumCard variants={itemVariants}>
+              <div className="flex items-center gap-3 font-black text-zinc-950 dark:text-white text-lg tracking-tight mb-8">
+                <ShieldAlert className="w-6 h-6 text-amber-500" strokeWidth={2.5} /> Attention Required
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="flex items-center justify-between p-5 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20 transition-all hover:scale-[1.02]">
                   <div>
-                    <p className="font-medium text-slate-800">{log.action}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{log.resource} • {new Date(log.created_at).toLocaleTimeString()}</p>
+                    <p className="text-sm font-bold text-amber-900 dark:text-amber-400">Students Absent</p>
+                    <p className="text-xs font-medium text-amber-700/70 dark:text-amber-500 mt-1">Need to verify leave</p>
                   </div>
+                  <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{exceptions.absentToday}</div>
                 </div>
-              ))}
-            </div>
-          </section>
+
+                <div className="flex items-center justify-between p-5 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-100 dark:border-rose-500/20 transition-all hover:scale-[1.02]">
+                  <div>
+                    <p className="text-sm font-bold text-rose-900 dark:text-rose-400">Unresolved Incidents</p>
+                    <p className="text-xs font-medium text-rose-700/70 dark:text-rose-500 mt-1">Awaiting action</p>
+                  </div>
+                  <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{exceptions.unresolvedIncidents}</div>
+                </div>
+
+                <div className="flex items-center justify-between p-5 rounded-2xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200 dark:border-white/10 transition-all hover:scale-[1.02]">
+                  <div>
+                    <p className="text-sm font-bold text-zinc-900 dark:text-white">Pending Approvals</p>
+                    <p className="text-xs font-medium text-zinc-500 dark:text-white/40 mt-1">Leaves, documents</p>
+                  </div>
+                  <div className="text-2xl font-black text-zinc-700 dark:text-white/80">{exceptions.pendingApprovals}</div>
+                </div>
+
+                <div className="flex items-center justify-between p-5 rounded-2xl bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/20 transition-all hover:scale-[1.02]">
+                  <div>
+                    <p className="text-sm font-bold text-blue-900 dark:text-blue-400">Buses Delayed</p>
+                    <p className="text-xs font-medium text-blue-700/70 dark:text-blue-500 mt-1">Check telemetry</p>
+                  </div>
+                  <div className="text-2xl font-black text-blue-600 dark:text-blue-400">{exceptions.busesDelayed}</div>
+                </div>
+              </div>
+            </PremiumCard>
+
+            {/* CLASS-WISE STRENGTH TABLE */}
+            <PremiumCard variants={itemVariants}>
+              <div className="flex items-center gap-3 font-black text-zinc-950 dark:text-white text-lg tracking-tight mb-8">
+                <Users className="w-6 h-6 text-zinc-900 dark:text-white" strokeWidth={2.5} /> Class Strength
+              </div>
+              <div className="overflow-x-auto rounded-[1.25rem] border border-zinc-200 dark:border-white/10">
+                <table className="w-full text-left text-sm text-zinc-600 dark:text-white/60">
+                  <thead className="bg-zinc-50 dark:bg-white/[0.02] font-semibold">
+                    <tr>
+                      <th className="px-6 py-4">Section</th>
+                      <th className="px-6 py-4 text-right">Students</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-200 dark:divide-white/5 bg-white dark:bg-transparent">
+                    {classStrength.length === 0 ? (
+                      <tr>
+                        <td colSpan={2} className="px-6 py-10 text-center text-zinc-400 dark:text-white/40 font-medium">No classes configured</td>
+                      </tr>
+                    ) : classStrength.map((c) => (
+                      <tr key={c.id} className="hover:bg-zinc-50/50 dark:hover:bg-white/[0.01] transition-colors">
+                        <td className="px-6 py-4 font-semibold text-zinc-900 dark:text-white">{c.name}</td>
+                        <td className="px-6 py-4 text-right font-medium">{c.count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </PremiumCard>
+          </div>
+
+          {/* RIGHT COLUMN */}
+          <div className="space-y-8">
+            {/* QUICK ACTIONS */}
+            <PremiumCard variants={itemVariants} className="ring-0 dark:ring-0" innerClassName="bg-zinc-950 dark:bg-zinc-950 p-6 shadow-2xl hover:bg-zinc-950 dark:hover:bg-zinc-950">
+              <p className="text-orbitus-gold text-xs font-black tracking-widest uppercase mb-6 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-orbitus-gold" />
+                Quick Actions
+              </p>
+              <div className="space-y-3">
+                {[
+                  { label: "Student Management", href: "/admin/students" },
+                  { label: "Communication Center", href: "/admin/comms" },
+                  { label: "Reports & Analytics", href: "/admin/reports" },
+                  { label: "Staff Management", href: "/admin/teachers" },
+                  { label: "Fee & Finance", href: "/admin/fees" },
+                  { label: "Academics & Exams", href: "/admin/academics" },
+                  { label: "System Governance", href: "/admin/system" },
+                ].map((action, i) => (
+                  <button key={i} onClick={() => router.push(action.href)} className="group w-full flex items-center justify-between px-5 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 transition-all duration-300 text-sm font-semibold text-left text-white active:scale-95">
+                    {action.label} 
+                    <ArrowLeft className="w-4 h-4 text-white/40 group-hover:text-white transition-all duration-300 group-hover:translate-x-1" style={{transform: "rotate(135deg)"}} />
+                  </button>
+                ))}
+              </div>
+            </PremiumCard>
+
+            {/* RECENT ACTIVITY FEED */}
+            <PremiumCard variants={itemVariants}>
+              <div className="flex items-center gap-3 font-black text-zinc-950 dark:text-white text-lg tracking-tight mb-8">
+                <Activity className="w-6 h-6 text-zinc-900 dark:text-white" strokeWidth={2.5} /> Activity Feed
+              </div>
+              <div className="space-y-5">
+                {activities.length === 0 ? (
+                  <p className="text-sm font-medium text-zinc-500 dark:text-white/40 text-center py-6">No recent activity.</p>
+                ) : activities.map((log) => (
+                  <div key={log.id} className="flex gap-4 text-sm group">
+                    <div className="mt-1 shrink-0">
+                      <div className="w-2.5 h-2.5 rounded-full bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,0.5)] transition-transform duration-300 group-hover:scale-125" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-zinc-900 dark:text-white tracking-tight">{log.action}</p>
+                      <p className="text-xs font-medium text-zinc-500 dark:text-white/50 mt-1">{log.resource} • {new Date(log.created_at).toLocaleTimeString()}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </PremiumCard>
+          </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

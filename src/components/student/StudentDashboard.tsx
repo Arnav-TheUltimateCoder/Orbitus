@@ -8,6 +8,9 @@ import { ArrowLeft, BookOpen, Bus, Calendar, CheckCircle, Clock3, FileText, Layo
 const DEMO_STUDENT_ID = "st000000-0000-0000-0000-000000000001";
 const DEMO_SECTION_ID = "s0000000-0000-0000-0000-00000000009b";
 
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { motion } from "framer-motion";
+
 export function StudentDashboard() {
   const { setRole } = useCampusStore();
   const [loading, setLoading] = useState(true);
@@ -123,195 +126,213 @@ export function StudentDashboard() {
     setAssignments(assignments.map(a => a.id === id ? { ...a, status: "submitted" } : a));
   };
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: { staggerChildren: 0.1 }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.32, 0.72, 0, 1] as const } }
+  };
+
   return (
-    <div className="max-w-7xl mx-auto space-y-8 p-4 md:p-8">
+    <div className="max-w-[1600px] mx-auto space-y-12 p-4 md:p-8 lg:px-12 xl:px-16 animate-in fade-in duration-1000">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200/50 dark:border-white/5 pb-8">
         <div>
-          <button onClick={() => setRole("landing")} className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 mb-3">
+          <button onClick={() => setRole("landing")} className="inline-flex items-center gap-1.5 text-xs font-bold text-orbitus-gold hover:text-orbitus-gold/80 mb-4 transition-colors">
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Orbitus
           </button>
-          <h1 className="text-3xl font-black tracking-tight text-slate-950">Student Hub</h1>
-          <p className="mt-1 text-sm text-slate-500">Your day, your next step, and the support behind it.</p>
+          <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-zinc-950 dark:text-white">Student Hub</h1>
+          <p className="mt-2 text-base text-zinc-500 dark:text-white/50">Your day, your next step, and the support behind it.</p>
         </div>
-        <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold inline-flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> Live workspace
+        <div className="px-4 py-2.5 rounded-full bg-orbitus-gold/10 border border-orbitus-gold/20 text-orbitus-gold text-xs font-bold inline-flex items-center gap-2 shadow-[0_0_15px_rgba(212,175,55,0.15)]">
+          <span className="w-2 h-2 rounded-full bg-orbitus-gold animate-pulse" /> Live workspace
         </div>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-64 text-slate-400">Loading your workspace...</div>
+        <div className="flex items-center justify-center h-64 text-zinc-400 dark:text-white/40 font-medium">Loading your workspace...</div>
       ) : (
-        <div className="grid lg:grid-cols-12 gap-6">
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="grid lg:grid-cols-12 gap-8"
+        >
           
           {/* Main Column */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-8 space-y-8">
             
             {/* TODAY'S BRIEFING */}
-            <section className="rounded-2xl backdrop-blur bg-white/80 border border-slate-200/60 p-6 shadow-sm">
-              <div className="flex items-center gap-2 font-black text-slate-900 mb-6">
-                <Clock3 className="w-5 h-5 text-emerald-600" /> Today&apos;s Briefing
+            <PremiumCard variants={itemVariants} glow>
+              <div className="flex items-center gap-3 font-black text-zinc-950 dark:text-white text-lg tracking-tight mb-8">
+                <Clock3 className="w-6 h-6 text-emerald-600 dark:text-orbitus-gold" strokeWidth={2.5} /> Today&apos;s Briefing
               </div>
-              <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-5">
                 {timetable.length > 0 ? timetable.map((slot, i) => (
-                  <div key={i} className={`p-4 rounded-xl border ${i === 0 ? "bg-emerald-50 border-emerald-200 ring-1 ring-emerald-500/20" : "bg-slate-50 border-slate-100"}`}>
-                    <div className="flex justify-between items-start mb-2">
-                      <span className={`text-xs font-bold px-2 py-1 rounded-md ${i === 0 ? "bg-emerald-200 text-emerald-900" : "bg-slate-200 text-slate-700"}`}>
+                  <div key={i} className={`p-5 rounded-2xl border transition-all duration-300 hover:scale-[1.02] ${i === 0 ? "bg-zinc-50 dark:bg-white/[0.03] border-zinc-200 dark:border-white/10" : "bg-transparent border-zinc-100 dark:border-white/5"}`}>
+                    <div className="flex justify-between items-start mb-3">
+                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${i === 0 ? "bg-zinc-950 text-white dark:bg-orbitus-gold dark:text-zinc-950" : "bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-white/60"}`}>
                         Period {slot.period_num}
                       </span>
-                      <span className="text-xs font-medium text-slate-500">{slot.start_time}</span>
+                      <span className="text-xs font-semibold text-zinc-500 dark:text-white/40">{slot.start_time}</span>
                     </div>
-                    <h3 className="font-bold text-slate-900">{slot.subject?.name || "Subject"}</h3>
-                    <p className="text-sm text-slate-600 mt-1">{slot.room} • {slot.teacher?.full_name || "Staff"}</p>
+                    <h3 className="font-bold text-base text-zinc-950 dark:text-white tracking-tight">{slot.subject?.name || "Subject"}</h3>
+                    <p className="text-sm text-zinc-500 dark:text-white/50 mt-1.5">{slot.room} • {slot.teacher?.full_name || "Staff"}</p>
                   </div>
                 )) : (
-                  <p className="text-slate-500 text-sm">No classes scheduled for today.</p>
+                  <p className="text-zinc-500 dark:text-white/50 text-sm">No classes scheduled for today.</p>
                 )}
               </div>
-            </section>
+            </PremiumCard>
 
             {/* TWO COLUMNS: ASSIGNMENTS & QUIZZES */}
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid md:grid-cols-2 gap-8">
               
               {/* ASSIGNMENTS */}
-              <section className="rounded-2xl backdrop-blur bg-white/80 border border-slate-200/60 p-6 shadow-sm flex flex-col">
-                <div className="flex items-center gap-2 font-black text-slate-900 mb-6">
-                  <FileText className="w-5 h-5 text-blue-600" /> Assignments
+              <PremiumCard variants={itemVariants} className="h-full">
+                <div className="flex items-center gap-3 font-black text-zinc-950 dark:text-white text-lg tracking-tight mb-8">
+                  <FileText className="w-6 h-6 text-blue-600 dark:text-blue-400" strokeWidth={2.5} /> Assignments
                 </div>
-                <div className="space-y-3 flex-1">
+                <div className="space-y-4 flex-1">
                   {assignments.length > 0 ? assignments.map(a => (
-                    <div key={a.id} className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                    <div key={a.id} className="p-5 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02] flex justify-between items-center transition-all duration-300 hover:bg-white dark:hover:bg-white/5 shadow-sm">
                       <div>
-                        <h4 className="font-bold text-sm text-slate-900">{a.title}</h4>
-                        <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                          <Calendar className="w-3 h-3" /> Due {a.due_date}
+                        <h4 className="font-semibold text-sm text-zinc-950 dark:text-white">{a.title}</h4>
+                        <p className="text-xs font-medium text-zinc-500 dark:text-white/50 mt-1.5 flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5" /> Due {a.due_date}
                         </p>
                       </div>
                       {a.status === "submitted" ? (
-                        <span className="text-xs font-bold text-emerald-600 flex items-center gap-1 bg-emerald-50 px-2 py-1 rounded-md">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Done
+                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1.5 rounded-full">
+                          <CheckCircle2 className="w-4 h-4" /> Done
                         </span>
                       ) : (
-                        <button onClick={() => markAssignmentSubmitted(a.id)} className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
+                        <button onClick={() => markAssignmentSubmitted(a.id)} className="text-xs font-bold text-white bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 px-4 py-2 rounded-full transition-all duration-300 active:scale-95 shadow-sm">
                           Submit
                         </button>
                       )}
                     </div>
                   )) : (
-                    <p className="text-slate-500 text-sm">No pending assignments.</p>
+                    <p className="text-zinc-500 dark:text-white/50 text-sm">No pending assignments.</p>
                   )}
                 </div>
-              </section>
+              </PremiumCard>
 
               {/* QUIZ CENTER */}
-              <section className="rounded-2xl backdrop-blur bg-white/80 border border-slate-200/60 p-6 shadow-sm flex flex-col">
-                <div className="flex items-center gap-2 font-black text-slate-900 mb-6">
-                  <CheckCircle className="w-5 h-5 text-purple-600" /> Quiz Center
+              <PremiumCard variants={itemVariants} className="h-full">
+                <div className="flex items-center gap-3 font-black text-zinc-950 dark:text-white text-lg tracking-tight mb-8">
+                  <CheckCircle className="w-6 h-6 text-purple-600 dark:text-purple-400" strokeWidth={2.5} /> Quiz Center
                 </div>
-                <div className="space-y-3 flex-1">
+                <div className="space-y-4 flex-1">
                   {quizzes.length > 0 ? quizzes.map(q => (
-                    <div key={q.id} className="p-4 rounded-xl border border-slate-100 bg-slate-50/50">
-                      <div className="flex justify-between items-start">
-                        <h4 className="font-bold text-sm text-slate-900">{q.title}</h4>
+                    <div key={q.id} className="p-5 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02] transition-all duration-300 hover:bg-white dark:hover:bg-white/5 shadow-sm">
+                      <div className="flex justify-between items-start mb-4">
+                        <h4 className="font-semibold text-sm text-zinc-950 dark:text-white">{q.title}</h4>
                         {q.status === "completed" ? (
-                          <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">
+                          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 rounded-full">
                             {q.score}/{q.total}
                           </span>
                         ) : (
-                          <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-md">Pending</span>
+                          <span className="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 rounded-full">Pending</span>
                         )}
                       </div>
                       {q.status !== "completed" && (
-                        <button className="mt-3 w-full text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 py-2 rounded-lg transition-colors">
+                        <button className="w-full text-xs font-bold text-zinc-950 dark:text-white bg-zinc-100 dark:bg-white/10 hover:bg-zinc-200 dark:hover:bg-white/20 py-2.5 rounded-xl transition-all duration-300 active:scale-95">
                           Start Quiz
                         </button>
                       )}
                     </div>
                   )) : (
-                    <p className="text-slate-500 text-sm">No active quizzes.</p>
+                    <p className="text-zinc-500 dark:text-white/50 text-sm">No active quizzes.</p>
                   )}
                 </div>
-              </section>
+              </PremiumCard>
             </div>
           </div>
 
           {/* Sidebar Column */}
-          <div className="lg:col-span-4 space-y-6">
+          <div className="lg:col-span-4 space-y-8">
             
             {/* ATTENDANCE OVERVIEW */}
-            <section className="rounded-2xl backdrop-blur bg-white/80 border border-slate-200/60 p-6 shadow-sm">
-              <div className="flex items-center gap-2 font-black text-slate-900 mb-6">
-                <LayoutDashboard className="w-5 h-5 text-indigo-600" /> Attendance Overview
+            <PremiumCard variants={itemVariants}>
+              <div className="flex items-center gap-3 font-black text-zinc-950 dark:text-white text-lg tracking-tight mb-8">
+                <LayoutDashboard className="w-6 h-6 text-indigo-600 dark:text-indigo-400" strokeWidth={2.5} /> Attendance
               </div>
-              <div className="flex items-end gap-3 mb-6">
-                <span className="text-4xl font-black tracking-tight text-slate-900">{attendance.percentage}%</span>
-                <span className="text-sm font-medium text-slate-500 mb-1">this term</span>
+              <div className="flex items-end gap-3 mb-8">
+                <span className="text-5xl font-black tracking-tighter text-zinc-950 dark:text-white">{attendance.percentage}%</span>
+                <span className="text-sm font-semibold text-zinc-500 dark:text-white/50 mb-1.5 tracking-wide uppercase">this term</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="bg-emerald-50 rounded-lg p-2">
-                  <div className="text-lg font-black text-emerald-700">{attendance.present}</div>
-                  <div className="text-[10px] uppercase font-bold text-emerald-600">Present</div>
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div className="bg-emerald-50 dark:bg-emerald-500/10 rounded-2xl p-4 border border-emerald-100 dark:border-emerald-500/20">
+                  <div className="text-xl font-black text-emerald-700 dark:text-emerald-400 mb-1">{attendance.present}</div>
+                  <div className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-500 tracking-wider">Present</div>
                 </div>
-                <div className="bg-amber-50 rounded-lg p-2">
-                  <div className="text-lg font-black text-amber-700">{attendance.late}</div>
-                  <div className="text-[10px] uppercase font-bold text-amber-600">Late</div>
+                <div className="bg-amber-50 dark:bg-amber-500/10 rounded-2xl p-4 border border-amber-100 dark:border-amber-500/20">
+                  <div className="text-xl font-black text-amber-700 dark:text-amber-400 mb-1">{attendance.late}</div>
+                  <div className="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-500 tracking-wider">Late</div>
                 </div>
-                <div className="bg-rose-50 rounded-lg p-2">
-                  <div className="text-lg font-black text-rose-700">{attendance.absent}</div>
-                  <div className="text-[10px] uppercase font-bold text-rose-600">Absent</div>
+                <div className="bg-rose-50 dark:bg-rose-500/10 rounded-2xl p-4 border border-rose-100 dark:border-rose-500/20">
+                  <div className="text-xl font-black text-rose-700 dark:text-rose-400 mb-1">{attendance.absent}</div>
+                  <div className="text-[10px] uppercase font-bold text-rose-600 dark:text-rose-500 tracking-wider">Absent</div>
                 </div>
               </div>
-            </section>
+            </PremiumCard>
 
             {/* TRANSPORT */}
-            <section className="rounded-2xl backdrop-blur bg-white/80 border border-slate-200/60 p-6 shadow-sm">
-              <div className="flex items-center gap-2 font-black text-slate-900 mb-6">
-                <Bus className="w-5 h-5 text-amber-500" /> Transport
+            <PremiumCard variants={itemVariants}>
+              <div className="flex items-center gap-3 font-black text-zinc-950 dark:text-white text-lg tracking-tight mb-8">
+                <Bus className="w-6 h-6 text-amber-500 dark:text-amber-400" strokeWidth={2.5} /> Transport
               </div>
               {transport ? (
-                <div className="space-y-4">
-                  <div className="flex gap-3">
-                    <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
-                      <Bus className="w-5 h-5 text-amber-700" />
+                <div className="space-y-5">
+                  <div className="flex gap-4 items-center">
+                    <div className="w-12 h-12 rounded-[1rem] bg-amber-100 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 flex items-center justify-center shrink-0">
+                      <Bus className="w-6 h-6 text-amber-700 dark:text-amber-400" strokeWidth={2} />
                     </div>
                     <div>
-                      <p className="font-bold text-slate-900">{transport.route?.route_number || "Bus"}</p>
-                      <p className="text-sm text-slate-500">{transport.route?.route_name || "Route"}</p>
+                      <p className="font-bold text-zinc-950 dark:text-white text-base tracking-tight">{transport.route?.route_number || "Bus"}</p>
+                      <p className="text-sm font-medium text-zinc-500 dark:text-white/50">{transport.route?.route_name || "Route"}</p>
                     </div>
                   </div>
-                  <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
-                    <div className="flex items-center gap-2 mb-1">
-                      <MapPin className="w-4 h-4 text-slate-400" />
-                      <span className="text-sm font-bold text-slate-700">Pickup Stop</span>
+                  <div className="bg-zinc-50 dark:bg-white/[0.02] rounded-[1.25rem] p-5 border border-zinc-200 dark:border-white/10">
+                    <div className="flex items-center gap-2 mb-2">
+                      <MapPin className="w-4 h-4 text-zinc-400 dark:text-white/40" />
+                      <span className="text-xs font-bold text-zinc-600 dark:text-white/60 uppercase tracking-wider">Pickup Stop</span>
                     </div>
-                    <p className="text-sm text-slate-900 ml-6">{transport.stop?.stop_name}</p>
-                    <p className="text-xs text-slate-500 ml-6 mt-1">Scheduled: {transport.stop?.scheduled_time}</p>
+                    <p className="text-sm font-semibold text-zinc-950 dark:text-white ml-6">{transport.stop?.stop_name}</p>
+                    <p className="text-xs font-medium text-zinc-500 dark:text-white/50 ml-6 mt-1">Scheduled: {transport.stop?.scheduled_time}</p>
                   </div>
                 </div>
               ) : (
-                <p className="text-slate-500 text-sm">No transport assigned.</p>
+                <p className="text-zinc-500 dark:text-white/50 text-sm">No transport assigned.</p>
               )}
-            </section>
+            </PremiumCard>
 
             {/* NOTICES */}
-            <section className="rounded-2xl backdrop-blur bg-white/80 border border-slate-200/60 p-6 shadow-sm">
-              <div className="flex items-center gap-2 font-black text-slate-900 mb-6">
-                <AlertCircle className="w-5 h-5 text-rose-500" /> Notices
+            <PremiumCard variants={itemVariants}>
+              <div className="flex items-center gap-3 font-black text-zinc-950 dark:text-white text-lg tracking-tight mb-8">
+                <AlertCircle className="w-6 h-6 text-rose-500 dark:text-rose-400" strokeWidth={2.5} /> Notices
               </div>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {notices.length > 0 ? notices.map(n => (
-                  <div key={n.id} className="border-l-2 border-rose-400 pl-3">
-                    <h4 className="font-bold text-sm text-slate-900">{n.title}</h4>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">{n.content}</p>
+                  <div key={n.id} className="border-l-[3px] border-rose-400 dark:border-rose-500 pl-4">
+                    <h4 className="font-bold text-sm text-zinc-950 dark:text-white">{n.title}</h4>
+                    <p className="text-xs font-medium text-zinc-500 dark:text-white/50 mt-1.5 leading-relaxed line-clamp-2">{n.content}</p>
                   </div>
                 )) : (
-                  <p className="text-slate-500 text-sm">No new notices.</p>
+                  <p className="text-zinc-500 dark:text-white/50 text-sm">No new notices.</p>
                 )}
               </div>
-            </section>
+            </PremiumCard>
             
           </div>
-        </div>
+        </motion.div>
       )}
     </div>
   );
