@@ -13,7 +13,7 @@ const Stack = createNativeStackNavigator();
 const { width } = Dimensions.get('window');
 
 // Change this to your deployed Render URL or local IP (e.g., http://192.168.1.x:3000)
-const WEB_URL = 'http://localhost:3001'; 
+const WEB_URL = 'https://orbitus.onrender.com'; 
 
 // CSS injected into the web app to hide the web navigation so the Native navigation takes over seamlessly
 const INJECTED_JS = `

@@ -1,0 +1,46 @@
+name: Build Desktop Apps (Mac & Windows)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+        include:
+          - os: macos-latest
+            build_cmd: flutter build macos --release
+            artifact_name: orbitus-macOS
+            artifact_path: for-desktop/build/macos/Build/Products/Release/orbitus_desktop.app
+          - os: windows-latest
+            build_cmd: flutter build windows --release
+            artifact_name: orbitus-Windows
+            artifact_path: for-desktop/build/windows/x64/runner/Release
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Install dependencies
+        working-directory: ./for-desktop
+        run: flutter pub get
+
+      - name: Build Application
+        working-directory: ./for-desktop
+        run: ${{ matrix.build_cmd }}
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.artifact_path }}
