@@ -18,9 +18,9 @@ const nextConfig = {
   async redirects() {
     return [
       {
-        source: '/download',
-        destination: '/downloads',
-        permanent: true,
+        source: '/downloads',
+        destination: '/vault',
+        permanent: false,
       },
     ];
   },

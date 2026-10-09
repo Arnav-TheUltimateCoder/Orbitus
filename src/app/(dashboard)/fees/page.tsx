@@ -4,6 +4,8 @@ import { CreditCard, FileText, CheckCircle, AlertCircle, Loader2 } from "lucide-
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "../../../lib/supabase/client";
 import { useCampusStore } from "../../../context/CampusContext";
+import { PremiumCard } from "@/components/ui/PremiumCard";
+import { motion } from "framer-motion";
 
 export default function FeesPage() {
   const { userId, schoolId } = useCampusStore();
@@ -17,7 +19,6 @@ export default function FeesPage() {
       const supabase = createSupabaseBrowserClient();
       if (!supabase) return;
 
-      // 1. Get the parent's linked student
       const { data: parentLink } = await supabase
         .from('student_parents')
         .select('student_id')
@@ -26,7 +27,6 @@ export default function FeesPage() {
         .single();
 
       if (parentLink?.student_id) {
-        // 2. Fetch the active unpaid invoice
         const { data: invData } = await supabase
           .from('invoices')
           .select('*')
@@ -37,7 +37,6 @@ export default function FeesPage() {
 
         if (invData) {
           setInvoice(invData);
-          // 3. Fetch breakdown
           const { data: itemsData } = await supabase
             .from('invoice_items')
             .select('*')
@@ -52,89 +51,103 @@ export default function FeesPage() {
     fetchFees();
   }, [userId, schoolId]);
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: { staggerChildren: 0.1 }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.32, 0.72, 0, 1] as const } }
+  };
+
   if (loading) {
     return (
       <div className="flex h-[50vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
+        <Loader2 className="h-8 w-8 animate-spin text-orbitus-gold" />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Fee Management</h1>
-        <p className="text-sm text-gray-500">View upcoming dues and payment history.</p>
-      </div>
+    <div className="max-w-[1600px] mx-auto space-y-10 p-4 md:p-8 lg:px-12 xl:px-16 animate-in fade-in duration-1000">
+      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
+        <h1 className="text-4xl sm:text-5xl font-black text-zinc-950 dark:text-white tracking-tight">Fee Management</h1>
+        <p className="text-base text-zinc-500 dark:text-white/50 mt-2">View upcoming dues, payment history, and seamless checkouts.</p>
+      </motion.div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <motion.div variants={containerVariants} initial="hidden" animate="show" className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         {/* Active Dues Widget */}
-        <div className="col-span-1 flex flex-col rounded-xl border bg-white p-6 shadow-sm dark:border-white/10 dark:bg-orbitus-dark lg:col-span-2">
-          <div className="flex items-center justify-between border-b pb-4 dark:border-white/10">
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Current Dues</h2>
+        <PremiumCard variants={itemVariants} className="lg:col-span-2">
+          <div className="flex items-center justify-between border-b border-zinc-200 dark:border-white/10 pb-6">
+            <h2 className="text-lg font-bold text-zinc-900 dark:text-white">Current Dues</h2>
             {invoice ? (
-              <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700 dark:bg-rose-900/30 dark:text-rose-400">
+              <span className="rounded-full bg-rose-50 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">
                 Due: {new Date(invoice.due_date).toLocaleDateString()}
               </span>
             ) : (
-              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+              <span className="rounded-full bg-emerald-50 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
                 All Cleared
               </span>
             )}
           </div>
           
-          <div className="my-8 text-center">
-            <p className="text-sm text-gray-500">{invoice ? invoice.invoice_no : "No pending invoices"}</p>
-            <h3 className="text-5xl font-black text-gray-900 dark:text-white">
-              â‚¹{invoice ? invoice.total_amount.toLocaleString() : "0"}
+          <div className="my-12 text-center">
+            <p className="text-sm font-semibold uppercase tracking-widest text-zinc-500 dark:text-white/40 mb-4">{invoice ? invoice.invoice_no : "No pending invoices"}</p>
+            <h3 className="text-6xl font-black tracking-tighter text-zinc-950 dark:text-white">
+              ₹{invoice ? invoice.total_amount.toLocaleString() : "0"}
             </h3>
           </div>
 
           {invoice && (
-            <div className="mt-auto flex flex-col gap-3 sm:flex-row">
-              <button className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 py-3 font-bold text-white transition-colors hover:bg-emerald-700">
+            <div className="mt-auto flex flex-col gap-4 sm:flex-row border-t border-zinc-200 dark:border-white/10 pt-6">
+              <button className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-orbitus-gold py-4 text-sm font-bold text-zinc-950 transition-all hover:bg-orbitus-gold/90 shadow-[0_0_20px_rgba(212,175,55,0.2)]">
                 <CreditCard className="h-5 w-5" /> Pay Now (0% UPI Fee)
               </button>
-              <button className="flex items-center justify-center gap-2 rounded-lg border py-3 px-6 font-bold text-gray-600 hover:bg-gray-50 dark:border-white/10 dark:text-gray-300 dark:hover:bg-gray-800">
+              <button className="flex items-center justify-center gap-2 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.02] py-4 px-8 text-sm font-bold text-zinc-600 dark:text-white/70 hover:bg-zinc-100 dark:hover:bg-white/5 transition-all">
                 View Invoice
               </button>
             </div>
           )}
-        </div>
+        </PremiumCard>
 
         {/* Breakdown */}
-        <div className="flex flex-col rounded-xl border bg-white p-6 shadow-sm dark:border-white/10 dark:bg-orbitus-dark">
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white border-b pb-4 dark:border-white/10">Fee Breakdown</h2>
-          <div className="mt-4 space-y-4">
+        <PremiumCard variants={itemVariants}>
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-white border-b border-zinc-200 dark:border-white/10 pb-6">Fee Breakdown</h2>
+          <div className="mt-6 space-y-5">
             {invoiceItems.length > 0 ? invoiceItems.map(item => (
               <div key={item.id} className="flex justify-between text-sm">
-                <span className="text-gray-600 dark:text-white/50">{item.title}</span>
-                <span className="font-bold text-gray-900 dark:text-white">â‚¹{item.amount.toLocaleString()}</span>
+                <span className="text-zinc-600 dark:text-white/60 font-medium">{item.title}</span>
+                <span className="font-bold text-zinc-950 dark:text-white">₹{item.amount.toLocaleString()}</span>
               </div>
             )) : (
-              <p className="text-sm text-gray-500">No items to display.</p>
+              <p className="text-sm text-zinc-500 dark:text-white/40 font-medium">No items to display.</p>
             )}
             
             {invoice && (
-              <div className="flex justify-between border-t pt-4 text-sm dark:border-white/10">
-                <span className="font-bold text-gray-900 dark:text-white">Total Amount</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">â‚¹{invoice.total_amount.toLocaleString()}</span>
+              <div className="flex justify-between border-t border-zinc-200 dark:border-white/10 pt-5 text-sm">
+                <span className="font-bold text-zinc-900 dark:text-white uppercase tracking-wider">Total</span>
+                <span className="font-black text-orbitus-gold text-lg">₹{invoice.total_amount.toLocaleString()}</span>
               </div>
             )}
           </div>
-        </div>
-      </div>
+        </PremiumCard>
+      </motion.div>
 
       {/* Payment History */}
-      <div className="rounded-xl border bg-white shadow-sm dark:border-white/10 dark:bg-orbitus-dark">
-        <div className="border-b p-4 dark:border-white/10">
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white">Payment History</h2>
-        </div>
-        <div className="divide-y dark:divide-neutral-800 p-8 text-center">
-          <p className="text-gray-500">No previous payments found for this academic year.</p>
-        </div>
-      </div>
+      <motion.div variants={containerVariants} initial="hidden" animate="show">
+        <PremiumCard variants={itemVariants}>
+          <div className="border-b border-zinc-200 dark:border-white/10 pb-6 mb-6">
+            <h2 className="text-lg font-bold text-zinc-900 dark:text-white">Payment History</h2>
+          </div>
+          <div className="p-12 text-center border border-dashed border-zinc-200 dark:border-white/10 rounded-2xl bg-zinc-50/50 dark:bg-white/[0.01]">
+            <p className="text-zinc-500 dark:text-white/40 font-medium">No previous payments found for this academic year.</p>
+          </div>
+        </PremiumCard>
+      </motion.div>
     </div>
   );
 }
-

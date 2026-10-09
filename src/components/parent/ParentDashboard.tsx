@@ -5,6 +5,7 @@ import ParentTransitCard from "@/components/transit/ParentTransitCard";
 import AcademicFeedCard from "@/components/parent/AcademicFeedCard";
 import FeeLedgerCard from "@/components/billing/FeeLedgerCard";
 import NoticeBulletinCard from "@/components/parent/NoticeBulletinCard";
+import GateActivityCard from "@/components/parent/GateActivityCard";
 import { ReportCardModal } from "@/components/admin/StudentModals";
 import { FileText, Calendar, MessageCircle, CheckCircle2, X, Send } from "lucide-react";
 import { PremiumCard } from "@/components/ui/PremiumCard";
@@ -111,6 +112,11 @@ export default function ParentDashboard() {
         {/* Bento Panel D: School Notice Bulletin & Attendance */}
         <motion.div variants={itemVariants} className="lg:col-span-7 flex flex-col h-full">
           <NoticeBulletinCard />
+        </motion.div>
+
+        {/* Bento Panel E: Gate Activity (IoT Sync) */}
+        <motion.div variants={itemVariants} className="lg:col-span-5 flex flex-col h-full">
+          <GateActivityCard />
         </motion.div>
       </motion.div>
 

@@ -6,6 +6,7 @@ import { useCampusStore } from "../../../context/CampusContext";
 import { createSupabaseBrowserClient } from "../../../lib/supabase/client";
 import OneSignalPreferences from "@/components/notifications/OneSignalPreferences";
 import { motion } from "framer-motion";
+import { PremiumCard } from "@/components/ui/PremiumCard";
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("profile");
@@ -119,9 +120,9 @@ export default function SettingsPage() {
         </motion.div>
 
         {/* Right Content Area */}
-        <motion.div 
-          initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} transition={{delay: 0.2}}
-          className="flex-1 rounded-[2rem] border border-zinc-200 dark:border-white/5 bg-white/50 dark:bg-[#0a0a0a]/50 p-6 sm:p-8 backdrop-blur-3xl shadow-sm relative min-h-[500px]"
+        <PremiumCard 
+          className="flex-1 relative min-h-[500px]"
+          innerClassName="p-6 sm:p-8"
         >
           {loading ? (
             <div className="absolute inset-0 flex items-center justify-center">
@@ -239,7 +240,7 @@ export default function SettingsPage() {
               )}
             </>
           )}
-        </motion.div>
+        </PremiumCard>
       </div>
     </div>
   );

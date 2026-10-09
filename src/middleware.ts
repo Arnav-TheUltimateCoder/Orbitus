@@ -46,7 +46,7 @@ export async function middleware(request: NextRequest) {
   const isPublicApi = PUBLIC_API.has(pathname);
   
   // Public routes that don't require authentication
-  const PUBLIC_ROUTES = ["/", "/maintenance", "/forbidden", "/register"];
+  const PUBLIC_ROUTES = ["/", "/maintenance", "/forbidden", "/register", "/download"];
   const isAuthRoute = pathname.startsWith("/auth/");
   const isWorkerRoute = pathname === "/OneSignalSDKWorker.js" || pathname.endsWith(".js") || pathname.endsWith(".json");
   const isPublicRoute = PUBLIC_ROUTES.includes(pathname) || isAuthRoute || isWorkerRoute;

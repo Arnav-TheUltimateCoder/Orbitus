@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCampusStore } from "@/context/CampusContext";
 import { 
@@ -17,7 +17,7 @@ function PremiumCard({ children, className = "", delay = 0 }: { children: React.
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.8, delay: delay, ease: [0.21, 0.47, 0.32, 0.98] }}
-      className={`group relative rounded-[2rem] border border-gray-200 dark:border-white/5 bg-white/50 dark:bg-[#0a0a0a]/50 p-6 sm:p-8 transition-transform duration-700 ease-out hover:dark:border-white/10 backdrop-blur-3xl ${className}`}
+      className={`group relative rounded-[2rem] border border-black/[0.04] dark:border-white/5 bg-white/90 dark:bg-[#0a0a0a]/50 p-6 sm:p-8 transition-transform duration-700 ease-out hover:dark:border-white/10 backdrop-blur-3xl shadow-[0_12px_32px_-8px_rgba(0,0,0,0.03)] dark:shadow-none ${className}`}
     >
       <div className="pointer-events-none absolute -top-24 -right-24 h-48 w-48 rounded-full bg-orbitus-gold/5 blur-[80px] transition-opacity duration-500 group-hover:opacity-100 opacity-0" />
       {children}
@@ -36,36 +36,36 @@ function BentoActionCard({ icon: Icon, label, description, href = "/dashboard", 
       transition={{ duration: 0.5, delay: delay, ease: [0.21, 0.47, 0.32, 0.98] }}
       className={`group relative w-full flex flex-col justify-between overflow-hidden rounded-[1.5rem] border p-6 text-left transition-all duration-700 ease-out hover:scale-[1.03] active:scale-[0.98] ${
       highlight 
-        ? "border-gray-300 dark:border-orbitus-gold/30 bg-gray-50 dark:bg-orbitus-gold/[0.03] shadow-[0_0_20px_-5px_rgba(212,175,55,0.15)]" 
-        : "border-gray-200 dark:border-white/5 bg-transparent hover:bg-gray-50/50 hover:dark:bg-white/[0.04]"
+        ? "border-amber-500/30 dark:border-orbitus-gold/30 bg-[#FDF8ED]/70 dark:bg-orbitus-gold/[0.03] shadow-[0_0_20px_-5px_rgba(212,175,55,0.15)]" 
+        : "border-black/[0.04] dark:border-white/5 bg-white/80 dark:bg-transparent hover:bg-zinc-50 dark:hover:bg-white/[0.04] shadow-[0_2px_8px_rgba(0,0,0,0.02)] dark:shadow-none"
     } ${className}`}>
       
       {highlight && (
-         <span className="hidden md:block absolute -right-[4px] top-1/2 -translate-y-1/2 h-[6px] w-[6px] rounded-full bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,1)]" />
+         <span className="hidden md:block absolute -right-[4px] top-1/2 -translate-y-1/2 h-[6px] w-[6px] rounded-full bg-[#946E1E] dark:bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,1)]" />
       )}
 
       {/* Glow Effect */}
       <div className={`absolute -right-8 -top-8 h-32 w-32 rounded-full blur-[40px] transition-opacity duration-500 ${
-        highlight ? "bg-orbitus-gold/20 opacity-0 group-hover:opacity-100" : "bg-white/10 opacity-0 group-hover:opacity-100"
+        highlight ? "bg-amber-500/15 dark:bg-orbitus-gold/20 opacity-0 group-hover:opacity-100" : "bg-zinc-950/5 dark:bg-white/10 opacity-0 group-hover:opacity-100"
       }`} />
       
       <div className={`mb-6 inline-flex h-[42px] w-[42px] items-center justify-center rounded-[1rem] border transition-colors duration-500 ${
-        highlight ? "border-gray-300 dark:border-orbitus-gold/30 bg-white dark:bg-[#050505]" : "border-gray-200 dark:border-white/10 bg-white dark:bg-[#050505]"
+        highlight ? "border-amber-500/25 dark:border-orbitus-gold/30 bg-[#FDF8ED] dark:bg-[#050505]" : "border-black/[0.05] dark:border-white/10 bg-zinc-50 dark:bg-[#050505]"
       }`}>
-        <Icon strokeWidth={highlight ? 1.5 : 1} className={`h-5 w-5 ${highlight ? "text-gray-900 dark:text-orbitus-gold" : "text-gray-500 dark:text-white/60 group-hover:text-gray-900 dark:group-hover:text-white"}`} />
+        <Icon strokeWidth={highlight ? 1.5 : 1} className={`h-5 w-5 ${highlight ? "text-[#946E1E] dark:text-orbitus-gold" : "text-zinc-600 dark:text-white/60 group-hover:text-zinc-900 dark:group-hover:text-white"}`} />
       </div>
       
       <div className="relative z-10 mt-auto flex w-full items-end justify-between">
         <div>
-          <h3 className={`text-base font-medium tracking-tight ${highlight ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-white/90"}`}>
+          <h3 className={`text-base font-medium tracking-tight ${highlight ? "text-zinc-950 dark:text-white" : "text-zinc-800 dark:text-white/90"}`}>
             {label}
           </h3>
-          <p className={`mt-1.5 text-[11px] font-semibold tracking-wider uppercase ${highlight ? "text-gray-500 dark:text-orbitus-gold/70" : "text-gray-400 dark:text-white/50"}`}>
+          <p className={`mt-1.5 text-[11px] font-semibold tracking-wider uppercase ${highlight ? "text-amber-800 dark:text-orbitus-gold/70" : "text-zinc-400 dark:text-white/50"}`}>
             {description}
           </p>
         </div>
         <div className={`flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-500 group-hover:translate-x-1 ${
-          highlight ? "text-gray-900 dark:text-orbitus-gold" : "text-gray-400 dark:text-white/50"
+          highlight ? "text-[#946E1E] dark:text-orbitus-gold" : "text-zinc-400 dark:text-white/50"
         }`}>
           <ChevronRight strokeWidth={1.5} className="h-4 w-4" />
         </div>

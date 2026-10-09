@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { 
   MessageSquare, Home, BookOpen, Calendar, Bot, HardDrive, Settings, Bell, User, LogOut, 
   Users, CheckSquare, Bus, CreditCard, BarChart, ShieldAlert, GraduationCap, MapPin, 
-  Store, HelpCircle, Image as ImageIcon, Briefcase, FileText, AlertTriangle, UserPlus, FileSpreadsheet
+  Store, HelpCircle, Image as ImageIcon, Briefcase, FileText, AlertTriangle, UserPlus, FileSpreadsheet,
+  Vault
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCampusStore } from "@/context/CampusContext";
@@ -19,14 +20,14 @@ const NAV_MAP = {
     { icon: Home, label: "Home", href: "/dashboard" },
     { icon: Bot, label: "AI Studio", href: "/ai" },
     { icon: BookOpen, label: "Study Studio", href: "/study" },
-    { icon: HardDrive, label: "Downloads", href: "/downloads" },
+    { icon: Vault, label: "Vault", href: "/vault" },
     { icon: MessageSquare, label: "Teacher DM", href: "/chat" },
     { icon: Calendar, label: "Workspace", href: "/workspace" },
   ],
   teacher: [
     { icon: Home, label: "Home", href: "/dashboard" },
     { icon: Bot, label: "AI Studio", href: "/ai" },
-    { icon: HardDrive, label: "Downloads", href: "/downloads" },
+    { icon: Vault, label: "Vault", href: "/vault" },
     { icon: MessageSquare, label: "Comms", href: "/chat" },
     { icon: Users, label: "Students", href: "/students" },
     { icon: Briefcase, label: "Workspace", href: "/workspace" },
@@ -34,14 +35,14 @@ const NAV_MAP = {
   parent: [
     { icon: Home, label: "Home", href: "/dashboard" },
     { icon: Bot, label: "AI Studio", href: "/ai" },
-    { icon: HardDrive, label: "Downloads", href: "/downloads" },
+    { icon: Vault, label: "Vault", href: "/vault" },
     { icon: MessageSquare, label: "Communities", href: "/chat" },
     { icon: ShieldAlert, label: "Workspace", href: "/workspace" },
   ],
   admin: [
     { icon: Home, label: "Home", href: "/dashboard" },
     { icon: Bot, label: "AI Studio", href: "/ai" },
-    { icon: HardDrive, label: "Downloads", href: "/downloads" },
+    { icon: Vault, label: "Vault", href: "/vault" },
     { icon: Users, label: "Students", href: "/students" },
     { icon: MessageSquare, label: "Staff Comms", href: "/chat" },
     { icon: BarChart, label: "Workspace", href: "/workspace" },
@@ -88,8 +89,8 @@ export function DashboardSidebar() {
               className={cn(
                 "group relative flex flex-col md:h-[46px] md:w-[46px] items-center justify-center rounded-xl md:rounded-[1rem] transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]",
                 isActive 
-                  ? "text-orbitus-gold border border-orbitus-gold/20 dark:border-orbitus-gold/30 bg-orbitus-gold/[0.02] dark:bg-transparent shadow-[0_0_20px_-5px_rgba(212,175,55,0.1)] dark:shadow-[0_0_30px_-5px_rgba(212,175,55,0.15)]" 
-                  : "text-gray-400 dark:text-white/40 hover:text-gray-900 dark:hover:text-white border border-transparent"
+                  ? "text-[#946E1E] dark:text-orbitus-gold border-amber-500/30 dark:border-orbitus-gold/30 bg-amber-500/[0.08] dark:bg-transparent shadow-[0_0_20px_-5px_rgba(212,175,55,0.15)] dark:shadow-[0_0_30px_-5px_rgba(212,175,55,0.15)]" 
+                  : "text-zinc-400 dark:text-white/40 hover:text-zinc-900 dark:hover:text-white border border-transparent"
               )}
               title={item.label}
             >
@@ -101,7 +102,7 @@ export function DashboardSidebar() {
               {isActive && (
                 <motion.span 
                   layoutId="navTabDot"
-                  className="hidden md:block absolute -right-[4px] top-1/2 -translate-y-1/2 h-[6px] w-[6px] rounded-full bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,1)]"
+                  className="hidden md:block absolute -right-[4px] top-1/2 -translate-y-1/2 h-[6px] w-[6px] rounded-full bg-[#946E1E] dark:bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,1)]"
                   transition={{ type: "spring", stiffness: 300, damping: 25 }}
                 />
               )}
@@ -110,7 +111,7 @@ export function DashboardSidebar() {
         })}
       </nav>
 
-            {/* Settings, Profile & Logout */}
+      {/* Settings, Profile & Logout */}
       <div className="hidden md:flex w-full flex-col items-center gap-6 pt-8 mt-auto border-t border-gray-100 dark:border-white/5">
         
         {/* Profile Link */}
@@ -119,15 +120,15 @@ export function DashboardSidebar() {
           className={cn(
             "group relative flex h-[46px] w-[46px] items-center justify-center rounded-[1rem] transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]",
             pathname === "/profile" 
-              ? "text-orbitus-gold border border-orbitus-gold/20 dark:border-orbitus-gold/30 bg-orbitus-gold/[0.02] dark:bg-transparent shadow-[0_0_20px_-5px_rgba(212,175,55,0.1)] dark:shadow-[0_0_30px_-5px_rgba(212,175,55,0.15)]" 
-              : "text-gray-400 dark:text-white/40 hover:text-gray-900 dark:hover:text-white border border-transparent"
+              ? "text-[#946E1E] dark:text-orbitus-gold border-amber-500/30 dark:border-orbitus-gold/30 bg-amber-500/[0.08] dark:bg-transparent shadow-[0_0_20px_-5px_rgba(212,175,55,0.15)] dark:shadow-[0_0_30px_-5px_rgba(212,175,55,0.15)]" 
+              : "text-zinc-400 dark:text-white/40 hover:text-zinc-900 dark:hover:text-white border border-transparent"
           )}
         >
           <User strokeWidth={pathname === "/profile" ? 1.5 : 1} className="h-[22px] w-[22px] transition-transform duration-700 group-hover:scale-110" />
           {pathname === "/profile" && (
             <motion.span 
               layoutId="navTabDot"
-              className="hidden md:block absolute -right-[4px] top-1/2 -translate-y-1/2 h-[6px] w-[6px] rounded-full bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,1)]"
+              className="hidden md:block absolute -right-[4px] top-1/2 -translate-y-1/2 h-[6px] w-[6px] rounded-full bg-[#946E1E] dark:bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,1)]"
               transition={{ type: "spring", stiffness: 300, damping: 25 }}
             />
           )}
@@ -139,15 +140,15 @@ export function DashboardSidebar() {
           className={cn(
             "group relative flex h-[46px] w-[46px] items-center justify-center rounded-[1rem] transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]",
             pathname === "/settings" 
-              ? "text-orbitus-gold border border-orbitus-gold/20 dark:border-orbitus-gold/30 bg-orbitus-gold/[0.02] dark:bg-transparent shadow-[0_0_20px_-5px_rgba(212,175,55,0.1)] dark:shadow-[0_0_30px_-5px_rgba(212,175,55,0.15)]" 
-              : "text-gray-400 dark:text-white/40 hover:text-gray-900 dark:hover:text-white border border-transparent"
+              ? "text-[#946E1E] dark:text-orbitus-gold border-amber-500/30 dark:border-orbitus-gold/30 bg-amber-500/[0.08] dark:bg-transparent shadow-[0_0_20px_-5px_rgba(212,175,55,0.15)] dark:shadow-[0_0_30px_-5px_rgba(212,175,55,0.15)]" 
+              : "text-zinc-400 dark:text-white/40 hover:text-zinc-900 dark:hover:text-white border border-transparent"
           )}
         >
           <Settings strokeWidth={pathname === "/settings" ? 1.5 : 1} className="h-[22px] w-[22px] transition-transform duration-700 group-hover:rotate-90" />
           {pathname === "/settings" && (
             <motion.span 
               layoutId="navTabDot"
-              className="hidden md:block absolute -right-[4px] top-1/2 -translate-y-1/2 h-[6px] w-[6px] rounded-full bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,1)]"
+              className="hidden md:block absolute -right-[4px] top-1/2 -translate-y-1/2 h-[6px] w-[6px] rounded-full bg-[#946E1E] dark:bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,1)]"
               transition={{ type: "spring", stiffness: 300, damping: 25 }}
             />
           )}

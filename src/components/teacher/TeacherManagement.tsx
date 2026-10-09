@@ -42,7 +42,7 @@ const DEMO_LEAVES: LeaveReq[] = [
   { id: "l2", user_id: "t1", leave_type: "medical", start_date: "2026-09-10", end_date: "2026-09-11", reason: "Medical appointment", status: "approved", created_at: "2026-09-09T08:00:00Z", user: { full_name: "Mrs. Nandini Rao" } },
 ];
 
-type TabId = "directory" | "attendance" | "leaves" | "timetable" | "performance";
+type TabId = "directory" | "attendance" | "leaves" | "timetable" | "performance" | "telemetry";
 
 export default function TeacherManagement() {
   const { setRole } = useCampusStore();
@@ -83,6 +83,7 @@ export default function TeacherManagement() {
     { id: "leaves", label: "Leave Management", icon: <Calendar className="w-4 h-4" />, badge: pendingLeaves.length || undefined },
     { id: "timetable", label: "Master Timetable", icon: <Clock className="w-4 h-4" /> },
     { id: "performance", label: "Performance", icon: <BarChart3 className="w-4 h-4" /> },
+    { id: "telemetry", label: "AI Telemetry", icon: <AlertCircle className="w-4 h-4" />, badge: 2 },
   ];
 
   const containerVariants = {
@@ -308,6 +309,73 @@ export default function TeacherManagement() {
                     </div>
                   </PremiumCard>
                 ))}
+              </div>
+            )}
+
+            {/* AI TELEMETRY */}
+            {activeTab === "telemetry" && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row gap-6">
+                  <PremiumCard variants={itemVariants} className="flex-1 border-rose-200 dark:border-rose-500/20">
+                    <div className="flex items-center gap-3 mb-6">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                        <AlertCircle className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-zinc-950 dark:text-white">High Risk Students</h3>
+                        <p className="text-xs text-zinc-500 dark:text-white/50">Predicted failing grade based on telemetry</p>
+                      </div>
+                    </div>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between p-4 rounded-xl border border-rose-100 dark:border-rose-500/10 bg-rose-50/50 dark:bg-rose-500/5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-rose-200 dark:bg-rose-500/20 flex items-center justify-center text-rose-800 dark:text-rose-300 font-bold text-xs">AS</div>
+                          <div>
+                            <p className="font-bold text-sm text-zinc-950 dark:text-white">Aryan Sharma</p>
+                            <p className="text-[10px] text-zinc-500 dark:text-white/50">Grade 9B</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs font-bold text-rose-600 dark:text-rose-400">88% Drop Risk</p>
+                          <p className="text-[10px] text-zinc-500 dark:text-white/50">Low Attendance, 3 Missed Assigns</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between p-4 rounded-xl border border-rose-100 dark:border-rose-500/10 bg-rose-50/50 dark:bg-rose-500/5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-rose-200 dark:bg-rose-500/20 flex items-center justify-center text-rose-800 dark:text-rose-300 font-bold text-xs">NK</div>
+                          <div>
+                            <p className="font-bold text-sm text-zinc-950 dark:text-white">Neha Kapoor</p>
+                            <p className="text-[10px] text-zinc-500 dark:text-white/50">Grade 10A</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs font-bold text-rose-600 dark:text-rose-400">75% Drop Risk</p>
+                          <p className="text-[10px] text-zinc-500 dark:text-white/50">Failed last 2 quizzes</p>
+                        </div>
+                      </div>
+                    </div>
+                  </PremiumCard>
+                  
+                  <PremiumCard variants={itemVariants} className="flex-1 border-orbitus-gold/20">
+                    <div className="flex items-center gap-3 mb-6">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-orbitus-gold/10 text-orbitus-gold">
+                        <BookOpen className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-zinc-950 dark:text-white">AI Learning Paths Generated</h3>
+                        <p className="text-xs text-zinc-500 dark:text-white/50">Automated interventions running</p>
+                      </div>
+                    </div>
+                    <div className="space-y-4">
+                      <div className="p-4 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5">
+                        <p className="text-sm text-zinc-600 dark:text-white/70 mb-2">
+                          <span className="font-bold text-zinc-950 dark:text-white">Orbitus AI</span> dispatched custom practice sheets to <strong>14 students</strong> who struggled with Thermodynamics.
+                        </p>
+                        <button className="text-xs font-bold text-orbitus-gold hover:underline">View Sent Materials →</button>
+                      </div>
+                    </div>
+                  </PremiumCard>
+                </div>
               </div>
             )}
           </motion.div>
