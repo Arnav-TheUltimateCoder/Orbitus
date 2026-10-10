@@ -273,41 +273,6 @@ export function StudentDashboard() {
           {/* Sidebar Column */}
           <div className="lg:col-span-4 space-y-8">
             
-            {/* IoT SMART WALLET & ID */}
-            <PremiumCard variants={itemVariants} className="overflow-hidden">
-              <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-3 font-black text-zinc-950 dark:text-white text-lg tracking-tight">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-orbitus-gold/20 text-orbitus-gold">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
-                  </div>
-                  Smart Wallet
-                </div>
-                <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-widest">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active
-                </div>
-              </div>
-              <div className="relative rounded-2xl bg-gradient-to-br from-zinc-900 to-black dark:from-white/10 dark:to-white/5 border border-zinc-800 dark:border-white/10 p-6 overflow-hidden shadow-xl">
-                <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-orbitus-gold/20 blur-2xl pointer-events-none" />
-                <p className="text-zinc-400 dark:text-white/50 text-xs font-medium uppercase tracking-widest mb-1">Cafeteria Balance</p>
-                <h3 className="text-4xl font-black text-white tracking-tighter">₹1,250</h3>
-                <div className="mt-6 flex items-center justify-between">
-                  <div className="text-white/80 font-mono text-sm tracking-widest">**** 9482</div>
-                  <div className="flex gap-1.5">
-                    <span className="w-6 h-6 rounded-full bg-white/20" />
-                    <span className="w-6 h-6 rounded-full bg-white/20 -ml-3" />
-                  </div>
-                </div>
-              </div>
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                <button className="flex items-center justify-center gap-2 py-3 rounded-xl bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 text-zinc-900 dark:text-white text-xs font-bold transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Add Funds
-                </button>
-                <button className="flex items-center justify-center gap-2 py-3 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-xs font-bold transition-colors shadow-sm">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 7h.01"/><path d="M17 7h.01"/><path d="M7 17h.01"/><path d="M17 17h.01"/></svg> Pay QR
-                </button>
-              </div>
-            </PremiumCard>
-
             {/* ATTENDANCE OVERVIEW */}
             <PremiumCard variants={itemVariants}>
               <div className="flex items-center gap-3 font-black text-zinc-950 dark:text-white text-lg tracking-tight mb-8">
