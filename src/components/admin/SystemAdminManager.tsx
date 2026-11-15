@@ -81,7 +81,7 @@ export default function SystemAdminManager() {
         {[
           { id: "security", label: "RBAC Permissions Matrix", icon: <Lock className="w-4 h-4" /> },
           { id: "backup", label: "Database Backup & Disaster Recovery", icon: <Database className="w-4 h-4" /> },
-          { id: "schools", label: "Multi-School Campus Registry", icon: <Building2 className="w-4 h-4" /> },
+          { id: "schools", label: "Multi-School Branch Registry", icon: <Building2 className="w-4 h-4" /> },
           { id: "session", label: "Academic Session & Terms", icon: <Calendar className="w-4 h-4" /> },
         ].map(t => (
           <button
@@ -114,7 +114,7 @@ export default function SystemAdminManager() {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-left text-slate-700 font-bold uppercase tracking-wider">
-                    <th className="px-4 py-3">Operating Module</th>
+                    <th className="px-4 py-3">School Feature</th>
                     <th className="px-4 py-3 text-center">Principal / Admin</th>
                     <th className="px-4 py-3 text-center">Teacher / Faculty</th>
                     <th className="px-4 py-3 text-center">Accountant / Bursar</th>
@@ -218,11 +218,11 @@ export default function SystemAdminManager() {
         <div className="p-6 rounded-2xl bg-white border border-slate-200 space-y-4">
           <div className="flex justify-between items-center">
             <div>
-              <h3 className="font-bold text-slate-900">Multi-Campus & Institution Registry</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Manage branch campuses with complete database tenant isolation.</p>
+              <h3 className="font-bold text-slate-900">Multi-School & Branch Registry</h3>
+              <p className="text-xs text-slate-500 mt-0.5">Manage branch schools with complete database isolation.</p>
             </div>
             <button onClick={() => setRole("register")} className="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-all">
-              Register New Campus
+              Register New School
             </button>
           </div>
 
@@ -250,7 +250,7 @@ export default function SystemAdminManager() {
                     onClick={() => setSelectedSchool(school.id)}
                     className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100"
                   >
-                    Switch to Campus
+                    Switch to School
                   </button>
                 )}
               </div>

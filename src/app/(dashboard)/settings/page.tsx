@@ -25,39 +25,58 @@ export default function SettingsPage() {
 
   useEffect(() => {
     async function loadProfile() {
-      if (!userId) {
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
         setLoading(false);
         return;
       }
-      const supabase = createSupabaseBrowserClient();
-      if (!supabase) return;
 
-      const { data: userData, error } = await supabase
-        .from('users')
-        .select('full_name, email, avatar_url')
-        .eq('id', userId)
-        .single();
-        
-      if (!error && userData) {
-        const parts = (userData.full_name || "Demo User").split(" ");
-        setProfile(p => ({
-          ...p,
-          firstName: parts[0] || "",
-          lastName: parts.slice(1).join(" ") || "",
-          email: userData.email || p.email,
-          avatarUrl: userData.avatar_url || ""
-        }));
+      const { data: { user } } = await supabase.auth.getUser();
+      const currentUserId = user?.id || userId;
+
+      if (!currentUserId && !user?.email) {
+        setLoading(false);
+        return;
       }
 
-      // Try to load student admission_no
-      const { data: studentData } = await supabase
-        .from('students')
-        .select('admission_no')
-        .eq('user_id', userId)
-        .single();
-        
-      if (studentData?.admission_no) {
-        setProfile(p => ({ ...p, admissionNo: studentData.admission_no }));
+      const userEmail = user?.email?.toLowerCase();
+      const metaName = user?.user_metadata?.full_name || user?.user_metadata?.name;
+      const metaAvatar = user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
+
+      // 1. Load from public.users table
+      const filter = currentUserId
+        ? `id.eq.${currentUserId},auth_id.eq.${currentUserId}${userEmail ? `,email.eq.${userEmail}` : ""}`
+        : `email.eq.${userEmail}`;
+
+      const { data: userRecords } = await supabase
+        .from('users')
+        .select('full_name, email, avatar_url')
+        .or(filter)
+        .limit(1);
+
+      const userData = userRecords?.[0];
+      const resolvedName = userData?.full_name || metaName || (userEmail ? userEmail.split('@')[0] : "Orbitus User");
+      const parts = resolvedName.split(" ");
+
+      setProfile(p => ({
+        ...p,
+        firstName: parts[0] || "",
+        lastName: parts.slice(1).join(" ") || "",
+        email: userData?.email || userEmail || p.email,
+        avatarUrl: userData?.avatar_url || metaAvatar || ""
+      }));
+
+      // Try to load student admission_no if applicable
+      if (currentUserId) {
+        const { data: studentData } = await supabase
+          .from('students')
+          .select('admission_no')
+          .eq('user_id', currentUserId)
+          .maybeSingle();
+          
+        if (studentData?.admission_no) {
+          setProfile(p => ({ ...p, admissionNo: studentData.admission_no }));
+        }
       }
       
       setLoading(false);
@@ -207,7 +226,7 @@ export default function SettingsPage() {
               {activeTab === "notifications" && (
                 <div className="animate-in fade-in slide-in-from-bottom-2">
                   <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">Notification Preferences</h2>
-                  <p className="mt-2 mb-6 text-sm text-zinc-500">Configure how and when you receive campus alerts on this device.</p>
+                  <p className="mt-2 mb-6 text-sm text-zinc-500">Configure how and when you receive school alerts on this device.</p>
                   
                   <div className="max-w-xl">
                     <OneSignalPreferences />

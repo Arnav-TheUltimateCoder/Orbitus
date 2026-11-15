@@ -14,7 +14,7 @@ type Message = {
 export function HeaderAIChat() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: "Hi! I am the Orbitus AI Assistant. How can I help you today?" }
+    { role: "assistant", content: "Hi! I am OrbAI, your academic copilot. Ask me any study question or school inquiry!" }
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -47,7 +47,7 @@ export function HeaderAIChat() {
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: newMessages, provider, groqModel: "llama-3.1-8b-instant" }),
+        body: JSON.stringify({ messages: newMessages, provider, groqModel: "llama-3.1-8b-instant", mode: "general" }),
       });
 
       const data = await res.json();
@@ -67,8 +67,8 @@ export function HeaderAIChat() {
         onClick={() => setIsOpen(!isOpen)}
         className="flex h-10 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-3 text-neutral-600 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
       >
-        <Sparkles className="h-5 w-5 text-emerald-500" />
-        <span className="hidden text-sm font-semibold sm:inline-block">Ask AI</span>
+        <Sparkles className="h-5 w-5 text-amber-500 dark:text-orbitus-gold" />
+        <span className="hidden text-sm font-semibold sm:inline-block">Ask OrbAI</span>
       </button>
 
       {isOpen && (
@@ -82,10 +82,10 @@ export function HeaderAIChat() {
             {/* Header */}
             <div className="flex items-center justify-between border-b p-3 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-[#946E1E] dark:bg-orbitus-gold/20 dark:text-orbitus-gold">
                   <Bot className="h-4 w-4" />
                 </div>
-                <h2 className="text-sm font-bold text-neutral-900 dark:text-white">Orbitus AI</h2>
+                <h2 className="text-sm font-bold text-neutral-900 dark:text-white">OrbAI Copilot</h2>
               </div>
               <select 
                 value={provider} 

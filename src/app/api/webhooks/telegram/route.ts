@@ -59,7 +59,7 @@ export async function POST(req: Request) {
       if (error || !student) {
         replyMessage = `⚠️ *Account Link Failed*\n\nWe couldn't match registration code \`${linkParam}\`. Please verify your code in the Orbitus portal.`;
       } else {
-        replyMessage = `✅ *Account Linked Successfully!*\n\nWelcome, *${student.first_name}* (\`${student.admission_no}\`). You will now receive instant attendance notices, campus passes, and login OTPs right here.`;
+        replyMessage = `✅ *Account Linked Successfully!*\n\nWelcome, *${student.first_name}* (\`${student.admission_no}\`). You will now receive instant attendance notices, school passes, and login OTPs right here.`;
       }
 
       if (botToken) {

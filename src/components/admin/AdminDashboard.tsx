@@ -296,7 +296,7 @@ export function AdminDashboard() {
                 <div className="flex items-center justify-between p-5 rounded-2xl bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/20 transition-all hover:scale-[1.02]">
                   <div>
                     <p className="text-sm font-bold text-blue-900 dark:text-blue-400">Buses Delayed</p>
-                    <p className="text-xs font-medium text-blue-700/70 dark:text-blue-500 mt-1">Check telemetry</p>
+                    <p className="text-xs font-medium text-blue-700/70 dark:text-blue-500 mt-1">Check route status</p>
                   </div>
                   <div className="text-2xl font-black text-blue-600 dark:text-blue-400">{exceptions.busesDelayed}</div>
                 </div>

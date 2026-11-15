@@ -1,0 +1,14 @@
+{
+  "name": "Orbitus",
+  "mode": "vendored",
+  "agents": [
+    "claude-code",
+    "cursor",
+    "gemini",
+    "antigravity",
+    "codex",
+    "copilot",
+    "copilot-vscode"
+  ],
+  "dependencies": {}
+}

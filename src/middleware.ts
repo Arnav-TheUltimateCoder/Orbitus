@@ -1,7 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import type { User } from "@supabase/supabase-js";
 
-const PUBLIC_API = new Set(["/api/health"]);
+const PUBLIC_API = new Set([
+  "/api/health",
+  "/api/auth/send-otp",
+  "/api/auth/verify-otp",
+  "/api/webhooks/telegram",
+  "/api/institutions/register",
+  "/api/institutions/approve",
+  "/api/institutions/status",
+]);
 
 export async function middleware(request: NextRequest) {
   if (
@@ -14,39 +23,34 @@ export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  let user: User | null = null;
 
-  if (!url || !key) {
-    const isApi = request.nextUrl.pathname.startsWith("/api/");
-    const isPublic = PUBLIC_API.has(request.nextUrl.pathname);
-    if (isApi && !isPublic && process.env.NEXT_PUBLIC_DEV_MODE !== "true") {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
-    return response;
+  if (url && key) {
+    const supabase = createServerClient(url, key, {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        },
+      },
+    });
+
+    const {
+      data: { user: verifiedUser },
+    } = await supabase.auth.getUser();
+    user = verifiedUser;
   }
-
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-      },
-    },
-  });
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
   const isApi = pathname.startsWith("/api/");
   const isPublicApi = PUBLIC_API.has(pathname);
   
   // Public routes that don't require authentication
-  const PUBLIC_ROUTES = ["/", "/maintenance", "/forbidden", "/register", "/download"];
+  const PUBLIC_ROUTES = ["/", "/portals", "/safety", "/apps", "/download", "/downloads", "/maintenance", "/forbidden", "/register", "/approval-pending"];
   const isAuthRoute = pathname.startsWith("/auth/");
   const isWorkerRoute = pathname === "/OneSignalSDKWorker.js" || pathname.endsWith(".js") || pathname.endsWith(".json");
   const isPublicRoute = PUBLIC_ROUTES.includes(pathname) || isAuthRoute || isWorkerRoute;
@@ -97,26 +101,23 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  const hasDemoCookie = request.cookies.get("orbitus_demo_role")?.value;
-  const hasSession = Boolean(user || hasDemoCookie);
-
   // Expose tenant slug to client if present
   if (tenantSlug) {
     // Setting a cookie makes it easily readable by client-side hooks like useCampusStore
     response.cookies.set("orbitus_tenant_slug", tenantSlug, { path: "/" });
   }
 
-  if (isApi && !isPublicApi && !hasSession) {
+  if (isApi && !isPublicApi && !user) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
 
   // Enforce session for all non-public routes
-  if (!isApi && !isPublicRoute && !hasSession) {
+  if (!isApi && !isPublicRoute && !user) {
     return NextResponse.redirect(new URL("/auth/login", request.url));
   }
 
   // If already logged in, redirect away from login page to dashboard
-  if (hasSession && pathname === "/auth/login") {
+  if (user && pathname === "/auth/login") {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
@@ -126,4 +127,3 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };
-

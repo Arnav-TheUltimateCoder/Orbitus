@@ -171,7 +171,7 @@ function VisitorsTab({ visitors }: { visitors: any[] }) {
                 Gate Pass
               </div>
               <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${v.status === 'checked_in' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-                {v.status === 'checked_in' ? 'Inside Campus' : 'Checked Out'}
+                {v.status === 'checked_in' ? 'Inside School' : 'Checked Out'}
               </span>
             </div>
             

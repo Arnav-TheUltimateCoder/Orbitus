@@ -151,7 +151,7 @@ export default function BetaLightModePage() {
                     <h2 className="text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">
                       Good morning, <span className="italic font-serif font-normal text-zinc-600">Arnav</span>
                     </h2>
-                    <p className="text-sm text-zinc-500 mt-1">Here is your campus pulse and transit telemetry for today.</p>
+                    <p className="text-sm text-zinc-500 mt-1">Here is your daily school schedule and bus tracking.</p>
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -203,7 +203,7 @@ export default function BetaLightModePage() {
                             { name: "Depot", time: "08:15", status: "completed" },
                             { name: "Sector 18 Hub", time: "08:32", status: "completed" },
                             { name: "Cyber City Crossing", time: "08:46", status: "current" },
-                            { name: "Orbitus Campus Main", time: "08:58", status: "upcoming" }
+                            { name: "Orbitus School Main", time: "08:58", status: "upcoming" }
                           ].map((stop, idx) => (
                             <div key={idx} className="relative z-10 flex flex-col items-center">
                               <div className={`h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-bold border-2 transition-all ${
@@ -403,18 +403,18 @@ export default function BetaLightModePage() {
                 <div className="flex flex-col items-center text-center pt-8 max-w-4xl mx-auto">
                   <div className="inline-flex items-center gap-2 rounded-full border border-amber-600/20 bg-[#FDF8ED] px-4 py-1.5 text-xs font-semibold tracking-widest uppercase text-[#946E1E] mb-8 shadow-sm">
                     <Sparkles className="h-3.5 w-3.5 text-[#946E1E]" />
-                    <span>The Next-Generation Campus OS</span>
+                    <span>The Modern School Platform</span>
                   </div>
 
                   <h1 className="text-6xl font-medium tracking-tighter sm:text-7xl md:text-8xl leading-[0.92] text-zinc-950">
-                    Digital Campus <br />
+                    School Management <br />
                     <span className="bg-gradient-to-b from-zinc-950 via-zinc-800 to-zinc-400 bg-clip-text text-transparent italic pr-4">
                       Perfected.
                     </span>
                   </h1>
 
                   <p className="mt-8 max-w-2xl text-lg font-normal leading-relaxed text-zinc-500 md:text-xl">
-                    Orbitus harmonizes academic intelligence, live school bus telemetry, zero-fee parent payments, and double-check security exits into a singular, fluid platform.
+                    Orbitus brings together classes, live bus tracking, parent payments, and gate security into one clear, easy-to-use platform.
                   </p>
 
                   {/* Island Button Architecture with Trailing Icon Rotating Disk */}

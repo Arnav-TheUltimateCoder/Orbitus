@@ -86,7 +86,7 @@ export const INITIAL_STUDENTS: StudentPassenger[] = [
   {
     id: "stu-1",
     name: "Ananya Iyer",
-    grade: "Grade 7-A",
+    grade: "Grade 9-A",
     stopName: "Koramangala 4th Block",
     status: "waiting",
     guardianPhone: "+91 98450 11223",
@@ -94,7 +94,7 @@ export const INITIAL_STUDENTS: StudentPassenger[] = [
   {
     id: "stu-2",
     name: "Rohan Varma",
-    grade: "Grade 8-C",
+    grade: "Grade 9-B",
     stopName: "Sony World Junction",
     status: "waiting",
     guardianPhone: "+91 98450 44556",
@@ -102,7 +102,7 @@ export const INITIAL_STUDENTS: StudentPassenger[] = [
   {
     id: "stu-3",
     name: "Meera Patel",
-    grade: "Grade 6-B",
+    grade: "Grade 9-A",
     stopName: "Indiranagar 100ft Road",
     status: "waiting",
     guardianPhone: "+91 98450 77889",
@@ -115,6 +115,38 @@ export const INITIAL_STUDENTS: StudentPassenger[] = [
     status: "waiting",
     guardianPhone: "+91 98450 99001",
   },
+  {
+    id: "stu-5",
+    name: "Devika Nair",
+    grade: "Grade 10-A",
+    stopName: "HAL 2nd Stage",
+    status: "boarded",
+    guardianPhone: "+91 98450 22334",
+  },
+  {
+    id: "stu-6",
+    name: "Kabir Mehta",
+    grade: "Grade 10-B",
+    stopName: "Old Airport Road",
+    status: "waiting",
+    guardianPhone: "+91 98450 33445",
+  },
+  {
+    id: "stu-7",
+    name: "Saanvi Kulkarni",
+    grade: "Grade 9-B",
+    stopName: "Koramangala 5th Block",
+    status: "boarded",
+    guardianPhone: "+91 98450 55667",
+  },
+  {
+    id: "stu-8",
+    name: "Aditya Deshmukh",
+    grade: "Grade 8-A",
+    stopName: "Domlur Flyover",
+    status: "waiting",
+    guardianPhone: "+91 98450 66778",
+  },
 ];
 
 export const INITIAL_FEE_STATE: FeeState = {
@@ -124,7 +156,7 @@ export const INITIAL_FEE_STATE: FeeState = {
   rollNo: "18",
   grade: "Grade 9-B",
   status: "unpaid",
-  upiId: "campusos.greenvalley@sbi",
+  upiId: "orbitus.greenvalley@sbi",
   merchantName: "Green Valley Public School",
   items: [
     {
@@ -244,11 +276,11 @@ export const INITIAL_QUIZZES: Quiz[] = [
 export const INITIAL_NOTICES: SchoolNotice[] = [
   {
     id: "notice-1",
-    title: "Route 14 Smart Telemetry Enabled",
+    title: "Route 14 Live Bus GPS Enabled",
     category: "Transit",
     date: "14 Sept 2026",
     priority: "high",
-    content: "Route 14 bus is now broadcasting live telemetry. Parents can track arrival times, speed, and stops in real time through the CampusOS portal.",
+    content: "Route 14 bus is now broadcasting live GPS updates. Parents can track arrival times, speed, and stops in real time through the Orbitus portal.",
     author: "Transport Supervisor"
   },
   {
@@ -322,12 +354,12 @@ export const DEMO_SCHOOLS: SchoolInstitution[] = [
     type: "school",
     city: "Pune",
     state: "Maharashtra",
-    affiliation: "Autonomous Innovation Board / CBSE",
+    affiliation: "Creative Innovation Board / CBSE",
     adminEmail: "admin@madschool.orbitus",
     adminPassword: "OrbitusTest!2026",
     code: "MAD-2026",
     upiId: "orbitus.madschool@axisbank",
-    tagline: "Autonomous Test Campus & Creative Technology Hub",
+    tagline: "Creative Learning & Digital Innovation Hub",
   },
   {
     id: "11111111-1111-4111-8111-111111111111",
@@ -340,8 +372,8 @@ export const DEMO_SCHOOLS: SchoolInstitution[] = [
     adminEmail: "admin@greenvalley.orbitus",
     adminPassword: "4209",
     code: "GVPS-108",
-    upiId: "campusos.greenvalley@sbi",
-    tagline: "CBSE Certified Model Smart Campus",
+    upiId: "orbitus.greenvalley@sbi",
+    tagline: "CBSE Certified Model Smart School",
   },
   {
     id: "44444444-4444-4444-8444-444444444444",

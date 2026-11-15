@@ -23,10 +23,10 @@ export default function FeeLedgerCard() {
   const [copied, setCopied] = useState<boolean>(false);
 
   // Dynamic NPCI-compliant UPI Intent URI
-  // Format: upi://pay?pa=school@bank&pn=CampusOS_Demo&am=[AMOUNT]&tn=STU_[ID]_[TERM]
+  // Format: upi://pay?pa=school@bank&pn=Orbitus_Demo&am=[AMOUNT]&tn=STU_[ID]_[TERM]
   const upiIntentUri = `upi://pay?pa=${encodeURIComponent(
     feeState.upiId
-  )}&pn=CampusOS_Demo&am=${feeState.totalAmount}&tn=STU_${encodeURIComponent(
+  )}&pn=Orbitus_Demo&am=${feeState.totalAmount}&tn=STU_${encodeURIComponent(
     feeState.studentId
   )}_TERM2`;
 

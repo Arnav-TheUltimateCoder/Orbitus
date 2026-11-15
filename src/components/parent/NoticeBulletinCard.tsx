@@ -17,7 +17,7 @@ export default function NoticeBulletinCard() {
 
   return (
     <div className="glass-panel-elevated rounded-3xl p-5 sm:p-6 border border-white/60 flex flex-col md:flex-row gap-6 justify-between">
-      {/* Attendance & Biometric Status Mini-Panel */}
+      {/* Attendance & Gate Status Mini-Panel */}
       <div className="md:w-5/12 flex flex-col justify-between border-b md:border-b-0 md:border-r pb-5 md:pb-0 md:pr-6 border-slate-200/70">
         <div>
           <div className="flex items-center gap-3 mb-3">
@@ -25,8 +25,8 @@ export default function NoticeBulletinCard() {
               <UserCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 leading-none">Biometric Attendance</h3>
-              <p className="text-[11px] text-slate-500 mt-1">Smart Turnstile Gate Telemetry</p>
+              <h3 className="text-sm font-bold text-slate-900 leading-none">Daily Attendance</h3>
+              <p className="text-[11px] text-slate-500 mt-1">School Gate Entry Status</p>
             </div>
           </div>
 
@@ -65,7 +65,7 @@ export default function NoticeBulletinCard() {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <Megaphone className="w-4 h-4 text-emerald-600" />
-              <h3 className="text-sm font-bold text-slate-900">Campus Notice Board</h3>
+              <h3 className="text-sm font-bold text-slate-900">School Notice Board</h3>
             </div>
             <span className="text-[10px] font-semibold text-slate-400">Updated today</span>
           </div>

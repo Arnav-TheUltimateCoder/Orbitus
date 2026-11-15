@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
@@ -10,9 +10,9 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Orbitus | Digital Campus Platform",
+  title: "Orbitus | Modern School Platform",
   description:
-    "Next-generation digital campus platform integrating real-time bus telemetry, GenAI multimodal quiz studio, zero-fee UPI checkout, and modern glassmorphic Bento dashboard.",
+    "Simple school platform with live bus tracking, zero-fee UPI fee collection, gate safety, and student report cards.",
   icons: {
     icon: "/icon.svg",
   },
@@ -42,8 +42,8 @@ export default function RootLayout({
           `}
         </Script>
       </head>
-      <body className="antialiased bg-gray-50 text-gray-900 dark:bg-orbitus-dark dark:text-white min-h-[100dvh] selection:bg-orbitus-gold selection:text-white transition-colors duration-500">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+      <body className="antialiased bg-[#050507] text-white min-h-[100dvh] selection:bg-orbitus-gold selection:text-white transition-colors duration-500">
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
           <CampusProvider>
             <HealthManager />
             {children}

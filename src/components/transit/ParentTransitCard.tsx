@@ -22,8 +22,8 @@ const DynamicMap = dynamic(() => import("./MapComponent"), {
       <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 mb-2">
         <Navigation className="w-6 h-6 animate-spin" />
       </div>
-      <p className="text-sm font-semibold text-slate-600">Initializing Live OpenStreetMap Telemetry...</p>
-      <p className="text-xs text-slate-400">Rendering GPS vector overlays</p>
+      <p className="text-sm font-semibold text-slate-600">Initializing Live School Bus Map...</p>
+      <p className="text-xs text-slate-400">Loading route and stops</p>
     </div>
   ),
 });
@@ -160,7 +160,7 @@ export default function ParentTransitCard() {
       <div className="mt-4 pt-3 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2 text-slate-600">
           <span className="flex h-2 w-2 rounded-full bg-emerald-500"></span>
-          <span>Last telemetry packet: {telemetry.lastSignalTime}</span>
+          <span>Last updated: {telemetry.lastSignalTime}</span>
         </div>
 
         <div className="flex items-center gap-2">

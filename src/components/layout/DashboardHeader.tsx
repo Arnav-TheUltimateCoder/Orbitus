@@ -1,14 +1,28 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Bell, Search } from "lucide-react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 
 import { HeaderAIChat } from "@/components/widgets/HeaderAIChat";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { CommandPalette } from "@/components/layout/CommandPalette";
 
 export function DashboardHeader() {
   const pathname = usePathname();
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
   
   const getPageTitle = () => {
     if (!pathname || pathname === "/" || pathname === "/dashboard") return "Dashboard";
@@ -17,41 +31,50 @@ export function DashboardHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-zinc-200 dark:border-white/5 bg-white/80 dark:bg-orbitus-blue/30 px-6 backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <h1 className="text-xl font-semibold text-zinc-900 dark:text-white">
-          {getPageTitle()}
-        </h1>
-      </div>
-
-      <div className="flex items-center gap-4">
-        {/* Search */}
-        <div className="relative hidden md:block group">
-          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-white/40 transition-colors group-focus-within:text-orbitus-gold" />
-          <input 
-            type="text" 
-            placeholder="Search Orbitus..." 
-            className="h-10 w-64 rounded-full border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5 pl-9 pr-4 text-sm text-zinc-900 dark:text-white outline-none transition-all focus:border-orbitus-gold/50 focus:ring-2 focus:ring-orbitus-gold/20 placeholder:text-zinc-400 dark:placeholder:text-white/40"
-          />
+    <>
+      <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-white/[0.08] bg-[#07070A]/85 px-6 backdrop-blur-2xl">
+        <div className="flex items-center gap-4">
+          <h1 className="text-xl font-medium tracking-tight text-white">
+            {getPageTitle()}
+          </h1>
         </div>
 
-        {/* AI Chatbot Button */}
-        <HeaderAIChat />
+        <div className="flex items-center gap-4">
+          {/* Quick Search Menu Trigger */}
+          <button
+            onClick={() => setIsCommandOpen(true)}
+            className="relative hidden md:flex items-center justify-between h-10 w-64 rounded-full border border-white/10 bg-white/[0.03] px-3.5 text-sm text-white/50 transition-all hover:border-orbitus-gold/40 hover:bg-white/[0.06] hover:text-white group text-left shadow-sm"
+          >
+            <div className="flex items-center gap-2.5">
+              <Search className="h-4 w-4 text-white/40 group-hover:text-orbitus-gold transition-colors" />
+              <span className="text-xs">Search Orbitus...</span>
+            </div>
+            <kbd className="flex items-center gap-0.5 rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-mono text-white/40 group-hover:text-white/70">
+              <span>⌘</span>K
+            </kbd>
+          </button>
 
-        {/* Theme Toggle */}
-        <ThemeToggle />
+          {/* AI Chatbot Button */}
+          <HeaderAIChat />
 
-        {/* Notifications */}
-        <Link href="/notices" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-600 dark:text-white/70 transition-colors hover:bg-zinc-100 dark:hover:bg-white/10 hover:text-zinc-900 dark:hover:text-white">
-          <Bell className="h-5 w-5" />
-          <span className="absolute right-2 top-2 flex h-2 w-2 rounded-full bg-emerald-500 dark:bg-orbitus-gold ring-2 ring-white dark:ring-orbitus-dark"></span>
-        </Link>
+          {/* Theme Toggle */}
+          <ThemeToggle />
 
-        {/* Mobile Profile Trigger */}
-        <Link href="/settings" className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-100 dark:bg-white/10 border border-zinc-200 dark:border-white/20 text-zinc-900 dark:text-white font-bold md:hidden">
-          U
-        </Link>
-      </div>
-    </header>
+          {/* Notifications */}
+          <Link href="/notices" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-white/70 transition-all hover:bg-white/10 hover:text-white hover:border-orbitus-gold/40 shadow-sm">
+            <Bell className="h-4 w-4" />
+            <span className="absolute right-2 top-2 flex h-2 w-2 rounded-full bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,1)]"></span>
+          </Link>
+
+          {/* Mobile Profile Trigger */}
+          <Link href="/settings" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 border border-white/20 text-white font-bold md:hidden">
+            U
+          </Link>
+        </div>
+      </header>
+
+      {/* Universal Command Palette */}
+      <CommandPalette isOpen={isCommandOpen} onClose={() => setIsCommandOpen(false)} />
+    </>
   );
 }

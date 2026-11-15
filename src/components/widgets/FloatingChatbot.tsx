@@ -12,7 +12,7 @@ type Message = {
 export function FloatingChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: "Hi! I am the Orbitus AI Assistant. How can I help you today?" }
+    { role: "assistant", content: "Hi! I am OrbAI, your academic copilot. Ask me any study question or school inquiry!" }
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -22,7 +22,7 @@ export function FloatingChatbot() {
   const pathname = usePathname();
 
   // Don't show the floating chatbot if we are on the dedicated chat page
-  if (pathname?.includes("/chat")) {
+  if (pathname?.includes("/chat") || pathname?.includes("/ai")) {
     return null;
   }
 
@@ -52,7 +52,7 @@ export function FloatingChatbot() {
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: newMessages, provider, groqModel: "llama-3.1-8b-instant" }),
+        body: JSON.stringify({ messages: newMessages, provider, groqModel: "llama-3.1-8b-instant", mode: "general" }),
       });
 
       const data = await res.json();
@@ -74,13 +74,13 @@ export function FloatingChatbot() {
         <div className="mb-4 flex h-[500px] w-[350px] sm:w-[400px] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900 animate-in slide-in-from-bottom-5 fade-in duration-200">
           
           {/* Header */}
-          <div className="flex items-center justify-between border-b bg-emerald-600 p-4 text-white dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="flex items-center justify-between border-b bg-amber-600 p-4 text-white dark:border-neutral-800 dark:bg-[#111]">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white">
                 <Bot className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-sm font-bold">Orbitus AI</h2>
+                <h2 className="text-sm font-bold">OrbAI Copilot</h2>
                 <div className="flex items-center gap-1.5 text-xs text-emerald-100 dark:text-emerald-400">
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>

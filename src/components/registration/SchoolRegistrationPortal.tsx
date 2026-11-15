@@ -27,10 +27,10 @@ export default function SchoolRegistrationPortal() {
   const [institutionName, setInstitutionName] = useState("MAD School");
   const [city, setCity] = useState("Pune");
   const [stateName, setStateName] = useState("Maharashtra");
-  const [affiliation, setAffiliation] = useState("Autonomous Innovation Board / CBSE");
-  const [tagline, setTagline] = useState("Autonomous Test Campus & Creative Technology Hub");
+  const [affiliation, setAffiliation] = useState("Innovation Board / CBSE");
+  const [tagline, setTagline] = useState("Creative Learning Hub & School");
   
-  const [adminName, setAdminName] = useState("Campus Administrator");
+  const [adminName, setAdminName] = useState("School Administrator");
   const [adminEmail, setAdminEmail] = useState("admin@madschool.orbitus");
   const [adminPhone, setAdminPhone] = useState("+91 98765 43210");
   const [adminPassword, setAdminPassword] = useState("OrbitusTest!2026");
@@ -53,9 +53,9 @@ export default function SchoolRegistrationPortal() {
     setInstitutionName("MAD School");
     setCity("Pune");
     setStateName("Maharashtra");
-    setAffiliation("Autonomous Innovation Board / CBSE");
-    setTagline("Autonomous Test Campus & Creative Technology Hub");
-    setAdminName("Campus Administrator");
+    setAffiliation("Innovation Board / CBSE");
+    setTagline("Creative Learning Hub & School");
+    setAdminName("School Administrator");
     setAdminEmail("admin@madschool.orbitus");
     setAdminPhone("+91 98765 43210");
     setAdminPassword("OrbitusTest!2026");
@@ -152,13 +152,13 @@ export default function SchoolRegistrationPortal() {
         {/* Intro */}
         <div className="mb-8">
           <span className="text-emerald-400 font-bold text-xs uppercase tracking-widest block mb-2">
-            Institution Onboarding & Sandbox Provisioning
+            School Onboarding
           </span>
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
             Register Your School or College
           </h1>
           <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl">
-            Create an isolated campus tenant for test evaluation. This provisions a dedicated admin account, realistic bus transit route, student roster, and mock payment gateway.
+            Create an account for test evaluation. This provisions a dedicated admin account, realistic bus route, student roster, and mock payment gateway.
           </p>
         </div>
 
@@ -170,14 +170,14 @@ export default function SchoolRegistrationPortal() {
             </div>
 
             <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 uppercase tracking-wider">
-              Tenant Active & Provisioned
+              School Active & Ready
             </span>
 
             <h2 className="text-3xl font-black mt-4 text-white">
               {provisionedSchool.name} is ready for testing!
             </h2>
             <p className="text-sm text-slate-300 mt-2 max-w-xl">
-              Your test account and isolated campus database have been configured. You can now launch directly into the Administrator Command Center or share credentials with testers.
+              Your test account and school database have been configured. You can now launch directly into the Administrator view or share credentials with testers.
             </p>
 
             {/* Credentials Card */}
@@ -196,7 +196,7 @@ export default function SchoolRegistrationPortal() {
 
               <div className="grid sm:grid-cols-2 gap-4 text-xs">
                 <div>
-                  <span className="text-slate-500 font-bold block mb-1">Campus Code</span>
+                  <span className="text-slate-500 font-bold block mb-1">School Code</span>
                   <span className="text-sm font-mono font-black text-emerald-300">
                     {provisionedSchool.code}
                   </span>
@@ -288,7 +288,7 @@ export default function SchoolRegistrationPortal() {
             {/* Step 2: Institution Details */}
             <div>
               <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
-                2. Campus Information
+                2. School Information
               </label>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
@@ -310,14 +310,14 @@ export default function SchoolRegistrationPortal() {
 
                 <div>
                   <label className="block text-[11px] text-slate-400 font-bold mb-1.5">
-                    Affiliation / Board / Accreditation
+                    Affiliation / Board
                   </label>
                   <input
                     type="text"
                     required
                     value={affiliation}
                     onChange={(e) => setAffiliation(e.target.value)}
-                    placeholder="e.g. CBSE / Autonomous"
+                    placeholder="e.g. CBSE / State Board"
                     className="w-full px-4 py-3 bg-[#071a1d] border border-white/15 rounded-xl text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-all"
                   />
                 </div>
@@ -355,13 +355,13 @@ export default function SchoolRegistrationPortal() {
 
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] text-slate-400 font-bold mb-1.5">
-                    Tagline / Campus Description
+                    Tagline / School Description
                   </label>
                   <input
                     type="text"
                     value={tagline}
                     onChange={(e) => setTagline(e.target.value)}
-                    placeholder="e.g. Autonomous Test Campus & Creative Technology Hub"
+                    placeholder="e.g. Creative Learning Hub & School"
                     className="w-full px-4 py-3 bg-[#071a1d] border border-white/15 rounded-xl text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-all"
                   />
                 </div>
@@ -383,7 +383,7 @@ export default function SchoolRegistrationPortal() {
                     required
                     value={adminName}
                     onChange={(e) => setAdminName(e.target.value)}
-                    placeholder="e.g. Campus Administrator"
+                    placeholder="e.g. School Administrator"
                     className="w-full px-4 py-3 bg-[#071a1d] border border-white/15 rounded-xl text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-all"
                   />
                 </div>
@@ -460,7 +460,7 @@ export default function SchoolRegistrationPortal() {
                       ? "Creating tenant database..."
                       : provisionStep === 2
                       ? "Generating admin test account..."
-                      : "Configuring telemetry & roster..."}
+                      : "Configuring bus routes & student roster..."}
                   </>
                 ) : (
                   <>
@@ -476,7 +476,7 @@ export default function SchoolRegistrationPortal() {
       {/* Footer */}
       <footer className="border-t border-white/10 py-6 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span>Orbitus Institution Gateway · Enterprise Tenancy</span>
+          <span>Orbitus School Platform</span>
           <button
             onClick={() => setRole("roles")}
             className="text-emerald-400 hover:underline font-semibold"

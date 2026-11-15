@@ -1,11 +1,11 @@
-﻿import { BarChart3, TrendingUp, Users, BookOpen } from "lucide-react";
+import { BarChart3, TrendingUp, Users, BookOpen } from "lucide-react";
 
 export default function ReportsPage() {
   return (
     <div className="flex flex-col gap-6">
       
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Campus Analytics</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">School Analytics</h1>
         <p className="text-sm text-gray-500">Global performance, attendance, and financial reports.</p>
       </div>
 

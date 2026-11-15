@@ -63,7 +63,7 @@ export default function IncidentsPage() {
       
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Incident Control</h1>
-        <p className="text-sm text-gray-500">Monitor and resolve campus disciplinary and maintenance issues.</p>
+        <p className="text-sm text-gray-500">Monitor and resolve school disciplinary and maintenance issues.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

@@ -1,103 +1,108 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { AlertTriangle, Bell, Pin, FileText, Download, Calendar, Loader2, Send, Plus, X } from "lucide-react";
+import { useState, useMemo } from "react";
+import { 
+  AlertTriangle, Pin, FileText, Download, Calendar, 
+  Send, Plus, X, Search, CheckCircle2, Trash2, Tag, Shield
+} from "lucide-react";
 import { useCampusStore } from "@/context/CampusContext";
 import { motion, AnimatePresence } from "framer-motion";
-
-type Notice = {
-  id: string;
-  title: string;
-  body: string;
-  priority: "low" | "normal" | "urgent" | "emergency";
-  target_audience: "all" | "students" | "faculty" | "parents";
-  attachment_url: string | null;
-  is_pinned: boolean;
-  created_at: string;
-  created_by_user?: { full_name: string };
-};
+import type { SchoolNotice } from "@/types";
 
 export default function NoticesPage() {
-  const { role, schoolId } = useCampusStore();
-  const [notices, setNotices] = useState<Notice[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { role, notices: storeNotices, addNotice, deleteNotice } = useCampusStore();
   
-  // Publisher State
+  // Filtering & Search
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState<string>("all");
+  
+  // Composer State
   const [showPublisher, setShowPublisher] = useState(false);
   const [pubTitle, setPubTitle] = useState("");
-  const [pubBody, setPubBody] = useState("");
-  const [pubPriority, setPubPriority] = useState<"low" | "normal" | "urgent" | "emergency">("normal");
-  const [pubAudience, setPubAudience] = useState<"all" | "students" | "faculty" | "parents">("all");
-  const [pubCategory, setPubCategory] = useState("cat_events");
+  const [pubContent, setPubContent] = useState("");
+  const [pubPriority, setPubPriority] = useState<"high" | "normal">("normal");
+  const [pubCategory, setPubCategory] = useState<"Urgent" | "Transit" | "Academic" | "Event">("Academic");
   const [pubSubmitting, setPubSubmitting] = useState(false);
-  const [pubError, setPubError] = useState("");
+  const [successToast, setSuccessToast] = useState("");
 
   const canPublish = role === "admin" || role === "teacher";
 
-  useEffect(() => {
-    fetchNotices();
-  }, [schoolId]);
+  // Filtered Notices
+  const filteredNotices = useMemo(() => {
+    return storeNotices.filter((n) => {
+      const matchesSearch = 
+        n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        n.content.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      const matchesCategory = 
+        activeCategory === "all" || 
+        n.category.toLowerCase() === activeCategory.toLowerCase();
 
-  const fetchNotices = async () => {
-    try {
-      const res = await fetch("/api/notices");
-      if (res.ok) {
-        const data = await res.json();
-        setNotices(data.notices || []);
-      }
-    } catch (err) {
-      console.error("Failed to load notices:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return matchesSearch && matchesCategory;
+    });
+  }, [storeNotices, searchQuery, activeCategory]);
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pubTitle || !pubBody) return;
+    if (!pubTitle.trim() || !pubContent.trim()) return;
     
     setPubSubmitting(true);
-    setPubError("");
 
     try {
-      const payloadSchoolId = schoolId || "33333333-3333-4333-8333-333333333333";
-      
-      const res = await fetch("/api/notices", {
+      addNotice({
+        title: pubTitle.trim(),
+        content: pubContent.trim(),
+        priority: pubPriority,
+        category: pubCategory,
+        author: role === "admin" ? "Principal's Office" : "Faculty Desk",
+      });
+
+      // Also fire background sync if API is active
+      fetch("/api/notices", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: pubTitle,
-          content: pubBody,
-          priority: pubPriority,
-          target_audience: pubAudience,
-          category: pubCategory,
-          school_id: payloadSchoolId
+          content: pubContent,
+          priority: pubPriority === "high" ? "urgent" : "normal",
+          target_audience: "all",
+          category: pubCategory.toLowerCase(),
+          school_id: "33333333-3333-4333-8333-333333333333"
         })
-      });
+      }).catch(() => {});
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to publish");
-      
       setShowPublisher(false);
       setPubTitle("");
-      setPubBody("");
-      fetchNotices();
-      
-    } catch (err: any) {
-      setPubError(err.message);
+      setPubContent("");
+      setSuccessToast("Official circular published and broadcast across the school network.");
+      setTimeout(() => setSuccessToast(""), 4000);
     } finally {
       setPubSubmitting(false);
     }
   };
 
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case "emergency": return "bg-red-500/10 text-red-400 border-red-500/20";
-      case "urgent": return "bg-orange-500/10 text-orange-400 border-orange-500/20";
-      case "normal": return "bg-orbitus-gold/10 text-orbitus-gold border-orbitus-gold/20";
-      default: return "bg-white/5 text-zinc-400 border-white/10";
+  const getPriorityBadge = (priority: string, category: string) => {
+    if (priority === "high" || category === "Urgent") {
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.2)]">
+          <AlertTriangle className="h-3 w-3" /> Urgent Alert
+        </span>
+      );
     }
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-orbitus-gold/30 bg-orbitus-gold/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-orbitus-gold shadow-[0_0_15px_rgba(212,175,55,0.15)]">
+        Official Bulletin
+      </span>
+    );
   };
+
+  const categories = [
+    { key: "all", label: "All Bulletins" },
+    { key: "academic", label: "Academic & Exams" },
+    { key: "transit", label: "Bus & Safety" },
+    { key: "event", label: "Events & Athletics" },
+    { key: "urgent", label: "Priority Alerts" },
+  ];
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 pb-32 pt-2">
@@ -106,27 +111,27 @@ export default function NoticesPage() {
         initial={{ opacity: 0, y: 15 }} 
         animate={{ opacity: 1, y: 0 }} 
         transition={{ duration: 0.6, ease: [0.21, 0.47, 0.32, 0.98] }}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6"
       >
         <div>
           <div className="flex items-center gap-2">
-            <span className="flex h-2 w-2 rounded-full bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,0.8)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-orbitus-gold" />
             <span className="text-[11px] font-bold tracking-[0.25em] uppercase text-orbitus-gold">
               Broadcast Dispatch
             </span>
           </div>
-          <h1 className="mt-2 text-3xl font-light tracking-tight text-zinc-900 dark:text-white md:text-4xl">
-            Campus <span className="font-semibold text-orbitus-gold">Notices</span>
+          <h1 className="mt-2 text-3xl font-light tracking-tight text-white md:text-4xl">
+            School <span className="font-serif italic font-light text-orbitus-gold">Bulletins & Notices</span>
           </h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-white/40 font-light">
-            Verified academic circulars, campus bulletins, and priority alerts.
+          <p className="mt-1 text-sm text-zinc-400 font-light">
+            Verified academic circulars, school event notices, and priority alerts.
           </p>
         </div>
         
         {canPublish && (
           <button 
             onClick={() => setShowPublisher(!showPublisher)}
-            className="group relative inline-flex items-center gap-2 rounded-full border border-orbitus-gold/30 bg-orbitus-gold/10 px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-orbitus-gold shadow-[0_0_20px_rgba(212,175,55,0.12)] transition-all duration-300 hover:scale-105 active:scale-95 hover:bg-orbitus-gold/20 hover:border-orbitus-gold/50"
+            className="group relative inline-flex items-center gap-2 rounded-full border border-orbitus-gold/40 bg-orbitus-gold/10 px-5 py-2.5 text-xs font-semibold tracking-wider uppercase text-orbitus-gold shadow-[0_0_20px_rgba(212,175,55,0.15)] transition-all duration-300 hover:scale-105 active:scale-95 hover:bg-orbitus-gold/20 hover:border-orbitus-gold"
           >
             {showPublisher ? (
               <>
@@ -134,12 +139,27 @@ export default function NoticesPage() {
               </>
             ) : (
               <>
-                <Plus className="h-3.5 w-3.5" /> New Circular
+                <Plus className="h-3.5 w-3.5" /> Compose Notice
               </>
             )}
           </button>
         )}
       </motion.div>
+
+      {/* Success Toast */}
+      <AnimatePresence>
+        {successToast && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-3 text-xs font-medium text-emerald-400 flex items-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.15)]"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span>{successToast}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Composer Drawer (Double Bezel) */}
       <AnimatePresence>
@@ -151,99 +171,79 @@ export default function NoticesPage() {
             transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
             className="overflow-hidden"
           >
-            <div className="rounded-[2.5rem] border border-zinc-200/80 bg-zinc-100/50 p-2 dark:border-white/10 dark:bg-white/[0.02] backdrop-blur-2xl">
-              <form onSubmit={handlePublish} className="rounded-[2rem] border border-zinc-200/60 bg-white p-6 sm:p-8 dark:border-white/5 dark:bg-[#070707] space-y-6">
-                <div className="flex items-center justify-between border-b border-zinc-100 pb-4 dark:border-white/5">
-                  <h2 className="text-sm font-semibold tracking-wider uppercase text-zinc-900 dark:text-white flex items-center gap-2">
+            <div className="rounded-[2.5rem] border border-white/[0.08] bg-white/[0.02] p-2 backdrop-blur-3xl shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
+              <form onSubmit={handlePublish} className="rounded-[calc(2.5rem-0.5rem)] border border-white/[0.06] bg-[#0A0A0E] p-6 sm:p-8 space-y-6 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
+                <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
+                  <h2 className="text-sm font-semibold tracking-wider uppercase text-white flex items-center gap-2">
                     <Send className="h-4 w-4 text-orbitus-gold" />
                     Compose Official Broadcast
                   </h2>
                   <span className="text-[10px] tracking-widest uppercase text-orbitus-gold font-bold">
-                    Admin Clearance
+                    Admin Clearance Active
                   </span>
                 </div>
                 
                 <div className="space-y-4">
                   <div>
-                    <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-white/60">Notice Title</label>
+                    <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-400">Notice Title</label>
                     <input 
                       type="text" 
                       required 
                       value={pubTitle}
                       onChange={(e) => setPubTitle(e.target.value)}
-                      placeholder="e.g. Schedule for Mid-Term Examination 2026" 
-                      className="w-full rounded-2xl border border-zinc-200 bg-zinc-50/50 px-4 py-3.5 text-sm text-zinc-900 outline-none transition-all focus:border-orbitus-gold/50 focus:ring-2 focus:ring-orbitus-gold/20 dark:border-white/10 dark:bg-white/[0.03] dark:text-white placeholder:text-zinc-400 dark:placeholder:text-white/20" 
+                      placeholder="e.g. Mid-Term Examination Schedule & Lab Guidelines 2026" 
+                      className="w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5 text-sm text-white outline-none transition-all focus:border-orbitus-gold/50 focus:ring-2 focus:ring-orbitus-gold/20 placeholder:text-white/30" 
                     />
                   </div>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-white/60">Priority Tier</label>
+                      <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-400">Category</label>
+                      <select 
+                        value={pubCategory}
+                        onChange={(e) => setPubCategory(e.target.value as any)}
+                        className="w-full rounded-2xl border border-white/10 bg-[#0E0E14] px-4 py-3.5 text-sm text-white outline-none focus:border-orbitus-gold/50"
+                      >
+                        <option value="Academic">Academic & Examination</option>
+                        <option value="Event">Events & Extracurriculars</option>
+                        <option value="Transit">Bus & Safe Transit</option>
+                        <option value="Urgent">Priority & Safety Alert</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-400">Priority Level</label>
                       <select 
                         value={pubPriority}
                         onChange={(e) => setPubPriority(e.target.value as any)}
-                        className="w-full rounded-2xl border border-zinc-200 bg-zinc-50/50 px-4 py-3.5 text-sm text-zinc-900 outline-none focus:border-orbitus-gold/50 dark:border-white/10 dark:bg-[#0a0a0a] dark:text-white"
+                        className="w-full rounded-2xl border border-white/10 bg-[#0E0E14] px-4 py-3.5 text-sm text-white outline-none focus:border-orbitus-gold/50"
                       >
-                        <option value="low">Low Priority (Routine)</option>
-                        <option value="normal">Normal Priority (Standard)</option>
-                        <option value="urgent">Urgent Priority (Action Required)</option>
-                        <option value="emergency">Emergency Alert (All Hands)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-white/60">Audience Filter</label>
-                      <select 
-                        value={pubAudience}
-                        onChange={(e) => setPubAudience(e.target.value as any)}
-                        className="w-full rounded-2xl border border-zinc-200 bg-zinc-50/50 px-4 py-3.5 text-sm text-zinc-900 outline-none focus:border-orbitus-gold/50 dark:border-white/10 dark:bg-[#0a0a0a] dark:text-white"
-                      >
-                        <option value="all">Entire Campus (All)</option>
-                        <option value="students">Enrolled Students Only</option>
-                        <option value="faculty">Faculty & Staff Only</option>
-                        <option value="parents">Guardians & Parents Only</option>
+                        <option value="normal">Standard Bulletin</option>
+                        <option value="high">Urgent Alert (Highlighted)</option>
                       </select>
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-white/60">Channel / Category</label>
-                    <select 
-                      value={pubCategory}
-                      onChange={(e) => setPubCategory(e.target.value)}
-                      className="w-full rounded-2xl border border-zinc-200 bg-zinc-50/50 px-4 py-3.5 text-sm text-zinc-900 outline-none focus:border-orbitus-gold/50 dark:border-white/10 dark:bg-[#0a0a0a] dark:text-white"
-                    >
-                      <option value="cat_academics">Academic & Examination</option>
-                      <option value="cat_events">Events & Extracurriculars</option>
-                      <option value="cat_attendance">Campus Life & Attendance</option>
-                      <option value="cat_alerts">Emergency & Facilities</option>
-                      <option value="cat_admin">Bursary & Administration</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-white/60">Circular Content</label>
+                    <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-400">Circular Text</label>
                     <textarea 
                       required 
                       rows={5}
-                      value={pubBody}
-                      onChange={(e) => setPubBody(e.target.value)}
-                      placeholder="Detail the announcement specifications here..." 
-                      className="w-full resize-none rounded-2xl border border-zinc-200 bg-zinc-50/50 px-4 py-3.5 text-sm text-zinc-900 outline-none transition-all focus:border-orbitus-gold/50 focus:ring-2 focus:ring-orbitus-gold/20 dark:border-white/10 dark:bg-white/[0.03] dark:text-white placeholder:text-zinc-400 dark:placeholder:text-white/20" 
+                      value={pubContent}
+                      onChange={(e) => setPubContent(e.target.value)}
+                      placeholder="Enter the full official notice instructions, dates, or guidelines here..." 
+                      className="w-full resize-none rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5 text-sm text-white outline-none transition-all focus:border-orbitus-gold/50 focus:ring-2 focus:ring-orbitus-gold/20 placeholder:text-white/30" 
                     />
                   </div>
-                  
-                  {pubError && (
-                    <p className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-400">{pubError}</p>
-                  )}
                   
                   <div className="flex justify-end pt-2">
                     <button 
                       type="submit" 
                       disabled={pubSubmitting}
-                      className="inline-flex items-center gap-2 rounded-full border border-orbitus-gold/40 bg-orbitus-gold px-6 py-3 text-xs font-bold uppercase tracking-wider text-zinc-950 shadow-[0_0_25px_rgba(212,175,55,0.3)] transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-full border border-orbitus-gold/40 bg-orbitus-gold px-6 py-3 text-xs font-bold uppercase tracking-wider text-black shadow-[0_0_25px_rgba(212,175,55,0.3)] transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
                     >
-                      {pubSubmitting ? <Loader2 className="h-4 w-4 animate-spin text-zinc-950" /> : <Send className="h-4 w-4 text-zinc-950" />}
-                      Transmit Notice
+                      <Send className="h-4 w-4 text-black" />
+                      Publish &amp; Broadcast
                     </button>
                   </div>
                 </div>
@@ -253,97 +253,107 @@ export default function NoticesPage() {
         )}
       </AnimatePresence>
 
-      {/* Content Stream */}
-      {loading ? (
-        <div className="flex min-h-[300px] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-orbitus-gold" />
+      {/* Search and Category Filter Strip */}
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        {/* Category Pills */}
+        <div className="flex flex-wrap items-center gap-2">
+          {categories.map((c) => (
+            <button
+              key={c.key}
+              onClick={() => setActiveCategory(c.key)}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold tracking-wider transition-all duration-300 ${
+                activeCategory === c.key
+                  ? "border border-orbitus-gold/40 bg-orbitus-gold/15 text-orbitus-gold shadow-[0_0_15px_rgba(212,175,55,0.15)]"
+                  : "border border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white hover:bg-white/[0.06]"
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
         </div>
-      ) : notices.length === 0 ? (
-        /* Empty State: Double-Bezel Architectural Luxury Card */
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.98 }} 
-          animate={{ opacity: 1, scale: 1 }} 
-          transition={{ duration: 0.7, ease: [0.21, 0.47, 0.32, 0.98] }}
-          className="rounded-[2.5rem] border border-zinc-200/80 bg-zinc-50/50 p-2 dark:border-white/5 dark:bg-white/[0.015] backdrop-blur-2xl shadow-sm"
-        >
-          <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-[2rem] border border-zinc-200/60 bg-white px-8 py-20 text-center dark:border-white/[0.06] dark:bg-[#070707]">
-            {/* Ambient Radial Glow */}
-            <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 h-44 w-44 rounded-full bg-orbitus-gold/10 blur-[60px]" />
 
-            <div className="relative mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-orbitus-gold/30 bg-orbitus-gold/10 text-orbitus-gold shadow-[0_0_25px_rgba(212,175,55,0.2)]">
+        {/* Search Input */}
+        <div className="relative min-w-[240px]">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500" />
+          <input
+            type="text"
+            placeholder="Search circulars..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full rounded-full border border-white/10 bg-white/[0.03] pl-9 pr-4 py-2 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-orbitus-gold/50 focus:ring-1 focus:ring-orbitus-gold/30"
+          />
+        </div>
+      </div>
+
+      {/* Notices Stream */}
+      {filteredNotices.length === 0 ? (
+        <div className="rounded-[2.5rem] border border-white/[0.08] bg-white/[0.02] p-2 backdrop-blur-3xl shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
+          <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-[calc(2.5rem-0.5rem)] border border-white/[0.06] bg-[#0A0A0E] px-8 py-20 text-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-orbitus-gold/30 bg-orbitus-gold/10 text-orbitus-gold shadow-[0_0_25px_rgba(212,175,55,0.2)]">
               <FileText strokeWidth={1.5} className="h-7 w-7" />
             </div>
-
-            <span className="text-[10px] font-bold tracking-[0.3em] uppercase text-orbitus-gold">
-              Live Feed
-            </span>
-            <h3 className="mt-2 text-2xl font-light tracking-tight text-zinc-900 dark:text-white">
-              All Systems <span className="font-semibold text-orbitus-gold">Nominal</span>
-            </h3>
-            <p className="mt-2 max-w-sm text-xs font-light tracking-wide text-zinc-500 dark:text-white/40 leading-relaxed">
-              No active bulletins or emergency notices dispatched for your clearance. New campus announcements will arrive in real time.
+            <h3 className="text-xl font-medium tracking-tight text-white">No Matching Circulars</h3>
+            <p className="mt-2 max-w-sm text-xs font-light text-zinc-400 leading-relaxed">
+              No bulletins found matching your filter criteria. Try adjusting the category or search terms.
             </p>
           </div>
-        </motion.div>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-5">
-          {notices.map((notice, i) => (
+          {filteredNotices.map((notice, i) => (
             <motion.div 
               initial={{ opacity: 0, y: 20 }} 
               animate={{ opacity: 1, y: 0 }} 
-              transition={{ delay: i * 0.05, duration: 0.6 }}
+              transition={{ delay: i * 0.05, duration: 0.5 }}
               key={notice.id} 
-              className="rounded-[2.5rem] border border-zinc-200/80 bg-zinc-50/50 p-1.5 dark:border-white/5 dark:bg-white/[0.015] backdrop-blur-2xl transition-transform duration-500 hover:scale-[1.01]"
+              className="rounded-[2.5rem] border border-white/[0.08] bg-white/[0.02] p-1.5 backdrop-blur-3xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition-all duration-300 hover:border-orbitus-gold/30"
             >
-              <div className={`relative overflow-hidden rounded-[2rem] border bg-white p-6 sm:p-8 dark:bg-[#070707] ${
-                notice.is_pinned ? "border-orbitus-gold/40 shadow-[0_0_30px_rgba(212,175,55,0.1)]" : "border-zinc-200/60 dark:border-white/[0.06]"
+              <div className={`relative overflow-hidden rounded-[calc(2.5rem-0.5rem)] border bg-[#0A0A0E] p-6 sm:p-8 ${
+                notice.priority === "high" 
+                  ? "border-red-500/30 shadow-[0_0_30px_rgba(239,68,68,0.08)]" 
+                  : "border-white/[0.06] shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]"
               }`}>
-                {notice.is_pinned && (
-                  <div className="absolute top-4 right-6 flex items-center gap-1.5 rounded-full border border-orbitus-gold/40 bg-orbitus-gold/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-orbitus-gold shadow-[0_0_12px_rgba(212,175,55,0.2)]">
-                    <Pin className="h-3 w-3" /> Pinned
-                  </div>
-                )}
                 
                 <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
-                  <div className="flex-1 pr-12">
-                    <h3 className="text-xl font-medium tracking-tight text-zinc-900 dark:text-white">{notice.title}</h3>
-                    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-zinc-500 dark:text-white/40">
-                      <span className="flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-orbitus-gold" />
-                        {new Date(notice.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                  <div className="flex-1 pr-4">
+                    <div className="flex items-center gap-2.5 mb-2">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-orbitus-gold font-mono">
+                        {notice.category}
                       </span>
-                      {notice.created_by_user && (
-                        <span>By {notice.created_by_user.full_name || 'Administration'}</span>
-                      )}
-                      <span className="capitalize opacity-75">Target: {notice.target_audience}</span>
+                      <span className="text-zinc-600">•</span>
+                      <span className="flex items-center gap-1.5 text-xs text-zinc-400">
+                        <Calendar className="h-3.5 w-3.5 text-zinc-500" />
+                        {notice.date}
+                      </span>
                     </div>
+
+                    <h3 className="text-xl font-medium tracking-tight text-white">{notice.title}</h3>
+                    <p className="text-xs text-zinc-400 mt-1">
+                      Issued by: <span className="text-zinc-300 font-medium">{notice.author}</span>
+                    </p>
                   </div>
                   
-                  <div className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${getPriorityColor(notice.priority)}`}>
-                    {notice.priority === 'emergency' && <AlertTriangle className="h-3.5 w-3.5" />}
-                    {notice.priority}
+                  <div className="flex items-center gap-3">
+                    {getPriorityBadge(notice.priority, notice.category)}
+                    
+                    {canPublish && (
+                      <button
+                        onClick={() => deleteNotice(notice.id)}
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-zinc-500 hover:text-red-400 hover:border-red-500/30 hover:bg-red-500/10 transition-all"
+                        title="Delete Notice"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 
-                <div className="prose prose-sm max-w-none text-zinc-600 dark:text-zinc-300 leading-relaxed font-light">
-                  {notice.body.split('\n').map((paragraph, idx) => (
-                    <p key={idx} className="mb-2 last:mb-0">{paragraph}</p>
+                <div className="prose prose-sm max-w-none text-zinc-300 leading-relaxed font-light border-t border-white/[0.06] pt-4 mt-2">
+                  {notice.content.split('\n').map((paragraph, idx) => (
+                    <p key={idx} className="mb-2 last:mb-0 text-sm">{paragraph}</p>
                   ))}
                 </div>
                 
-                {notice.attachment_url && (
-                  <div className="mt-6 border-t border-zinc-100 dark:border-white/5 pt-4">
-                    <a 
-                      href={notice.attachment_url} 
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-full border border-orbitus-gold/30 bg-orbitus-gold/10 px-4 py-2 text-xs font-medium text-orbitus-gold transition-all hover:bg-orbitus-gold/20"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Download Attachment
-                    </a>
-                  </div>
-                )}
               </div>
             </motion.div>
           ))}

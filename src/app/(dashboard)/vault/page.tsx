@@ -44,7 +44,7 @@ const VAULT_DOCS: VaultDocument[] = [
     hash: "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     isVerified: true,
     isEncrypted: true,
-    issuer: "Campus Examination Controller"
+    issuer: "School Examination Controller"
   },
   {
     id: "doc-3",
@@ -56,7 +56,7 @@ const VAULT_DOCS: VaultDocument[] = [
     hash: "sha256:a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0",
     isVerified: true,
     isEncrypted: true,
-    issuer: "Campus Treasury & Finance Desk"
+    issuer: "School Accounts & Fee Desk"
   },
   {
     id: "doc-4",
@@ -68,19 +68,19 @@ const VAULT_DOCS: VaultDocument[] = [
     hash: "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
     isVerified: true,
     isEncrypted: false,
-    issuer: "AI Quiz & Study Studio"
+    issuer: "Quiz & Study Studio"
   },
   {
     id: "doc-5",
-    title: "NFC Student Identity & Biometric Verification Badge",
+    title: "Student Identity & Gate Pass Badge",
     category: "credentials",
-    filename: "BIOMETRIC_IDENTITY_BADGE_DIGITAL.pkpass",
+    filename: "STUDENT_IDENTITY_BADGE_DIGITAL.pkpass",
     size: "620 KB",
     date: "Aug 15, 2026",
     hash: "sha256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
     isVerified: true,
     isEncrypted: true,
-    issuer: "Campus Security & Identity Unit"
+    issuer: "School Safety & Student Office"
   },
   {
     id: "doc-6",
@@ -116,7 +116,7 @@ export default function VaultPage() {
       setDownloadingId(null);
       // Trigger browser download simulation
       const element = document.createElement("a");
-      const file = new Blob([`Orbitus Cryptographic Vault Document: ${filename}\nStatus: Verified\nTimestamp: ${new Date().toISOString()}`], { type: "text/plain" });
+      const file = new Blob([`Orbitus Verified School Document: ${filename}\nStatus: Verified\nTimestamp: ${new Date().toISOString()}`], { type: "text/plain" });
       element.href = URL.createObjectURL(file);
       element.download = filename;
       document.body.appendChild(element);
@@ -143,17 +143,17 @@ export default function VaultPage() {
       >
         <div>
           <div className="flex items-center gap-2.5 mb-2">
-            <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.6)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             <span className="text-[11px] font-bold uppercase tracking-widest text-[#946E1E] dark:text-orbitus-gold">
-              Zero-Knowledge Hardware Enclave
+              Secure Document Center
             </span>
           </div>
           <h1 className="text-3xl font-medium tracking-tight text-zinc-950 dark:text-white sm:text-4xl md:text-5xl flex items-center gap-3">
-            Campus <span className="italic font-serif font-light text-[#946E1E] dark:text-orbitus-gold">Vault</span>
+            School <span className="italic font-serif font-light text-[#946E1E] dark:text-orbitus-gold">Vault</span>
             <Vault className="h-8 w-8 text-[#946E1E] dark:text-orbitus-gold" strokeWidth={1.5} />
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
-            Tamper-proof academic depository. Every report card, hall ticket pass, and fee settlement is digitally signed with cryptographic SHA-256 integrity and cached offline.
+            Verified academic documents. Every report card, admit pass, and fee receipt is securely stored, verified, and available offline.
           </p>
         </div>
 
@@ -268,7 +268,7 @@ export default function VaultPage() {
                   </p>
                 </div>
 
-                {/* Cryptographic Hash Bar & Metadata */}
+                {/* Verification Checksum Bar & Metadata */}
                 <div className="my-5 pt-4 border-t border-zinc-100 dark:border-white/5 space-y-2">
                   <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
                     <span>{doc.size}</span>

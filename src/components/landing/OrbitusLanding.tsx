@@ -49,7 +49,7 @@ export default function OrbitusLanding() {
       <section className="max-w-7xl mx-auto px-5 sm:px-8 pt-12 pb-20 lg:pt-20 lg:pb-28 grid lg:grid-cols-12 gap-12 items-end">
         <div className="lg:col-span-7">
           <div className="inline-flex items-center gap-2 text-emerald-300 text-sm font-bold mb-7">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" /> The connected digital campus platform
+            <span className="w-2 h-2 rounded-full bg-emerald-400" /> The complete school platform
           </div>
           <h1 className="text-5xl sm:text-6xl lg:text-7xl tracking-[-0.06em] leading-[0.94] font-black max-w-3xl">
             A clearer day for every person in school.
@@ -68,7 +68,7 @@ export default function OrbitusLanding() {
               onClick={() => setRole("register")}
               className="rounded-full px-6 py-3.5 border border-emerald-400/50 bg-emerald-400/10 text-emerald-200 font-bold hover:bg-emerald-400/20 active:scale-[0.98] transition"
             >
-              Register Campus (Test Setup)
+              Register School
             </button>
             <a
               href="#roles"
@@ -94,7 +94,7 @@ export default function OrbitusLanding() {
                 <div className="flex gap-3 items-center"><CheckCircle2 className="w-5 h-5 text-emerald-300" /><span className="font-bold">Attendance is in sync</span></div>
                 <p className="text-sm text-slate-300 mt-1">A teacher’s update reaches the family hub without a follow-up call.</p>
               </div>
-              <div className="ml-4 flex gap-3 items-center text-sm text-emerald-100 font-semibold"><ShieldCheck className="w-5 h-5" /> Role-based, tenant-isolated access</div>
+              <div className="ml-4 flex gap-3 items-center text-sm text-emerald-100 font-semibold"><ShieldCheck className="w-5 h-5" /> Role-based secure access</div>
             </div>
           </div>
         </div>

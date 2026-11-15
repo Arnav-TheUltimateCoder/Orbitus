@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     
     if (token) {
-      const message = `*Orbitus Campus Security*\n\nYour one-time verification code is:\n\`${otp}\`\n\n_Valid for 5 minutes. Do not share this with anyone._`;
+      const message = `*Orbitus School Security*\n\nYour one-time verification code is:\n\`${otp}\`\n\n_Valid for 5 minutes. Do not share this with anyone._`;
 
       const telegramRes = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: "POST",

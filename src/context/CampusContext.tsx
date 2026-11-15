@@ -62,9 +62,17 @@ interface CampusContextType {
   quizzes: Quiz[];
   addQuiz: (quiz: Quiz) => void;
   submitQuizScore: (quizId: string, score: number, total: number, answers: Record<number, number>) => void;
+  addStudent: (student: Omit<StudentPassenger, "id"> & { id?: string; rollNo?: string; admissionNo?: string; section?: string; feeStatus?: "paid" | "due" }) => StudentPassenger;
+  updateStudent: (id: string, updates: Partial<StudentPassenger>) => void;
+  deleteStudent: (id: string) => void;
   // Notices & Timetable
   notices: SchoolNotice[];
+  addNotice: (notice: Omit<SchoolNotice, "id" | "date"> & { id?: string; date?: string }) => SchoolNotice;
+  deleteNotice: (id: string) => void;
   timetable: TimetableEntry[];
+  // Attendance Tracking
+  attendanceHistory: Record<string, Record<string, "present" | "absent" | "late">>;
+  saveAttendanceRecord: (date: string, records: Record<string, "present" | "absent" | "late">) => void;
 }
 
 const CampusContext = createContext<CampusContextType | undefined>(undefined);
@@ -82,8 +90,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   const [isRealGpsActive, setIsRealGpsActive] = useState<boolean>(false);
   const [feeState, setFeeState] = useState<FeeState>(INITIAL_FEE_STATE);
   const [quizzes, setQuizzes] = useState<Quiz[]>(INITIAL_QUIZZES);
-  const [notices] = useState<SchoolNotice[]>(INITIAL_NOTICES);
+  const [notices, setNotices] = useState<SchoolNotice[]>(INITIAL_NOTICES);
   const [timetable] = useState<TimetableEntry[]>(INITIAL_TIMETABLE);
+  const [attendanceHistory, setAttendanceHistory] = useState<Record<string, Record<string, "present" | "absent" | "late">>>({});
 
   const waypointIndexRef = useRef<number>(0);
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
@@ -107,7 +116,13 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       id: newId,
       isCustomRegistered: true,
     };
-    setSchools((prev) => [fullSchool, ...prev]);
+    setSchools((prev) => {
+      const updated = [fullSchool, ...prev];
+      if (typeof window !== "undefined") {
+        localStorage.setItem("orbitus_schools", JSON.stringify(updated));
+      }
+      return updated;
+    });
     setCurrentSchool(fullSchool);
     setSchoolId(newId);
     return fullSchool;
@@ -173,6 +188,55 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       if (stored && ["student", "teacher", "parent", "admin", "driver"].includes(stored)) {
         setRoleState(stored as ActiveRole);
       }
+
+      // 3. Restore Persistent Students
+      const storedStudents = localStorage.getItem("orbitus_students");
+      if (storedStudents) {
+        try {
+          const parsed = JSON.parse(storedStudents);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setStudents(parsed);
+          }
+        } catch {}
+      }
+
+      // 4. Restore Persistent Notices
+      const storedNotices = localStorage.getItem("orbitus_notices");
+      if (storedNotices) {
+        try {
+          const parsed = JSON.parse(storedNotices);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setNotices(parsed);
+          }
+        } catch {}
+      }
+
+      // 5. Restore Persistent Schools
+      const storedSchools = localStorage.getItem("orbitus_schools");
+      if (storedSchools) {
+        try {
+          const parsed = JSON.parse(storedSchools);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setSchools(parsed);
+          }
+        } catch {}
+      }
+
+      // 6. Restore Persistent Attendance History
+      const storedAttendance = localStorage.getItem("orbitus_attendance_history");
+      if (storedAttendance) {
+        try {
+          setAttendanceHistory(JSON.parse(storedAttendance));
+        } catch {}
+      }
+
+      // 7. Restore Persistent Fee State
+      const storedFee = localStorage.getItem("orbitus_fee_state");
+      if (storedFee) {
+        try {
+          setFeeState(JSON.parse(storedFee));
+        } catch {}
+      }
     }
   }, []);
 
@@ -180,11 +244,88 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     const client = createSupabaseBrowserClient();
     if (!client) return;
 
+    const syncUserSchool = async (userEmail?: string, authUserId?: string) => {
+      if (!userEmail && !authUserId) return;
+      try {
+        const cleanEmail = userEmail ? userEmail.toLowerCase() : "";
+        
+        // 1. Check if user is linked to a school via public.users
+        if (authUserId || cleanEmail) {
+          const filter = authUserId 
+            ? `auth_id.eq.${authUserId},id.eq.${authUserId}${cleanEmail ? `,email.eq.${cleanEmail}` : ""}`
+            : `email.eq.${cleanEmail}`;
+
+          const { data: userRecs } = await client
+            .from("users")
+            .select("*, schools(*)")
+            .or(filter)
+            .limit(1);
+
+          if (userRecs && userRecs[0] && (userRecs[0] as any).schools) {
+            const s = (userRecs[0] as any).schools;
+            const updatedSchool: SchoolInstitution = {
+              id: s.id,
+              name: s.name,
+              slug: s.slug,
+              type: "school",
+              city: s.city || "Headquarters",
+              affiliation: s.board || "CBSE",
+              adminEmail: s.email || cleanEmail,
+              adminPassword: "",
+              upiId: s.upi_vpa || "orbitus@upi",
+              tagline: "Verified Institution on Orbitus",
+              isCustomRegistered: true,
+            };
+            setCurrentSchool(updatedSchool);
+            setSchoolId(s.id);
+            setSchools(prev => {
+              if (prev.some(item => item.id === s.id)) return prev;
+              return [updatedSchool, ...prev];
+            });
+            return;
+          }
+        }
+
+        // 2. Check direct school registration matching email
+        if (cleanEmail) {
+          const { data: schools } = await client
+            .from("schools")
+            .select("*")
+            .eq("email", cleanEmail)
+            .limit(1);
+
+          if (schools && schools[0]) {
+            const s = schools[0];
+            const updatedSchool: SchoolInstitution = {
+              id: s.id,
+              name: s.name,
+              slug: s.slug,
+              type: "school",
+              city: s.city || "Headquarters",
+              affiliation: s.board || "CBSE",
+              adminEmail: s.email || cleanEmail,
+              adminPassword: "",
+              upiId: s.upi_vpa || "orbitus@upi",
+              tagline: "Verified Institution on Orbitus",
+              isCustomRegistered: true,
+            };
+            setCurrentSchool(updatedSchool);
+            setSchoolId(s.id);
+            setSchools(prev => {
+              if (prev.some(item => item.id === s.id)) return prev;
+              return [updatedSchool, ...prev];
+            });
+          }
+        }
+      } catch {}
+    };
+
     client.auth.getUser().then(({ data }) => {
       if (!data.user) return;
       setUserId(data.user.id);
       setSchoolId(schoolIdFromClaims(data.user));
       setRoleState(roleFromClaims(data.user));
+      syncUserSchool(data.user.email, data.user.id);
     });
 
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
@@ -192,6 +333,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         setUserId(session.user.id);
         setSchoolId(schoolIdFromClaims(session.user));
         setRoleState(roleFromClaims(session.user));
+        syncUserSchool(session.user.email, session.user.id);
         return;
       }
       const localRole = typeof window !== "undefined" ? localStorage.getItem("orbitus_mock_role") : null;
@@ -240,7 +382,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   // Initialize BroadcastChannel for cross-tab sync
   useEffect(() => {
     if (typeof window !== "undefined" && "BroadcastChannel" in window) {
-      const channel = new BroadcastChannel("campusos-state-sync");
+      const channel = new BroadcastChannel("orbitus-state-sync");
       broadcastChannelRef.current = channel;
 
       channel.onmessage = (event) => {
@@ -253,6 +395,12 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
           setQuizzes((prev) => [payload, ...prev.filter((q) => q.id !== payload.id)]);
         } else if (type === "STUDENT_UPDATE") {
           setStudents(payload);
+        } else if (type === "NOTICES_UPDATE") {
+          setNotices(payload);
+        } else if (type === "ATTENDANCE_UPDATE") {
+          setAttendanceHistory(payload);
+        } else if (type === "SCHOOLS_UPDATE") {
+          setSchools(payload);
         }
       };
 
@@ -456,10 +604,96 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   const updateStudentStatus = (id: string, status: "waiting" | "boarded" | "dropped") => {
     setStudents((prev) => {
       const updated = prev.map((stu) => (stu.id === id ? { ...stu, status } : stu));
+      if (typeof window !== "undefined") {
+        localStorage.setItem("orbitus_students", JSON.stringify(updated));
+      }
       broadcast("STUDENT_UPDATE", updated);
       return updated;
     });
   };
+
+  const addStudent = useCallback((studentData: Omit<StudentPassenger, "id"> & { id?: string; rollNo?: string; admissionNo?: string; section?: string; feeStatus?: "paid" | "due" }) => {
+    const newStudent: StudentPassenger = {
+      ...studentData,
+      id: studentData.id || `stu-${Date.now()}`,
+      status: studentData.status || "waiting",
+    };
+    setStudents((prev) => {
+      const updated = [newStudent, ...prev];
+      if (typeof window !== "undefined") {
+        localStorage.setItem("orbitus_students", JSON.stringify(updated));
+      }
+      broadcast("STUDENT_UPDATE", updated);
+      return updated;
+    });
+    return newStudent;
+  }, [broadcast]);
+
+  const updateStudent = useCallback((id: string, updates: Partial<StudentPassenger>) => {
+    setStudents((prev) => {
+      const updated = prev.map((s) => (s.id === id ? { ...s, ...updates } : s));
+      if (typeof window !== "undefined") {
+        localStorage.setItem("orbitus_students", JSON.stringify(updated));
+      }
+      broadcast("STUDENT_UPDATE", updated);
+      return updated;
+    });
+  }, [broadcast]);
+
+  const deleteStudent = useCallback((id: string) => {
+    setStudents((prev) => {
+      const updated = prev.filter((s) => s.id !== id);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("orbitus_students", JSON.stringify(updated));
+      }
+      broadcast("STUDENT_UPDATE", updated);
+      return updated;
+    });
+  }, [broadcast]);
+
+  const addNotice = useCallback((noticeData: Omit<SchoolNotice, "id" | "date"> & { id?: string; date?: string }) => {
+    const today = new Date().toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+    const newNotice: SchoolNotice = {
+      ...noticeData,
+      id: noticeData.id || `notice-${Date.now()}`,
+      date: noticeData.date || today,
+    };
+    setNotices((prev) => {
+      const updated = [newNotice, ...prev];
+      if (typeof window !== "undefined") {
+        localStorage.setItem("orbitus_notices", JSON.stringify(updated));
+      }
+      broadcast("NOTICES_UPDATE", updated);
+      return updated;
+    });
+    return newNotice;
+  }, [broadcast]);
+
+  const deleteNotice = useCallback((id: string) => {
+    setNotices((prev) => {
+      const updated = prev.filter((n) => n.id !== id);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("orbitus_notices", JSON.stringify(updated));
+      }
+      broadcast("NOTICES_UPDATE", updated);
+      return updated;
+    });
+  }, [broadcast]);
+
+  const saveAttendanceRecord = useCallback((date: string, records: Record<string, "present" | "absent" | "late">) => {
+    setAttendanceHistory((prev) => {
+      const updated = { ...prev, [date]: records };
+      if (typeof window !== "undefined") {
+        localStorage.setItem("orbitus_attendance_history", JSON.stringify(updated));
+      }
+      broadcast("ATTENDANCE_UPDATE", updated);
+      return updated;
+    });
+  }, [broadcast]);
 
   // Fee state actions
   const simulateBankWebhook = () => {
@@ -480,6 +714,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     };
 
     setFeeState(updatedFee);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("orbitus_fee_state", JSON.stringify(updatedFee));
+    }
     broadcast("FEE_UPDATE", updatedFee);
 
     // Trigger celebration confetti
@@ -502,6 +739,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       verifiedAt: undefined,
     };
     setFeeState(updatedFee);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("orbitus_fee_state", JSON.stringify(updatedFee));
+    }
     broadcast("FEE_UPDATE", updatedFee);
   };
 
@@ -576,8 +816,15 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         quizzes,
         addQuiz,
         submitQuizScore,
+        addStudent,
+        updateStudent,
+        deleteStudent,
         notices,
+        addNotice,
+        deleteNotice,
         timetable,
+        attendanceHistory,
+        saveAttendanceRecord,
       }}
     >
       {children}

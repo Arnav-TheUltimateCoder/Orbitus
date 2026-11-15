@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -55,10 +55,10 @@ const ERROR_MATRIX = {
     icon: AlertOctagon
   },
   'offline': {
-    student: { title: "No Connection", desc: "Check campus Wi-Fi." },
+    student: { title: "No Connection", desc: "Check school Wi-Fi." },
     teacher: { title: "No Connection", desc: "Check staff network." },
     parent: { title: "No Connection", desc: "Waiting for network signal." },
-    admin: { title: "Telemetry Severed", desc: "Socket heartbeat lost." },
+    admin: { title: "Connection Lost", desc: "Network connection lost." },
     telemetry: "OFFLINE_NO_CARRIER: navigator.onLine === false.",
     icon: WifiOff
   }

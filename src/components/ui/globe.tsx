@@ -85,15 +85,18 @@ export function Globe({
 
     if (!canvasRef.current) return
 
+    const initialWidth = (widthRef.current || canvasRef.current.offsetWidth || 600) * 2
+
     const globe = createGlobe(canvasRef.current, {
       ...config,
-      width: widthRef.current * 2,
-      height: widthRef.current * 2,
+      width: initialWidth,
+      height: initialWidth,
       onRender: (state: Record<string, any>) => {
         if (!pointerInteracting.current) phiRef.current += 0.005
         state.phi = phiRef.current + rs.get()
-        state.width = widthRef.current * 2
-        state.height = widthRef.current * 2
+        const currentSize = (widthRef.current || canvasRef.current?.offsetWidth || 600) * 2
+        state.width = currentSize
+        state.height = currentSize
         config.onRender?.(state)
       },
     } as any)

@@ -42,7 +42,7 @@ const DEMO_LEAVES: LeaveReq[] = [
   { id: "l2", user_id: "t1", leave_type: "medical", start_date: "2026-09-10", end_date: "2026-09-11", reason: "Medical appointment", status: "approved", created_at: "2026-09-09T08:00:00Z", user: { full_name: "Mrs. Nandini Rao" } },
 ];
 
-type TabId = "directory" | "attendance" | "leaves" | "timetable" | "performance" | "telemetry";
+type TabId = "directory" | "attendance" | "leaves" | "timetable" | "performance" | "alerts";
 
 export default function TeacherManagement() {
   const { setRole } = useCampusStore();
@@ -83,7 +83,7 @@ export default function TeacherManagement() {
     { id: "leaves", label: "Leave Management", icon: <Calendar className="w-4 h-4" />, badge: pendingLeaves.length || undefined },
     { id: "timetable", label: "Master Timetable", icon: <Clock className="w-4 h-4" /> },
     { id: "performance", label: "Performance", icon: <BarChart3 className="w-4 h-4" /> },
-    { id: "telemetry", label: "AI Telemetry", icon: <AlertCircle className="w-4 h-4" />, badge: 2 },
+    { id: "alerts", label: "Student Alerts", icon: <AlertCircle className="w-4 h-4" />, badge: 2 },
   ];
 
   const containerVariants = {
@@ -312,8 +312,8 @@ export default function TeacherManagement() {
               </div>
             )}
 
-            {/* AI TELEMETRY */}
-            {activeTab === "telemetry" && (
+            {/* AI ALERTS */}
+            {activeTab === "alerts" && (
               <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row gap-6">
                   <PremiumCard variants={itemVariants} className="flex-1 border-rose-200 dark:border-rose-500/20">
@@ -323,7 +323,7 @@ export default function TeacherManagement() {
                       </div>
                       <div>
                         <h3 className="font-bold text-zinc-950 dark:text-white">High Risk Students</h3>
-                        <p className="text-xs text-zinc-500 dark:text-white/50">Predicted failing grade based on telemetry</p>
+                        <p className="text-xs text-zinc-500 dark:text-white/50">Predicted failing grade based on recent performance</p>
                       </div>
                     </div>
                     <div className="space-y-3">

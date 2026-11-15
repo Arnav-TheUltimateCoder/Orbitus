@@ -74,9 +74,9 @@ export default function RoleSelectionScreen() {
     {
       id: "parent",
       title: "Parent / Guardian",
-      subtitle: "Parent Central & Transit Radar",
+      subtitle: "Parent Portal & Bus Tracking",
       description:
-        "Live student bus telemetry, direct NPCI UPI fee settlements, arrival alerts, and urgent notices.",
+        "Live student bus tracking, direct UPI fee payments, arrival alerts, and school notices.",
       icon: Users,
       accentColor: "from-amber-500 to-orange-700",
       tag: "Family",
@@ -87,7 +87,7 @@ export default function RoleSelectionScreen() {
       title: "Bus / Fleet Driver",
       subtitle: "Driver Cockpit & Route 14",
       description:
-        "Live GPS telemetry transmission, student passenger pickup/drop checklists, delay alerts, and SOS trigger.",
+        "Live GPS location updates, student pickup checklists, delay alerts, and safety tools.",
       icon: Bus,
       accentColor: "from-blue-600 to-cyan-700",
       tag: "Transport",
@@ -125,7 +125,7 @@ export default function RoleSelectionScreen() {
               <School className="w-4 h-4 text-emerald-400 shrink-0" />
               <div className="flex flex-col">
                 <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">
-                  Active Campus
+                  Active School
                 </span>
                 <select
                   value={currentSchool.id}
@@ -134,7 +134,7 @@ export default function RoleSelectionScreen() {
                 >
                   {schools.map((s) => (
                     <option key={s.id} value={s.id} className="bg-[#071a1d] text-white">
-                      {s.name} {s.slug === "mad-school" ? "★ (Test Campus)" : ""}
+                      {s.name} {s.slug === "mad-school" ? "★ (Test School)" : ""}
                     </option>
                   ))}
                 </select>
@@ -145,7 +145,7 @@ export default function RoleSelectionScreen() {
               onClick={() => setRole("register")}
               className="hidden sm:inline-flex items-center gap-2 text-xs font-bold bg-white/10 hover:bg-white/15 text-emerald-300 border border-emerald-400/30 px-3.5 py-2 rounded-xl transition-all active:scale-95"
             >
-              Register Campus <ChevronRight className="w-3.5 h-3.5" />
+              Register School <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -278,18 +278,18 @@ export default function RoleSelectionScreen() {
                 New Institution Portal
               </p>
               <p className="text-xs text-slate-200 mt-3 leading-relaxed">
-                Register a new school, college, or university campus. Provision a test sandbox account with 1-click test credentials, isolated tenant database records, and mock telemetry.
+                Register a new school or college. Create a test account with sample data, student records, and live bus routes.
               </p>
 
               <div className="mt-4 space-y-1.5 text-xs text-emerald-200/90 font-medium">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> K-12 Schools & Higher-Ed Colleges
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> K-12 Schools & Colleges
                 </div>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> 1-Click MAD School Test Sandbox
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> 1-Click Test School
                 </div>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Instant Admin Command Center
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Instant Admin Tools
                 </div>
               </div>
             </div>
@@ -310,7 +310,7 @@ export default function RoleSelectionScreen() {
       <footer className="border-t border-white/10 py-6 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
-            <span>Orbitus Connected School OS · Multi-Tenant Architecture</span>
+            <span>Orbitus School Platform</span>
           </div>
           <div className="flex items-center gap-4">
             <button

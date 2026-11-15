@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { motion } from "framer-motion";
 import { useCampusStore } from "@/context/CampusContext";
@@ -64,7 +64,7 @@ export default function WorkspacePage() {
             <ResourceCard delay={0.2} icon={BookOpen} title="Study Broadcaster" description="Send Assignments" href="/study" />
             <ResourceCard delay={0.3} icon={Calendar} title="Master Timetable" description="Manage schedules" href="/beta/timetable" />
             <ResourceCard delay={0.4} icon={FileSpreadsheet} title="Assessment Engine" description="Grade & Edit Tests" href="/beta/assessments" />
-            <ResourceCard delay={0.5} icon={Bell} title="Campus Events" description="View calendar" href="/beta/events" />
+            <ResourceCard delay={0.5} icon={Bell} title="School Events" description="View calendar" href="/beta/events" />
           </>
         )}
         
@@ -81,7 +81,7 @@ export default function WorkspacePage() {
             <ResourceCard delay={0.1} icon={Calendar} title="Timetable" description="Ward schedule" href="/beta/timetable" />
             <ResourceCard delay={0.2} icon={CreditCard} title="Fee Portal" description="Manage payments" href="/beta/fees" />
             <ResourceCard delay={0.3} icon={Bus} title="Live Transport" description="Bus tracking" href="/beta/transport" />
-            <ResourceCard delay={0.4} icon={Bell} title="Campus Notices" description="School updates" href="/beta/notices" />
+            <ResourceCard delay={0.4} icon={Bell} title="School Notices" description="School updates" href="/beta/notices" />
           </>
         )}
 

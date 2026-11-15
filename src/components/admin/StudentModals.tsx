@@ -173,7 +173,7 @@ export function StudentIdCardModal({ student, onClose }: { student: StudentData;
               </div>
               <div className="leading-tight">
                 <h4 className="text-[11px] font-black tracking-wider uppercase text-white">Green Valley Public School</h4>
-                <p className="text-[9px] text-emerald-300">CBSE Affiliated · Pune Campus</p>
+                <p className="text-[9px] text-emerald-300">CBSE Affiliated · Pune Branch</p>
               </div>
             </div>
 

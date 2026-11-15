@@ -1,8 +1,10 @@
-﻿"use client";
+"use client";
 
+import { useState, useEffect } from "react";
 import { useCampusStore } from "@/context/CampusContext";
-import { LogOut, User, Shield, Mail, Phone, MapPin, Building, Key, Bell, ShieldAlert, Briefcase, ChevronRight } from "lucide-react";
+import { LogOut, User, Shield, Mail, Phone, MapPin, Building, Key, Bell, ShieldAlert, Briefcase, ChevronRight, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
+import { createBrowserClient } from "@supabase/ssr";
 
 function PremiumCard({ children, className = "", delay = 0 }: { children: React.ReactNode, className?: string, delay?: number }) {
   return (
@@ -27,7 +29,7 @@ function StatRow({ label, value, icon: Icon }: { label: string, value: string, i
         </div>
         <span className="text-xs font-semibold uppercase tracking-widest text-gray-500 dark:text-white/50">{label}</span>
       </div>
-      <span className="text-sm font-medium text-gray-900 dark:text-white">{value}</span>
+      <span className="text-sm font-medium text-gray-900 dark:text-white truncate max-w-[280px] text-right font-mono sm:font-sans">{value}</span>
     </div>
   );
 }
@@ -35,9 +37,124 @@ function StatRow({ label, value, icon: Icon }: { label: string, value: string, i
 export default function ProfilePage() {
   const { role, userId } = useCampusStore();
 
-  const handleLogout = () => {
+  const [profile, setProfile] = useState({
+    fullName: "Loading...",
+    email: "Loading...",
+    phone: "Loading...",
+    address: "Loading...",
+    schoolBranch: "Loading...",
+    userId: userId || "Loading...",
+    roleLabel: "ADMIN",
+    clearanceLevel: "Level 4",
+    isSuperAdmin: false,
+    avatarUrl: "",
+    lastLogin: "Active Now",
+  });
+
+  useEffect(() => {
+    async function loadUserProfile() {
+      try {
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        if (!supabaseUrl || !supabaseAnonKey) return;
+        const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
+
+        const { data: { user } } = await supabase.auth.getUser();
+
+        if (user && user.email) {
+          const userEmail = user.email.toLowerCase();
+          const isSuper = userEmail === "arnavshesh@gmail.com";
+          const metaName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.user_name;
+          const metaAvatar = user.user_metadata?.avatar_url || user.user_metadata?.picture || "";
+          
+          let lastSignInText = "Active Now";
+          if (user.last_sign_in_at) {
+            try {
+              const dt = new Date(user.last_sign_in_at);
+              lastSignInText = dt.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " + dt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+            } catch {}
+          }
+
+          // 1. Fetch user record from public.users with joined school
+          const { data: userRecords } = await supabase
+            .from("users")
+            .select("id, school_id, email, phone, full_name, role, avatar_url, schools(id, name, city, phone)")
+            .or(`id.eq.${user.id},auth_id.eq.${user.id},email.eq.${userEmail}`)
+            .limit(1);
+
+          const userRec = userRecords?.[0];
+          const userSchoolFromRel = (userRec as any)?.schools;
+
+          // 2. Also check direct school record if user is the school registrant
+          const { data: directSchools } = await supabase
+            .from("schools")
+            .select("id, name, city, phone, config")
+            .eq("email", userEmail)
+            .limit(1);
+
+          const directSchool = directSchools?.[0];
+
+          const resolvedSchoolName = directSchool?.name || userSchoolFromRel?.name || (isSuper ? "Arnav Shesh Institution" : "Active Institution");
+          const resolvedAdminName = directSchool?.config?.admin_name || userRec?.full_name || metaName || (isSuper ? "Arnav Shesh" : userEmail.split("@")[0]);
+          const resolvedPhone = directSchool?.phone || userRec?.phone || user.user_metadata?.phone || "+91 (Verified)";
+          const resolvedCity = directSchool?.city || userSchoolFromRel?.city || "Main Sector";
+          const resolvedRole = isSuper ? "SUPER ADMIN" : ((userRec?.role || role || "admin").toUpperCase());
+          const resolvedAvatar = userRec?.avatar_url || metaAvatar;
+
+          setProfile({
+            fullName: resolvedAdminName,
+            email: user.email,
+            phone: resolvedPhone,
+            address: resolvedCity,
+            schoolBranch: resolvedSchoolName,
+            userId: user.id,
+            roleLabel: resolvedRole,
+            clearanceLevel: isSuper ? "Root Level" : "Institutional Staff",
+            isSuperAdmin: isSuper,
+            avatarUrl: resolvedAvatar,
+            lastLogin: lastSignInText,
+          });
+        } else {
+          // Fallback if no active auth session
+          const storedRole = localStorage.getItem("orbitus_mock_role") || "admin";
+          setProfile({
+            fullName: "Verified Member",
+            email: "member@orbitus.institution",
+            phone: "+91 98765 43210",
+            address: "Central Sector",
+            schoolBranch: "Active Institution",
+            userId: userId || "USR-MEMBER-01",
+            roleLabel: storedRole.toUpperCase(),
+            clearanceLevel: "Level 4",
+            isSuperAdmin: false,
+            avatarUrl: "",
+            lastLogin: "Today",
+          });
+        }
+      } catch (err) {
+        console.error("Profile fetch error:", err);
+      }
+    }
+
+    loadUserProfile();
+  }, [role, userId]);
+
+  const handleLogout = async () => {
+    try {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (supabaseUrl && supabaseAnonKey) {
+        const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
+        await supabase.auth.signOut();
+      }
+    } catch (err) {
+      console.error("Sign out error:", err);
+    }
     document.cookie = "orbitus_demo_role=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+    document.cookie = "orbitus_tenant_slug=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
     localStorage.removeItem("orbitus_mock_role");
+    localStorage.removeItem("orbitus_students");
+    sessionStorage.clear();
     window.location.href = "/auth/login";
   };
 
@@ -65,18 +182,21 @@ export default function ProfilePage() {
         <div className="md:col-span-4 flex flex-col gap-6">
           <PremiumCard delay={0.1} className="flex flex-col items-center text-center pt-10">
             <div className="relative mb-6">
-              <div className="flex h-32 w-32 items-center justify-center rounded-full border border-orbitus-gold/20 bg-orbitus-gold/[0.02]">
-                <User strokeWidth={1} className="h-12 w-12 text-orbitus-gold" />
+              <div className="flex h-32 w-32 items-center justify-center rounded-full border border-orbitus-gold/20 bg-orbitus-gold/[0.02] overflow-hidden">
+                {profile.avatarUrl ? (
+                  <img src={profile.avatarUrl} alt={profile.fullName} className="h-full w-full object-cover rounded-full" />
+                ) : (
+                  <User strokeWidth={1} className="h-12 w-12 text-orbitus-gold" />
+                )}
               </div>
               <div className="absolute bottom-2 right-2 h-4 w-4 rounded-full border-2 border-[#050505] bg-emerald-500" />
             </div>
             
-            <h2 className="text-2xl font-light text-gray-900 dark:text-white mb-1">Demo User</h2>
-            <p className="text-[10px] font-bold tracking-widest uppercase text-orbitus-gold/70 mb-8">{role}</p>
+            <h2 className="text-2xl font-light text-gray-900 dark:text-white mb-1">{profile.fullName}</h2>
+            <p className="text-[10px] font-bold tracking-widest uppercase text-orbitus-gold/70 mb-8">{profile.roleLabel}</p>
             
             <div className="w-full h-[1px] bg-gray-200 dark:bg-white/5 mb-8" />
             
-            {/* The requested massive logout button */}
             <button 
               onClick={handleLogout}
               className="group relative flex w-full items-center justify-center gap-3 overflow-hidden rounded-[1.25rem] border border-red-500/20 bg-red-500/5 px-6 py-4 transition-all duration-500 hover:border-red-500/40 hover:bg-red-500/10 active:scale-[0.98]"
@@ -94,11 +214,15 @@ export default function ProfilePage() {
              <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-white/50">2FA Status</span>
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-emerald-500 border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 rounded-full">Enabled</span>
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-emerald-500 border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 rounded-full">Active</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-white/50">Account Type</span>
+                  <span className="text-xs font-medium text-white/90">{profile.isSuperAdmin ? "Super Admin" : "Verified Institution"}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-white/50">Last Login</span>
-                  <span className="text-xs font-medium text-white/90">Today, 09:42 AM</span>
+                  <span className="text-xs font-mono text-white/70">{profile.lastLogin}</span>
                 </div>
              </div>
           </PremiumCard>
@@ -109,34 +233,37 @@ export default function ProfilePage() {
           <PremiumCard delay={0.15}>
             <h3 className="text-sm font-semibold uppercase tracking-widest text-gray-900 dark:text-white/80 mb-8">Personal Information</h3>
             <div className="flex flex-col">
-              <StatRow icon={User} label="Full Name" value="Demo User" />
-              <StatRow icon={Mail} label="Email Address" value={`demo.${role}@orbitus.edu`} />
-              <StatRow icon={Phone} label="Phone Number" value="+1 (555) 019-2834" />
-              <StatRow icon={MapPin} label="Address" value="482 Orbitus Way, Sector 7" />
+              <StatRow icon={User} label="Full Name" value={profile.fullName} />
+              <StatRow icon={Mail} label="Email Address" value={profile.email} />
+              <StatRow icon={Phone} label="Phone Number" value={profile.phone} />
+              <StatRow icon={MapPin} label="Location" value={profile.address} />
             </div>
           </PremiumCard>
 
-                    <PremiumCard delay={0.25}>
+          <PremiumCard delay={0.25}>
             <h3 className="text-sm font-semibold uppercase tracking-widest text-gray-900 dark:text-white/80 mb-8">Institutional Data</h3>
             <div className="flex flex-col">
-              <StatRow icon={Building} label="Campus" value="Orbitus Central" />
-              <StatRow icon={Key} label="User ID" value={userId || "USR-0000"} />
-              <StatRow icon={Shield} label="Clearance Level" value={`Level ${role === 'admin' ? '4' : role === 'teacher' ? '3' : '1'}`} />
+              <StatRow icon={Building} label="School Branch" value={profile.schoolBranch} />
+              <StatRow icon={Key} label="User ID" value={profile.userId} />
+              <StatRow icon={Shield} label="Clearance Level" value={profile.clearanceLevel} />
             </div>
             
-            {(role === 'teacher' || role === 'admin') && (
+            {profile.isSuperAdmin && (
               <div className="mt-8 pt-8 border-t border-gray-200 dark:border-white/5">
-                <button onClick={() => window.location.href='/beta/hrms'} className="group flex w-full items-center justify-between rounded-[1.25rem] border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#050505] p-4 transition-all hover:border-orbitus-gold/30 hover:shadow-[0_0_15px_-5px_rgba(212,175,55,0.15)]">
+                <button 
+                  onClick={() => window.location.href='/platform/institutions'} 
+                  className="group flex w-full items-center justify-between rounded-[1.25rem] border border-amber-500/20 bg-amber-500/5 p-4 transition-all hover:border-orbitus-gold/40 hover:shadow-[0_0_15px_-5px_rgba(212,175,55,0.2)]"
+                >
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white dark:bg-white/5 text-gray-500 dark:text-white/50 group-hover:text-orbitus-gold transition-colors">
-                      <Briefcase className="h-4 w-4" strokeWidth={1.5} />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-orbitus-gold">
+                      <Shield className="h-5 w-5" />
                     </div>
                     <div className="text-left">
-                      <h4 className="text-sm font-semibold text-gray-900 dark:text-white">HRMS Portal</h4>
-                      <p className="text-[10px] uppercase tracking-widest text-gray-500 dark:text-white/40 font-bold">Leave & Payroll</p>
+                      <h4 className="text-sm font-semibold text-white">Super Admin Approvals</h4>
+                      <p className="text-[10px] uppercase tracking-widest text-orbitus-gold/80 font-bold">Review Pending Schools</p>
                     </div>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-gray-400 dark:text-white/30 transition-transform group-hover:translate-x-1 group-hover:text-orbitus-gold" />
+                  <ChevronRight className="h-4 w-4 text-orbitus-gold transition-transform group-hover:translate-x-1" />
                 </button>
               </div>
             )}
@@ -147,5 +274,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-

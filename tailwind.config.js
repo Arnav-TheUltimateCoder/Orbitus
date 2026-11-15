@@ -1,4 +1,4 @@
-﻿/** @type {import('tailwindcss').Config} */
+/** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ["class"],
   content: [
@@ -10,14 +10,17 @@ module.exports = {
     extend: {
       colors: {
         orbitus: {
-          dark: "#050505",
-          blue: "#111111",
-          lightBlue: "#222222",
+          dark: "#050507",
+          card: "#0A0A0E",
+          cardInner: "#0E0E14",
+          blue: "#0D0E15",
+          lightBlue: "#161822",
           silver: "#E2E8F0",
           gold: "#D4AF37",
-          goldDark: "#AA8622"
+          goldDark: "#AA8622",
+          goldLight: "#F5E6B3",
         },
-        campus: {
+        school: {
           50: "#f0fdf4",
           100: "#dcfce7",
           500: "#22c55e",

@@ -40,7 +40,7 @@ export default function LoadingPreviewPage() {
 
         <div className="flex flex-col items-center gap-4">
           <h2 className="text-[10px] font-bold tracking-[0.4em] uppercase text-zinc-400 dark:text-white/50">
-            Establishing Link
+            Loading Orbitus
           </h2>
           <div className="flex items-center gap-2">
             <span className="h-[3px] w-[3px] rounded-full bg-orbitus-gold animate-ping" style={{ animationDuration: '1.5s', animationDelay: "0ms" }}></span>
@@ -58,7 +58,7 @@ export default function LoadingPreviewPage() {
         className="absolute bottom-8 left-8 flex flex-col pointer-events-none"
       >
         <span className="text-[9px] font-bold tracking-[0.3em] uppercase text-zinc-400 dark:text-white/30">User</span>
-        <span className="text-xs font-light tracking-widest text-zinc-900 dark:text-white/90 mt-1">Demo User</span>
+        <span className="text-xs font-light tracking-widest text-zinc-900 dark:text-white/90 mt-1">Active User</span>
       </motion.div>
 
       {/* Bottom Right: Type/Role */}
@@ -68,8 +68,8 @@ export default function LoadingPreviewPage() {
         transition={{ duration: 0.8, delay: 0.2 }}
         className="absolute bottom-8 right-8 flex flex-col items-end pointer-events-none"
       >
-        <span className="text-[9px] font-bold tracking-[0.3em] uppercase text-zinc-400 dark:text-white/30">Clearance</span>
-        <span className="text-xs font-light tracking-widest text-orbitus-gold mt-1 uppercase">TYPE: {role}</span>
+        <span className="text-[9px] font-bold tracking-[0.3em] uppercase text-zinc-400 dark:text-white/30">Role</span>
+        <span className="text-xs font-light tracking-widest text-orbitus-gold mt-1 uppercase">{role}</span>
       </motion.div>
 
     </div>

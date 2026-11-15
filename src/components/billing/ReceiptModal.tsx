@@ -138,7 +138,7 @@ export default function ReceiptModal({ feeState, onClose }: ReceiptModalProps) {
             <div className="flex items-center gap-3">
               <div className="p-1.5 bg-white border border-slate-200 rounded-xl shadow-sm">
                 <QRCodeSVG
-                  value={`https://campusos.demo/verify?rec=REC-2026-TERM2-8841&utr=${feeState.utrNumber}`}
+                  value={`https://orbitus.school/verify?rec=REC-2026-TERM2-8841&utr=${feeState.utrNumber}`}
                   size={64}
                 />
               </div>

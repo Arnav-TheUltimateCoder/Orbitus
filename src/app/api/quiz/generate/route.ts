@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     if (apiKey && apiKey.trim().length > 0) {
       try {
         const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+        const model = genAI.getGenerativeModel({ model: "gemini-3.8-flash" });
 
         const systemPrompt = `You are an expert CBSE/ICSE curriculum educator and exam creator.
 Analyze the provided learning content (${subject}: ${topic}) and extract exactly 3 high-quality multiple-choice questions.
@@ -82,7 +82,51 @@ Schema:
         });
       } catch (geminiError) {
         console.warn("Gemini API call failed, falling back to intelligent curriculum generator:", geminiError);
-        // Fall through to mock generator
+        // Fall through to Groq or mock generator
+      }
+    }
+
+    // Check if Groq live generation is possible
+    const groqApiKey = process.env.GROQ_API_KEY;
+    if (groqApiKey && groqApiKey.trim().length > 0) {
+      try {
+        const groqPrompt = `You are an expert CBSE/ICSE curriculum educator and exam creator.
+Analyze the provided topic (${subject}: ${topic}) and content excerpt:
+"""
+${text || topic}
+"""
+Generate exactly 3 high-quality multiple-choice questions testing conceptual understanding.
+Respond ONLY with a valid JSON array of objects with keys: id (string like "q1"), question (string), options (array of 4 strings), correctAnswer (0-indexed integer 0 to 3), explanation (string), bloomsTaxonomy ("Recall" | "Comprehension" | "Application" | "Analysis").
+Do not output markdown codeblocks, only valid JSON array.`;
+
+        const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${groqApiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "qwen/qwen3.8-27b",
+            messages: [{ role: "user", content: groqPrompt }],
+            temperature: 0.3,
+          }),
+        });
+
+        if (groqRes.ok) {
+          const groqData = await groqRes.json();
+          const replyText = groqData.choices?.[0]?.message?.content || "";
+          const cleaned = replyText.replace(/```json/gi, "").replace(/```/g, "").trim();
+          const parsedQuestions = JSON.parse(cleaned);
+          if (Array.isArray(parsedQuestions) && parsedQuestions.length > 0) {
+            return NextResponse.json({
+              success: true,
+              source: "groq-live",
+              questions: parsedQuestions,
+            });
+          }
+        }
+      } catch (groqErr) {
+        console.warn("Groq quiz generation error, using fallback:", groqErr);
       }
     }
 

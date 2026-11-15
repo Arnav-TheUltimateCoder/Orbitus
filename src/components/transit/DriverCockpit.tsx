@@ -107,13 +107,13 @@ export default function DriverCockpit() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-black text-slate-900 tracking-tight">Driver Telemetry Cockpit</h1>
+                <h1 className="text-2xl font-black text-slate-900 tracking-tight">Driver Trip Console</h1>
                 <span className="text-xs uppercase font-bold tracking-widest px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
                   Route 14
                 </span>
               </div>
               <p className="text-sm text-slate-500 mt-0.5">
-                Driver: Rajesh Kumar · Bus ID: KA-01-MJ-8821 · Zero-Hardware Phone Telemetry
+                Driver: Rajesh Kumar · Bus ID: KA-01-MJ-8821 · Phone GPS Tracking
               </p>
             </div>
           </div>
@@ -246,7 +246,7 @@ export default function DriverCockpit() {
           {/* Wake-Lock Power Guard Badge (F17) */}
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-slate-200 text-[10px] font-bold border border-slate-700">
              <div className={`w-2 h-2 rounded-full ${wakeLock.current ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`}></div>
-             {wakeLock.current ? "Wake-Lock Active" : "Wake-Lock Unavailable"} · {syncState === "live" ? "Telemetry Live" : syncState === "syncing" ? "Syncing" : syncState === "error" ? "Sync Failed" : "Ready"}
+             {wakeLock.current ? "Wake-Lock Active" : "Wake-Lock Unavailable"} · {syncState === "live" ? "GPS Live" : syncState === "syncing" ? "Syncing" : syncState === "error" ? "Sync Failed" : "Ready"}
           </div>
         </div>
       </div>
@@ -328,7 +328,7 @@ export default function DriverCockpit() {
                   {isDropped && (
                     <span className="flex items-center gap-1 text-xs font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-xl">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      At Campus
+                      At School
                     </span>
                   )}
                 </div>

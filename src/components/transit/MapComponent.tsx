@@ -155,7 +155,7 @@ export default function MapComponent({ telemetry, autoCenter = true }: MapCompon
               <p className="text-slate-600">
                 Status:{" "}
                 <span className={telemetry.isOffline ? "text-amber-600 font-bold" : "text-emerald-600"}>
-                  {telemetry.isOffline ? "Dead-Reckoning (Offline)" : "Telemetry Live"}
+                  {telemetry.isOffline ? "Offline Mode" : "Live Location"}
                 </span>
               </p>
               {telemetry.delayMinutes > 0 && (
@@ -212,7 +212,7 @@ export default function MapComponent({ telemetry, autoCenter = true }: MapCompon
           <Marker position={[schoolStop.lat, schoolStop.lng]} icon={createSchoolIcon()}>
             <Popup>
               <div className="text-xs p-1 font-sans">
-                <p className="font-bold text-emerald-800">🏫 Green Valley Central Campus</p>
+                <p className="font-bold text-emerald-800">🏫 Green Valley Central School</p>
                 <p className="text-slate-600">Final Destination</p>
               </div>
             </Popup>

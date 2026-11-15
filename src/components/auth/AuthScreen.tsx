@@ -82,7 +82,7 @@ export default function AuthScreen() {
       {/* Top Header Pill */}
       <div className="absolute top-8 flex items-center gap-3 px-4 py-2 rounded-full bg-slate-800/80 border border-slate-700/60 backdrop-blur-md text-slate-300 text-xs font-semibold z-10">
         <School className="w-4 h-4 text-emerald-400" />
-        <span>{currentSchool.name} · {currentSchool.city} | CampusOS Cloud</span>
+        <span>{currentSchool.name} · {currentSchool.city} | Orbitus Cloud</span>
         <span className="w-1 h-1 rounded-full bg-slate-600" />
         <button
           onClick={() => setRole("roles")}

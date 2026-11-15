@@ -13,12 +13,17 @@ export function roleFromClaims(user: {
   user_metadata?: Record<string, unknown>;
   email?: string;
 } | null): AppRole {
+  // Super Admin direct verification
+  if (user?.email?.toLowerCase() === "arnavshesh@gmail.com") {
+    return "admin";
+  }
+
   const role = (user?.app_metadata?.role || user?.user_metadata?.role) as string | undefined;
   if (role && (DASHBOARD_ROLES as readonly string[]).includes(role)) {
     return role as AppRole;
   }
   
-  // Local preference check
+  // Explicit sandbox role preference check
   if (typeof window !== "undefined") {
     const localRole = localStorage.getItem("orbitus_mock_role");
     if (localRole && (DASHBOARD_ROLES as readonly string[]).includes(localRole)) {
@@ -26,13 +31,7 @@ export function roleFromClaims(user: {
     }
   }
 
-  // Smart fallback based on email identifier if present
-  const emailLower = user?.email?.toLowerCase() || "";
-  if (emailLower.includes("admin")) return "admin";
-  if (emailLower.includes("teacher")) return "teacher";
-  if (emailLower.includes("parent")) return "parent";
-
-  return "student";
+  return "admin";
 }
 
 export function schoolIdFromClaims(user: {
