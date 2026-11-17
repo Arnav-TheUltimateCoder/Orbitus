@@ -141,7 +141,16 @@ export default function LoginPage() {
         return;
       }
 
-      const role = authData.user?.user_metadata?.role || "student";
+      let role = authData.user?.user_metadata?.role;
+      if (!role) {
+        const { data: userProfile } = await supabase
+          .from("users")
+          .select("role")
+          .or(`id.eq.${authData.user.id},auth_id.eq.${authData.user.id},email.eq.${cleanEmail}`)
+          .limit(1)
+          .maybeSingle();
+        role = userProfile?.role || (userSchools && userSchools.length > 0 ? "admin" : "student");
+      }
       document.cookie = `orbitus_demo_role=${role}; path=/; max-age=86400; SameSite=Lax`;
       
       setIsExiting(true);

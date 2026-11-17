@@ -118,20 +118,24 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 5. Insert admin user row in public.users
-    const userPayload = {
+    // 5. Insert or upsert admin user row in public.users
+    const userPayload: Record<string, any> = {
       school_id: insertedSchool.id,
       email: cleanEmail,
       phone: adminPhone || null,
       full_name: adminName.trim(),
       role: "admin",
       is_active: false, // Locked until approval
-      auth_id: resolvedAuthId
     };
 
-    const { error: userInsertError } = await supabase
-      .from("users")
-      .insert(userPayload);
+    if (resolvedAuthId) {
+      userPayload.id = resolvedAuthId;
+      userPayload.auth_id = resolvedAuthId;
+    }
+
+    const { error: userInsertError } = resolvedAuthId
+      ? await supabase.from("users").upsert(userPayload, { onConflict: "auth_id" })
+      : await supabase.from("users").insert(userPayload);
 
     if (userInsertError) {
       console.warn("Notice: user profile row insert error:", userInsertError.message);

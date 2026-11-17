@@ -24,6 +24,7 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   let user: User | null = null;
+  let supabaseClient: any = null;
 
   if (url && key) {
     const supabase = createServerClient(url, key, {
@@ -43,6 +44,7 @@ export async function middleware(request: NextRequest) {
       data: { user: verifiedUser },
     } = await supabase.auth.getUser();
     user = verifiedUser;
+    supabaseClient = supabase;
   }
 
   const pathname = request.nextUrl.pathname;
@@ -114,6 +116,81 @@ export async function middleware(request: NextRequest) {
   // Enforce session for all non-public routes
   if (!isApi && !isPublicRoute && !user) {
     return NextResponse.redirect(new URL("/auth/login", request.url));
+  }
+
+  // ==========================================
+  // MONIRABBIT CENTRAL LICENSE & ACCESS GUARD
+  // ==========================================
+  if (user && supabaseClient && !isPublicRoute && !pathname.startsWith("/forbidden")) {
+    try {
+      const deviceFingerprint =
+        request.headers.get("x-device-fingerprint") ||
+        request.headers.get("user-agent") ||
+        "orbitus-web-client";
+      const clientIp =
+        request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+        request.headers.get("x-real-ip") ||
+        null;
+
+      const rpcClient =
+        typeof (supabaseClient as any).schema === "function"
+          ? (supabaseClient as any).schema("control_plane")
+          : supabaseClient;
+
+      let licenseCheck: any = null;
+      let rpcError: any = null;
+
+      try {
+        const res = await rpcClient.rpc("verify_access", {
+          p_email: user.email,
+          p_app_id: "orbitus",
+          p_device_fingerprint: deviceFingerprint.slice(0, 128),
+          p_endpoint: pathname,
+          p_ip: clientIp,
+        });
+        licenseCheck = res.data;
+        rpcError = res.error;
+      } catch (err) {
+        rpcError = err;
+      }
+
+      if (rpcError && typeof (supabaseClient as any).rpc === "function") {
+        try {
+          const fallback = await (supabaseClient as any).rpc("verify_access", {
+            p_email: user.email,
+            p_app_id: "orbitus",
+            p_device_fingerprint: deviceFingerprint.slice(0, 128),
+            p_endpoint: pathname,
+            p_ip: clientIp,
+          });
+          if (!fallback.error) {
+            licenseCheck = fallback.data;
+            rpcError = null;
+          }
+        } catch {
+          // Keep existing rpcError
+        }
+      }
+
+      if (!rpcError && licenseCheck && licenseCheck.allowed === false) {
+        if (isApi) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: "License access denied",
+              reason: licenseCheck.reason,
+              plan: licenseCheck.plan,
+            },
+            { status: 403 }
+          );
+        }
+        const redirectUrl = new URL("/forbidden", request.url);
+        redirectUrl.searchParams.set("reason", licenseCheck.reason || "unpaid_user");
+        return NextResponse.redirect(redirectUrl);
+      }
+    } catch (monirabbitErr) {
+      console.warn("[MoniRabbit Guard Warning]", monirabbitErr);
+    }
   }
 
   // If already logged in, redirect away from login page to dashboard

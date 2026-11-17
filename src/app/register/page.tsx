@@ -7,6 +7,7 @@ import { OrbitusLogo } from "@/components/ui/OrbitusLogo";
 import { User, School, CheckCircle2, ChevronRight, ArrowRight, ArrowUpRight, ShieldCheck, Sparkles, Building2, Mail, Phone, Lock, ShieldAlert, Loader2, Info } from "lucide-react";
 import Magnet from "@/components/react-bits/Magnet";
 import OAuthButtons from "@/components/auth/OAuthButtons";
+import { createBrowserClient } from "@supabase/ssr";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function RegisterPage() {
   const [infoNotice, setInfoNotice] = useState<string | null>(null);
   const [isOAuthUser, setIsOAuthUser] = useState(false);
   const [password, setPassword] = useState("");
+  const [authId, setAuthId] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     adminName: "",
@@ -28,9 +30,11 @@ export default function RegisterPage() {
     city: ""
   });
 
-  // Safely parse URL params post-mount
+  // Safely parse URL params and check active Supabase session post-mount
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    async function initRegistrationParams() {
+      if (typeof window === "undefined") return;
+
       const params = new URLSearchParams(window.location.search);
       const urlEmail = params.get("email");
       const urlName = params.get("name");
@@ -43,9 +47,31 @@ export default function RegisterPage() {
       if (urlName) {
         setFormData((prev) => ({ ...prev, adminName: decodeURIComponent(urlName) }));
       }
+
+      // Check active Supabase session for OAuth details
+      try {
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        if (supabaseUrl && supabaseKey) {
+          const supabase = createBrowserClient(supabaseUrl, supabaseKey);
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            setAuthId(user.id);
+            setIsOAuthUser(true);
+            const userFullName = user.user_metadata?.full_name || user.user_metadata?.name;
+            if (user.email && !urlEmail) {
+              setFormData((prev) => ({ ...prev, adminEmail: user.email! }));
+            }
+            if (userFullName && !urlName) {
+              setFormData((prev) => ({ ...prev, adminName: userFullName }));
+            }
+          }
+        }
+      } catch {}
+
       if (provider) {
         setIsOAuthUser(true);
-        setInfoNotice(`Authenticated via ${provider.toUpperCase()}. Please complete your school details to submit for Super Admin approval.`);
+        setInfoNotice(`Authenticated via ${provider.toUpperCase()}. Please complete your institution details to submit for Super Admin approval.`);
       } else if (fromLogin) {
         // Retrieve temporary password if passed from login
         const tempPass = sessionStorage.getItem("orbitus_temp_reg_pass");
@@ -53,9 +79,11 @@ export default function RegisterPage() {
           setPassword(tempPass);
           sessionStorage.removeItem("orbitus_temp_reg_pass");
         }
-        setInfoNotice("No registered school found for this account. Please complete your registration below to request access.");
+        setInfoNotice("No registered institution found for this account. Please complete your registration below to request access.");
       }
     }
+
+    initRegistrationParams();
   }, []);
 
   const handleNext = (e: React.FormEvent) => {
@@ -81,6 +109,7 @@ export default function RegisterPage() {
           ...formData,
           studentCount: parseInt(formData.studentCount) || 500,
           password: password || undefined,
+          authId: authId || undefined,
         })
       });
 
