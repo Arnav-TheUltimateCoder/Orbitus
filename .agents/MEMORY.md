@@ -140,3 +140,18 @@ Entries are chronological and append-only. Never delete or rewrite historical en
   - Prohibited Vocabulary Scan: PASS (0 occurrences)
   - Development Server: Active at `http://localhost:3000` with hot `.env.local` reload
 - **Next steps:** Ready for real-world school registration and approval dispatch.
+
+---
+
+### [2026-11-19 11:34 IST] | Task: EMAIL-002 | Agent: Antigravity AI (Lead Architect & Fullstack Engineer)
+- **Event:** Designation of Brevo as Primary Engine with Resend Secondary Fallback
+- **Commit:** Not committed (Development server active)
+- **Files Modified:**
+  - `src/lib/email.ts` (Re-ordered execution pipeline: Brevo SMTP relay executes first, followed by Brevo REST API, then Resend REST API as high-availability fallback)
+  - `.env.local.example` (Updated documentation reflecting Brevo as primary and Resend as fallback)
+- **Summary:** Configured Brevo as the primary transactional email delivery service for `orbitus.study`. Brevo SMTP relay (`smtp-relay.brevo.com:587`) processes all outgoing notices directly. In the event of network disruption or provider throttling, the system seamlessly routes through Brevo REST API and Resend REST API, backed by Telegram push notifications.
+- **Verification:**
+  - TypeScript Compilation (`npx tsc --noEmit`): PASS (0 errors)
+  - Prohibited Vocabulary Scan: PASS (0 occurrences)
+  - Development Server: Active at `http://localhost:3000`
+- **Next steps:** Confirm live registration dispatch via Brevo primary pipeline.

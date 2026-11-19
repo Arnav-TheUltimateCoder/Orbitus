@@ -1,8 +1,8 @@
 /**
- * Dual Email Dispatch Service for Orbitus (Resend + Brevo)
+ * Dual Email Dispatch Service for Orbitus (Brevo + Resend)
  * Primary Domain: orbitus.study
- * Primary Engine: Resend REST API
- * Fallback Engine: Brevo SMTP Relay & Brevo REST API
+ * Primary Engine: Brevo SMTP Relay & Brevo REST API
+ * Secondary / Fallback Engine: Resend REST API
  */
 
 import nodemailer from "nodemailer";
@@ -18,46 +18,22 @@ export interface SendEmailOptions {
 
 export interface SendEmailResult {
   success: boolean;
-  provider?: "resend" | "brevo-smtp" | "brevo-rest";
+  provider?: "brevo-smtp" | "brevo-rest" | "resend";
   messageId?: string;
   error?: string;
 }
 
 /**
- * Universal email dispatcher with automatic failover across Resend and Brevo.
+ * Universal email dispatcher with Brevo as Primary Engine and Resend as Fallback Engine.
  */
 export async function sendEmail(options: SendEmailOptions): Promise<SendEmailResult> {
   const { to, subject, html, text, from } = options;
   const recipients = Array.isArray(to) ? to : [to];
 
-  // Default verified sender on domain orbitus.study
-  const defaultFrom = from || process.env.RESEND_FROM_EMAIL || "Orbitus <notifications@orbitus.study>";
+  const defaultSenderEmail = process.env.BREVO_SENDER_EMAIL || "notifications@orbitus.study";
+  const defaultFrom = from || `"Orbitus" <${defaultSenderEmail}>`;
 
-  // 1. Primary Engine: Resend API
-  const resendApiKey = process.env.RESEND_API_KEY;
-  if (resendApiKey) {
-    try {
-      const resend = new Resend(resendApiKey);
-      const { data, error } = await resend.emails.send({
-        from: defaultFrom,
-        to: recipients,
-        subject,
-        html,
-        text,
-      });
-
-      if (!error && data?.id) {
-        console.log(`[Email] Dispatched via Resend: ${data.id}`);
-        return { success: true, provider: "resend", messageId: data.id };
-      }
-
-      console.warn("[Email] Resend delivery returned error, attempting Brevo fallback:", error);
-    } catch (resendErr: any) {
-      console.warn("[Email] Resend exception, attempting Brevo fallback:", resendErr?.message || resendErr);
-    }
-  }
-
-  // 2. Secondary Engine: Brevo SMTP Relay
+  // 1. PRIMARY ENGINE: Brevo SMTP Relay
   const brevoPass = process.env.BREVO_SMTP_PASSWORD || process.env.SMTP_PASSWORD;
   if (brevoPass) {
     try {
@@ -71,25 +47,22 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
         },
       });
 
-      const senderEmail = process.env.BREVO_SENDER_EMAIL || "notifications@orbitus.study";
-      const brevoFrom = from || `"Orbitus" <${senderEmail}>`;
-
       const info = await transporter.sendMail({
-        from: brevoFrom,
+        from: defaultFrom,
         to: recipients.join(", "),
         subject,
         html,
         text,
       });
 
-      console.log(`[Email] Dispatched via Brevo SMTP: ${info.messageId}`);
+      console.log(`[Email] Dispatched via Brevo SMTP (Primary): ${info.messageId}`);
       return { success: true, provider: "brevo-smtp", messageId: info.messageId };
     } catch (smtpErr: any) {
-      console.warn("[Email] Brevo SMTP error, attempting Brevo REST API fallback:", smtpErr?.message || smtpErr);
+      console.warn("[Email] Brevo SMTP error, attempting Brevo REST / Resend fallback:", smtpErr?.message || smtpErr);
     }
   }
 
-  // 3. Tertiary Engine: Brevo REST API
+  // 2. PRIMARY FALLBACK: Brevo REST API
   const brevoApiKey = process.env.BREVO_API_KEY;
   if (brevoApiKey) {
     try {
@@ -103,7 +76,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
         body: JSON.stringify({
           sender: {
             name: "Orbitus",
-            email: process.env.BREVO_SENDER_EMAIL || "notifications@orbitus.study",
+            email: defaultSenderEmail,
           },
           to: recipients.map((r) => ({ email: r })),
           subject,
@@ -117,8 +90,35 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
         console.log(`[Email] Dispatched via Brevo REST API: ${result.messageId}`);
         return { success: true, provider: "brevo-rest", messageId: result.messageId };
       }
+      console.warn("[Email] Brevo REST API returned non-ok, initiating Resend fallback.");
     } catch (restErr: any) {
-      console.error("[Email] Brevo REST API error:", restErr?.message || restErr);
+      console.warn("[Email] Brevo REST API error, initiating Resend fallback:", restErr?.message || restErr);
+    }
+  }
+
+  // 3. SECONDARY ENGINE / RESILIENT FALLBACK: Resend API
+  const resendApiKey = process.env.RESEND_API_KEY;
+  if (resendApiKey) {
+    try {
+      const resend = new Resend(resendApiKey);
+      const resendFrom = from || process.env.RESEND_FROM_EMAIL || `Orbitus <${defaultSenderEmail}>`;
+
+      const { data, error } = await resend.emails.send({
+        from: resendFrom,
+        to: recipients,
+        subject,
+        html,
+        text,
+      });
+
+      if (!error && data?.id) {
+        console.log(`[Email] Dispatched via Resend (Fallback): ${data.id}`);
+        return { success: true, provider: "resend", messageId: data.id };
+      }
+
+      console.warn("[Email] Resend fallback returned error:", error);
+    } catch (resendErr: any) {
+      console.error("[Email] Resend fallback exception:", resendErr?.message || resendErr);
     }
   }
 

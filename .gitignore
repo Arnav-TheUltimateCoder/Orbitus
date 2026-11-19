@@ -88,5 +88,7 @@ Thumbs.db
 # 3rd party temp files
 3rd pty connection services/
 .agents/.rules/
+renderavilableenvs.md
+
 
 renderavilableenvs.txt
