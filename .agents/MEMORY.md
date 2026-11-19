@@ -123,3 +123,20 @@ Entries are chronological and append-only. Never delete or rewrite historical en
   - Prohibited Vocabulary Scan: PASS (0 occurrences)
   - Next.js Fast Refresh: Clean reload confirmed on `/profile` and `/dashboard`
 - **Next steps:** Verify profile display in browser and confirm live avatar and institutional data rendering.
+
+---
+
+### [2026-11-19 11:25 IST] | Task: EMAIL-001 | Agent: Antigravity AI (Lead Architect & Fullstack Engineer)
+- **Event:** Resend + Brevo Dual-Engine Pipeline Activation on Custom Domain orbitus.study
+- **Commit:** Not committed (Development server active)
+- **Files Modified:**
+  - `src/lib/email.ts` (Implemented dual-engine dispatch architecture: primary Resend REST API, secondary Brevo SMTP relay, tertiary Brevo REST API, plus Telegram push alerts)
+  - `package.json` (Installed official `resend` package)
+  - `.env.local.example` (Updated with Resend and Brevo configuration blocks for domain orbitus.study)
+- **Summary:** Established the production email infrastructure utilizing both Resend and Brevo for the user domain `orbitus.study`. Verified live message dispatch via Resend REST API with sender `Orbitus <notifications@orbitus.study>` to `arnavshesh@gmail.com` (Dispatch ID: `01a1f25e-3021-7ee6-bc78-f820935c1d8a`, error: null). Configured automatic fallback to Brevo SMTP and Brevo REST API to guarantee zero dropped transactional notices.
+- **Verification:**
+  - Live API Dispatch: PASS (Delivered via Resend to `arnavshesh@gmail.com`, Message ID `01a1f25e-3021-7ee6-bc78-f820935c1d8a`)
+  - TypeScript Compilation (`npx tsc --noEmit`): PASS (0 errors)
+  - Prohibited Vocabulary Scan: PASS (0 occurrences)
+  - Development Server: Active at `http://localhost:3000` with hot `.env.local` reload
+- **Next steps:** Ready for real-world school registration and approval dispatch.
