@@ -1,78 +1,102 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Search, CheckCircle, Clock, AlertCircle, ArrowLeft, Calendar, Users, Filter, Sparkles } from "lucide-react";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { CheckCircle, Users, Filter } from "lucide-react";
 import { useCampusStore } from "@/context/CampusContext";
-import { PremiumCard } from "@/components/ui/PremiumCard";
+import { isDevMode } from "@/lib/auth";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { queueMutation } from "@/lib/syncOutbox";
 
 type StudentData = {
   id: string;
   name: string;
   roll: number;
   status: 'present' | 'absent' | 'late';
-  section_id: string;
+  section_id: string | null;
+  section_label: string;
 };
 
 export default function AttendancePage() {
-  const { schoolId, userId, students: contextStudents, saveAttendanceRecord, currentSchool } = useCampusStore();
+  const { schoolId, students: contextStudents, saveAttendanceRecord, currentSchool } = useCampusStore();
   const [students, setStudents] = useState<StudentData[]>([]);
   const [loading, setLoading] = useState(true);
   const [sealed, setSealed] = useState(false);
   const [bannerMsg, setBannerMsg] = useState("");
   const [selectedClass, setSelectedClass] = useState("all");
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const supabase = createSupabaseBrowserClient();
 
   useEffect(() => {
+    let active = true;
     const fetchStudents = async () => {
+      setLoading(true);
       let loaded: StudentData[] = [];
 
-      if (supabase && schoolId) {
-        try {
-          const { data, error } = await supabase
-            .from('students')
-            .select('id, full_name, roll_no, section_id')
-            .eq('school_id', schoolId)
-            .order('roll_no', { ascending: true });
+      try {
+        const [stuRes, attRes] = await Promise.all([
+          fetch("/api/students"),
+          fetch(`/api/attendance?date=${encodeURIComponent(selectedDate)}`),
+        ]);
 
-          if (!error && data && data.length > 0) {
-            loaded = data.map((s, idx) => ({
-              id: s.id,
-              name: s.full_name,
-              roll: s.roll_no || idx + 1,
-              status: 'present',
-              section_id: s.section_id || 'Grade 9-B'
-            }));
+        const statusByStudent = new Map<string, 'present' | 'absent' | 'late'>();
+        if (attRes.ok) {
+          const attJson = await attRes.json();
+          for (const rec of attJson.records || []) {
+            if (rec.student_id && (rec.status === 'present' || rec.status === 'absent' || rec.status === 'late')) {
+              statusByStudent.set(rec.student_id, rec.status);
+            }
           }
-        } catch (err) {
-          console.warn("Supabase students load error, using persistent store:", err);
         }
+
+        if (stuRes.ok) {
+          const stuJson = await stuRes.json();
+          const apiStudents = stuJson.students || [];
+          loaded = apiStudents.map((s: any, idx: number) => ({
+            id: s.id,
+            name: s.full_name || "Student",
+            roll: s.roll_no || idx + 1,
+            status: statusByStudent.get(s.id) || 'present',
+            section_id: s.section_id || null,
+            section_label: s.grade || s.section || 'Unassigned',
+          }));
+          if (statusByStudent.size > 0 && active) {
+            setSealed(true);
+          }
+        }
+      } catch (err) {
+        console.warn("Attendance API load error:", err);
       }
 
-      // If Supabase returned 0 rows or errored, load from persistent context students
-      if (loaded.length === 0 && contextStudents.length > 0) {
+      // Only fall back to local mock context in explicit dev mode
+      if (loaded.length === 0 && isDevMode() && contextStudents.length > 0) {
         loaded = contextStudents.map((s, idx) => ({
           id: s.id,
           name: s.name,
           roll: idx + 1,
           status: 'present',
-          section_id: s.grade || 'Grade 9-B'
+          section_id: null,
+          section_label: s.grade || 'Unassigned',
         }));
       }
 
-      setStudents(loaded);
-      setLoading(false);
+      if (active) {
+        setStudents(loaded);
+        setLoading(false);
+      }
     };
 
     fetchStudents();
-  }, [schoolId, supabase, contextStudents]);
+    return () => { active = false; };
+  }, [schoolId, contextStudents, selectedDate]);
+
+  const classOptions = useMemo(() => {
+    const labels = Array.from(new Set(students.map((s) => s.section_label).filter(Boolean)));
+    return ["all", ...labels];
+  }, [students]);
 
   const filteredStudents = useMemo(() => {
     if (selectedClass === "all") return students;
-    return students.filter(s => s.section_id.toLowerCase().includes(selectedClass.toLowerCase()));
+    return students.filter(s => s.section_label === selectedClass);
   }, [students, selectedClass]);
 
   const cycleStatus = (id: string) => {
@@ -100,7 +124,7 @@ export default function AttendancePage() {
 
   const handleSubmit = async () => {
     setSealed(true);
-    setBannerMsg("Saving register to Orbitus database & dispatching guardian alerts...");
+    setBannerMsg("Saving the attendance register...");
 
     // 1. Save locally to persistent context
     const recordMap: Record<string, 'present' | 'absent' | 'late'> = {};
@@ -109,27 +133,53 @@ export default function AttendancePage() {
     });
     saveAttendanceRecord(selectedDate, recordMap);
 
-    // 2. Also try Supabase sync if credentials exist
-    if (supabase && schoolId && userId) {
-      try {
-        const attendanceRecords = students.map(s => ({
-          school_id: schoolId,
-          student_id: s.id,
-          section_id: s.section_id,
+    // 2. Sync batch attendance via API route (with offline outbox fallback)
+    let databaseSaved = false;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      students.forEach((student) => {
+        queueMutation("attendance", {
+          student_id: student.id,
+          section_id: student.section_id,
           session_date: selectedDate,
-          status: s.status,
-          marked_by: userId
-        }));
-
-        await supabase
-          .from('attendance')
-          .upsert(attendanceRecords, { onConflict: 'student_id, session_date' });
+          status: student.status,
+        });
+      });
+    } else {
+      try {
+        const res = await fetch("/api/attendance", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            records: students.map((s) => ({
+              student_id: s.id,
+              section_id: s.section_id,
+              session_date: selectedDate,
+              status: s.status,
+            })),
+          }),
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        databaseSaved = true;
       } catch (err) {
-        console.warn("Supabase attendance sync error:", err);
+        console.warn("Attendance API sync error:", err);
+        students.forEach((student) => {
+          queueMutation("attendance", {
+            student_id: student.id,
+            section_id: student.section_id,
+            session_date: selectedDate,
+            status: student.status,
+          });
+        });
       }
     }
 
-    setBannerMsg(`Attendance Sealed for ${selectedDate}: ${present} Present, ${absent} Absent Alerts Dispatched to Parents.`);
+    setBannerMsg(
+      databaseSaved
+        ? `Attendance sealed for ${selectedDate}: ${present} present, ${absent} absent, ${late} late.`
+        : `Attendance sealed locally for ${selectedDate}: ${present} present, ${absent} absent, ${late} late. Database sync is pending.`
+    );
   };
 
   const containerVariants = {
@@ -196,17 +246,17 @@ export default function AttendancePage() {
           <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mr-2 flex items-center gap-1">
             <Filter className="h-3 w-3" /> Class:
           </span>
-          {["all", "9-A", "9-B", "10-A", "10-B"].map((cls) => (
+          {classOptions.map((cls) => (
             <button
               key={cls}
               onClick={() => setSelectedClass(cls)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
                 selectedClass === cls
                   ? "border border-orbitus-gold/40 bg-orbitus-gold/15 text-orbitus-gold shadow-[0_0_15px_rgba(212,175,55,0.15)]"
                   : "border border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.06]"
               }`}
             >
-              {cls === "all" ? "All Classes" : `Grade ${cls}`}
+              {cls === "all" ? "All Classes" : cls}
             </button>
           ))}
         </div>

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useCampusStore } from "@/context/CampusContext";
-import { AppRole } from "@/lib/auth";
+import { AppRole, isDevMode } from "@/lib/auth";
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,6 +16,8 @@ import {
   Sparkles,
   Users,
   Zap,
+  ClipboardCheck,
+  IndianRupee,
 } from "lucide-react";
 
 export default function RoleSelectionScreen() {
@@ -91,6 +93,28 @@ export default function RoleSelectionScreen() {
       icon: Bus,
       accentColor: "from-blue-600 to-cyan-700",
       tag: "Transport",
+      testCreds: "Fast Test Entry available",
+    },
+    {
+      id: "receptionist",
+      title: "Reception / Admissions",
+      subtitle: "Front Desk & Student Registration",
+      description:
+        "Student admission entry, visitor check-ins, appointments, document collection, and front-desk handoffs.",
+      icon: ClipboardCheck,
+      accentColor: "from-cyan-500 to-teal-700",
+      tag: "Front Desk",
+      testCreds: "Fast Test Entry available",
+    },
+    {
+      id: "accountant",
+      title: "Accounts / Finance",
+      subtitle: "Fees & Financial Operations",
+      description:
+        "Fee collection, payment reconciliation, expense entry, receipts, and finance reporting.",
+      icon: IndianRupee,
+      accentColor: "from-amber-500 to-yellow-700",
+      tag: "Finance",
       testCreds: "Fast Test Entry available",
     },
   ];
@@ -239,12 +263,14 @@ export default function RoleSelectionScreen() {
                 </div>
 
                 <div className="mt-6 pt-4 border-t border-white/10 flex flex-col gap-2">
-                  <button
-                    onClick={() => fastLogin(r.id, currentSchool.id)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-400 text-[#071a1d] hover:bg-emerald-300 font-extrabold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 shadow-md shadow-emerald-400/20"
-                  >
-                    <Zap className="w-3.5 h-3.5 fill-current" /> Fast Test Entry ({r.title.split("/")[0].trim()})
-                  </button>
+                  {isDevMode() && (
+                    <button
+                      onClick={() => fastLogin(r.id, currentSchool.id)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-emerald-400 text-[#071a1d] hover:bg-emerald-300 font-extrabold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 shadow-md shadow-emerald-400/20"
+                    >
+                      <Zap className="w-3.5 h-3.5 fill-current" /> Fast Test Entry ({r.title.split("/")[0].trim()})
+                    </button>
+                  )}
 
                   <button
                     onClick={() => selectAuthRole(r.id)}
@@ -319,13 +345,17 @@ export default function RoleSelectionScreen() {
             >
               School/College Registration
             </button>
-            <span>•</span>
-            <button
-              onClick={() => fastLogin("admin", "mad-school")}
-              className="text-slate-400 hover:text-white transition-colors"
-            >
-              Quick Test: MAD School Admin
-            </button>
+            {isDevMode() && (
+              <>
+                <span>•</span>
+                <button
+                  onClick={() => fastLogin("admin", "mad-school")}
+                  className="text-slate-400 hover:text-white transition-colors"
+                >
+                  Quick Test: MAD School Admin
+                </button>
+              </>
+            )}
           </div>
         </div>
       </footer>

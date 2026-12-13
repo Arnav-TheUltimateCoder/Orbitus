@@ -1,24 +1,22 @@
-import { roleFromClaims, schoolIdFromClaims } from "@/lib/auth";
 import { apiError, apiOk } from "@/lib/api/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { requireApiUser } from "@/lib/api/auth";
 
 export async function GET() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
-    return apiError("Unauthorized", 401);
+  try {
+    const ctx = await requireApiUser();
+    return apiOk({
+      user: {
+        id: ctx.dbUserId,
+        authId: ctx.user.id,
+        email: ctx.user.email,
+        role: ctx.role,
+        roles: ctx.roles,
+        schoolId: ctx.schoolId,
+        isSuperAdmin: ctx.isSuperAdmin,
+      },
+    });
+  } catch (err) {
+    const status = (err as { status?: number }).status === 401 ? 401 : 500;
+    return apiError(status === 401 ? "Unauthorized" : "Failed to inspect session", status);
   }
-
-  return apiOk({
-    user: {
-      id: user.id,
-      email: user.email,
-      role: roleFromClaims(user),
-      schoolId: schoolIdFromClaims(user),
-    },
-  });
 }

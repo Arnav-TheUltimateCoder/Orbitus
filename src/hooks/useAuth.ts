@@ -12,7 +12,7 @@ export interface OrbUser {
   phone: string | null;
   fullName: string;
   avatarUrl: string | null;
-  role: "admin" | "teacher" | "parent" | "student" | "staff" | "driver";
+  role: "admin" | "teacher" | "parent" | "student" | "staff" | "driver" | "receptionist" | "accountant";
   designation: string | null;
   isActive: boolean;
 }

@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { OrbitusLogo } from "@/components/ui/OrbitusLogo";
 import { OrbitusAnimatedLogo } from "@/components/ui/OrbitusAnimatedLogo";
-import { Loader2, ArrowRight, ArrowUpRight, ShieldAlert, Sparkles, Mail, Lock, Shield, BookOpen, Users, GraduationCap, Info } from "lucide-react";
+import { Loader2, ArrowRight, ArrowUpRight, ShieldAlert, Sparkles, Mail, Lock, Shield, BookOpen, Users, GraduationCap, Info, ClipboardCheck, IndianRupee } from "lucide-react";
 import { createBrowserClient } from "@supabase/ssr";
 import Magnet from "@/components/react-bits/Magnet";
 import OAuthButtons from "@/components/auth/OAuthButtons";
+import { isDevMode } from "@/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -165,6 +166,7 @@ export default function LoginPage() {
   };
 
   const handleInstantDemo = (targetRole: string) => {
+    if (!isDevMode()) return;
     setSelectedDemoRole(targetRole);
     setLoading(true);
     document.cookie = `orbitus_demo_role=${targetRole}; path=/; max-age=86400; SameSite=Lax`;
@@ -324,36 +326,41 @@ export default function LoginPage() {
                 </button>
               </form>
 
-              {/* Instant 1-Tap Sandbox Role Demos */}
-              <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-white/5">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
-                    Explore Sandbox Demo
-                  </span>
+              {/* Instant 1-Tap Sandbox Role Demos (only when NEXT_PUBLIC_DEV_MODE === "true") */}
+              {isDevMode() && (
+                <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-white/5">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+                      Explore Sandbox Demo
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { role: "admin", label: "Admin", icon: Shield },
+                      { role: "teacher", label: "Teacher", icon: BookOpen },
+                      { role: "parent", label: "Parent", icon: Users },
+                      { role: "student", label: "Student", icon: GraduationCap },
+                      { role: "receptionist", label: "Reception", icon: ClipboardCheck },
+                      { role: "accountant", label: "Accounts", icon: IndianRupee },
+                      { role: "admissions_officer", label: "Admissions", icon: ClipboardCheck }
+                    ].map(({ role: r, label, icon: RoleIcon }) => (
+                      <button
+                        key={r}
+                        onClick={() => handleInstantDemo(r)}
+                        disabled={loading}
+                        className={`flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-bold transition-all ${
+                          selectedDemoRole === r 
+                            ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 border-transparent shadow-sm"
+                            : "border-zinc-200/80 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.03] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10 hover:text-zinc-950 dark:hover:text-white"
+                        }`}
+                      >
+                        <RoleIcon className="h-3.5 w-3.5 text-[#946E1E] dark:text-orbitus-gold" />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { role: "admin", label: "Admin", icon: Shield },
-                    { role: "teacher", label: "Teacher", icon: BookOpen },
-                    { role: "parent", label: "Parent", icon: Users },
-                    { role: "student", label: "Student", icon: GraduationCap }
-                  ].map(({ role: r, label, icon: RoleIcon }) => (
-                    <button
-                      key={r}
-                      onClick={() => handleInstantDemo(r)}
-                      disabled={loading}
-                      className={`flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-bold transition-all ${
-                        selectedDemoRole === r 
-                          ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 border-transparent shadow-sm"
-                          : "border-zinc-200/80 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.03] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10 hover:text-zinc-950 dark:hover:text-white"
-                      }`}
-                    >
-                      <RoleIcon className="h-3.5 w-3.5 text-[#946E1E] dark:text-orbitus-gold" />
-                      <span>{label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
 
               {/* School Registration Link */}
               <div className="mt-6 text-center pt-2">

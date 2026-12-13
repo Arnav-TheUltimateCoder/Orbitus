@@ -16,10 +16,10 @@ export default function SettingsPage() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   
   const [profile, setProfile] = useState({
-    firstName: "Demo",
-    lastName: "User",
-    email: "user@orbitus.local",
-    admissionNo: "GR-MAD-2026",
+    firstName: "",
+    lastName: "",
+    email: "",
+    admissionNo: "",
     avatarUrl: ""
   });
 
@@ -55,7 +55,7 @@ export default function SettingsPage() {
         .limit(1);
 
       const userData = userRecords?.[0];
-      const resolvedName = userData?.full_name || metaName || (userEmail ? userEmail.split('@')[0] : "Orbitus User");
+      const resolvedName = userData?.full_name || metaName || (userEmail ? userEmail.split('@')[0] : "Verified Member");
       const parts = resolvedName.split(" ");
 
       setProfile(p => ({
@@ -87,11 +87,36 @@ export default function SettingsPage() {
 
   const handleSave = async () => {
     setSaving(true);
-    // Simulate API delay for demo
-    await new Promise(resolve => setTimeout(resolve, 800));
-    setSaving(false);
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      if (supabase) {
+        const { data: { user } } = await supabase.auth.getUser();
+        const currentUserId = user?.id || userId;
+        const fullName = `${profile.firstName} ${profile.lastName}`.trim();
+
+        if (currentUserId) {
+          await supabase
+            .from('users')
+            .update({
+              full_name: fullName,
+              updated_at: new Date().toISOString()
+            })
+            .or(`id.eq.${currentUserId},auth_id.eq.${currentUserId}`);
+        }
+
+        if (user) {
+          await supabase.auth.updateUser({
+            data: { full_name: fullName }
+          });
+        }
+      }
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (err) {
+      console.error("Save profile error:", err);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -247,7 +272,7 @@ export default function SettingsPage() {
                       Link your Telegram account to instantly receive priority circulars, attendance alerts, and secure login OTPs right on your phone.
                     </p>
                     <a
-                      href={`https://t.me/OrbitusAlertsBot?start=${profile.admissionNo}`}
+                      href={`https://t.me/OrbitusAlertsBot?start=${profile.admissionNo || userId || "connect"}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 bg-[#229ED9] hover:bg-[#1E88E5] text-white px-5 py-2.5 rounded-lg font-medium transition-transform active:scale-95 text-sm shadow-sm"

@@ -1,11 +1,16 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from backend.core.config import get_supabase, logger
 from backend.models.schemas import WebhookPayload
+import os
+import hmac
 
 router = APIRouter()
 
 @router.post("/webhooks/npci")
-def npci_webhook(payload: WebhookPayload):
+def npci_webhook(payload: WebhookPayload, x_npci_secret: str = Header(None, alias="X-NPCI-Webhook-Secret")):
+    configured_secret = os.environ.get("NPCI_WEBHOOK_SECRET")
+    if not configured_secret or not x_npci_secret or not hmac.compare_digest(x_npci_secret, configured_secret):
+        raise HTTPException(status_code=401, detail="Unauthorized webhook")
     try:
         supabase = get_supabase()
     except Exception as e:

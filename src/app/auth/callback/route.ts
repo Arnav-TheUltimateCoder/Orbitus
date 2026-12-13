@@ -1,6 +1,34 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+async function syncMembership(supabase: any, userId: string, schoolId: string, roleName: string) {
+  try {
+    const { data: mem } = await supabase
+      .from("memberships")
+      .upsert(
+        { user_id: userId, school_id: schoolId, status: "active", is_default: true },
+        { onConflict: "user_id,school_id" }
+      )
+      .select("id")
+      .single();
+
+    if (mem?.id) {
+      const { data: roleRow } = await supabase
+        .from("roles")
+        .select("id")
+        .eq("name", roleName)
+        .limit(1)
+        .maybeSingle();
+
+      if (roleRow?.id) {
+        await supabase
+          .from("membership_roles")
+          .upsert({ membership_id: mem.id, role_id: roleRow.id }, { onConflict: "membership_id,role_id" });
+      }
+    }
+  } catch {}
+}
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
@@ -8,7 +36,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const errorDescription = requestUrl.searchParams.get("error_description");
   const flow = requestUrl.searchParams.get("flow");
 
-  // Handle OAuth provider error redirect
   if (error) {
     const errorRedirectUrl = new URL("/auth/login", requestUrl.origin);
     errorRedirectUrl.searchParams.set("error", errorDescription || error);
@@ -49,7 +76,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const userName = (user?.user_metadata?.full_name || user?.user_metadata?.name || user?.user_metadata?.user_name || "") as string;
     const provider = (user?.app_metadata?.provider || "oauth") as string;
 
-    // If user initiated OAuth from the registration page, always forward to registration with their details pre-filled!
     if (flow === "signup") {
       const regUrl = new URL("/register", requestUrl.origin);
       if (userEmail) regUrl.searchParams.set("email", userEmail);
@@ -58,37 +84,37 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       return NextResponse.redirect(regUrl);
     }
 
-    // Super Admin direct pass for normal sign-in flow
     if (userEmail === "arnavshesh@gmail.com") {
-      response.cookies.set("orbitus_demo_role", "admin", { path: "/", maxAge: 86400, sameSite: "lax" });
-      
-      // Ensure Super Admin record in public.users is active and up to date
       if (user?.id) {
         const { data: schools } = await supabase
           .from("schools")
           .select("id")
           .eq("email", userEmail)
           .limit(1);
-        
+
         const schoolId = schools?.[0]?.id || "914422de-86ed-4936-885b-402b6627f119";
         await supabase
           .from("users")
-          .upsert({
-            id: user.id,
-            auth_id: user.id,
-            school_id: schoolId,
-            email: userEmail,
-            full_name: userName || "Arnav Shesh",
-            role: "admin",
-            is_active: true
-          }, { onConflict: "id" });
+          .upsert(
+            {
+              id: user.id,
+              auth_id: user.id,
+              school_id: schoolId,
+              email: userEmail,
+              full_name: userName || "Arnav Shesh",
+              role: "admin",
+              is_superadmin: true,
+              is_active: true,
+            },
+            { onConflict: "id" }
+          );
+        await syncMembership(supabase, user.id, schoolId, "admin");
       }
 
       return response;
     }
 
     if (userEmail) {
-      // 1. Check if user is associated with an active school in database
       const { data: schools } = await supabase
         .from("schools")
         .select("id, name, is_active, config")
@@ -97,34 +123,33 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       if (schools && schools.length > 0) {
         const school = schools[0];
         if (!school.is_active) {
-          // School is registered but pending approval by Arnav Shesh
           const pendingUrl = new URL("/approval-pending", requestUrl.origin);
           pendingUrl.searchParams.set("school", school.name);
           pendingUrl.searchParams.set("email", userEmail);
           return NextResponse.redirect(pendingUrl);
         }
 
-        // School is approved! Upsert user record and proceed to dashboard
         if (user?.id) {
           await supabase
             .from("users")
-            .upsert({
-              id: user.id,
-              auth_id: user.id,
-              school_id: school.id,
-              email: userEmail,
-              full_name: userName || school.config?.admin_name || userEmail.split("@")[0],
-              role: "admin",
-              is_active: true
-            }, { onConflict: "id" });
+            .upsert(
+              {
+                id: user.id,
+                auth_id: user.id,
+                school_id: school.id,
+                email: userEmail,
+                full_name: userName || school.config?.admin_name || userEmail.split("@")[0],
+                role: "admin",
+                is_active: true,
+              },
+              { onConflict: "id" }
+            );
+          await syncMembership(supabase, user.id, school.id, "admin");
         }
 
-        const role = user?.user_metadata?.role || "admin";
-        response.cookies.set("orbitus_demo_role", role, { path: "/", maxAge: 86400, sameSite: "lax" });
         return response;
       }
 
-      // 2. Check if user exists in public.users table (e.g. staff member)
       const { data: userRecords } = await supabase
         .from("users")
         .select("id, school_id, role, is_active")
@@ -138,12 +163,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           return NextResponse.redirect(pendingUrl);
         }
 
-        response.cookies.set("orbitus_demo_role", userRec.role || "student", { path: "/", maxAge: 86400, sameSite: "lax" });
+        if (user?.id && userRec.school_id) {
+          await syncMembership(supabase, userRec.id, userRec.school_id, userRec.role || "student");
+        }
         return response;
       }
 
-      // 3. User authenticated via OAuth but has NOT registered their school yet!
-      // Forward to registration with name and email pre-filled so they don't have to retype them
       const regUrl = new URL("/register", requestUrl.origin);
       regUrl.searchParams.set("email", userEmail);
       if (userName) regUrl.searchParams.set("name", userName);

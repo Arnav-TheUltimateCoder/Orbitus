@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from typing import Optional
-from backend.core.security import verify_token
+from backend.core.security import require_tenant_context
 from backend.core.config import get_supabase
 
 router = APIRouter()
@@ -19,16 +19,16 @@ class WebsiteSettingsUpdate(BaseModel):
     is_published: Optional[bool] = None
 
 @router.get("/settings")
-async def get_cms_settings(user: dict = Depends(verify_token)):
+async def get_cms_settings(context=Depends(require_tenant_context("admin","teacher","student","parent","receptionist","accountant"))):
     sb = get_supabase()
-    res = sb.table("school_website_settings").select("*").eq("school_id", user.get("school_id")).execute()
+    res = sb.table("school_website_settings").select("*").eq("school_id", context.school_id).execute()
     # Return first or empty config
     return res.data[0] if res.data else {}
 
 @router.patch("/settings")
-async def update_cms_settings(settings: WebsiteSettingsUpdate, user: dict = Depends(verify_token)):
+async def update_cms_settings(settings: WebsiteSettingsUpdate, context=Depends(require_tenant_context("admin"))):
     sb = get_supabase()
-    school_id = user.get("school_id")
+    school_id = context.school_id
     
     # Check if exists
     existing = sb.table("school_website_settings").select("id").eq("school_id", school_id).execute()

@@ -11,7 +11,9 @@ logger = logging.getLogger("orbitus.core")
 ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "https://orbitus.onrender.com",
-    "http://localhost:8000"
+    "http://localhost:8000",
+    "https://orbitus.study",
+    "https://www.orbitus.study",
 ]
 
 SUPABASE_URL = os.environ.get("NEXT_PUBLIC_SUPABASE_URL")
@@ -31,4 +33,20 @@ def get_supabase() -> Client:
     if not supabase:
         raise Exception("Supabase is not configured.")
     return supabase
+
+def validate_production_config() -> None:
+    if os.environ.get("ENV", "").lower() != "production":
+        return
+
+    required = (
+        "NEXT_PUBLIC_SUPABASE_URL",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+    )
+    missing = [name for name in required if not os.environ.get(name)]
+    if missing:
+        raise RuntimeError(
+            "Production startup blocked; missing required environment variables: "
+            + ", ".join(missing)
+        )
 

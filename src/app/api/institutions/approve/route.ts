@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendSchoolApprovalConfirmation } from "@/lib/email";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -11,118 +12,69 @@ export async function GET(request: NextRequest) {
   if (!token) {
     return new NextResponse(renderHtml("Missing Token", "No approval token was provided in the request.", false), {
       status: 400,
-      headers: { "Content-Type": "text/html" }
+      headers: { "Content-Type": "text/html" },
     });
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-  const supabase = createClient(supabaseUrl, supabaseKey);
+  const supabase = createSupabaseAdminClient() || createClient(supabaseUrl, supabaseKey);
 
   try {
-    // 1. Fetch school matching the approval token inside config JSON
-    const { data: schools, error: fetchError } = await supabase
-      .from("schools")
-      .select("*");
+    const normalizedAction = action === "reject" ? "reject" : "approve";
+    const { data: result, error: rpcError } = await supabase.rpc("approve_institution_by_token", {
+      p_token: token,
+      p_action: normalizedAction,
+    });
 
-    if (fetchError) {
-      console.error("Error fetching schools for approval:", fetchError);
-      return new NextResponse(renderHtml("Database Error", "Failed to retrieve institution records.", false), {
+    if (rpcError) {
+      console.error("Error approving school via RPC:", rpcError);
+      return new NextResponse(renderHtml("Database Error", rpcError.message || "Failed to update institution status.", false), {
         status: 500,
-        headers: { "Content-Type": "text/html" }
+        headers: { "Content-Type": "text/html" },
       });
     }
 
-    const school = schools?.find(
-      (s: any) => s.config?.approval_token === token
-    );
-
-    if (!school) {
-      return new NextResponse(renderHtml("Invalid Request", "No institution found matching this token, or it has already been processed.", false), {
-        status: 404,
-        headers: { "Content-Type": "text/html" }
-      });
+    if (!result || !result.found) {
+      return new NextResponse(
+        renderHtml("Invalid Request", "No institution found matching this token, or it has already been processed.", false),
+        { status: 404, headers: { "Content-Type": "text/html" } }
+      );
     }
 
-    const currentConfig = school.config || {};
-    const adminName = currentConfig.admin_name || "Administrator";
-    const adminEmail = school.email || currentConfig.admin_email;
-
-    if (action === "approve") {
-      const updatedConfig = {
-        ...currentConfig,
-        status: "approved",
-        approved_at: new Date().toISOString(),
-        decided_by: "arnavshesh@gmail.com"
-      };
-
-      const { error: updateError } = await supabase
-        .from("schools")
-        .update({
-          is_active: true,
-          config: updatedConfig,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", school.id);
-
-      if (updateError) {
-        console.error("Error approving school:", updateError);
-        return new NextResponse(renderHtml("Update Failed", updateError.message, false), {
-          status: 500,
-          headers: { "Content-Type": "text/html" }
-        });
-      }
-
-      // Activate user records linked to this school
-      await supabase
-        .from("users")
-        .update({ is_active: true })
-        .eq("school_id", school.id);
-
-      // Send email confirmation to the school administrator
-      if (adminEmail) {
-        await sendSchoolApprovalConfirmation(adminEmail, adminName, school.name, appUrl);
+    if (result.action === "approved") {
+      if (result.admin_email) {
+        await sendSchoolApprovalConfirmation(
+          result.admin_email,
+          result.admin_name || "Administrator",
+          result.school_name,
+          appUrl
+        );
       }
 
       return new NextResponse(
         renderHtml(
           "Institution Approved & Activated",
-          `<strong>${school.name}</strong> has been officially permitted and activated on Orbitus.<br><br>The administrator (${adminEmail}) has been notified to log in.`,
+          `<strong>${result.school_name}</strong> has been officially permitted and activated on Orbitus.<br><br>The administrator (${result.admin_email || "registered email"}) has been notified to log in.`,
           true
         ),
         { status: 200, headers: { "Content-Type": "text/html" } }
       );
-    } else {
-      const updatedConfig = {
-        ...currentConfig,
-        status: "rejected",
-        rejected_at: new Date().toISOString(),
-        decided_by: "arnavshesh@gmail.com"
-      };
-
-      await supabase
-        .from("schools")
-        .update({
-          is_active: false,
-          config: updatedConfig,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", school.id);
-
-      return new NextResponse(
-        renderHtml(
-          "Registration Rejected",
-          `The registration request for <strong>${school.name}</strong> has been rejected.`,
-          false
-        ),
-        { status: 200, headers: { "Content-Type": "text/html" } }
-      );
     }
+
+    return new NextResponse(
+      renderHtml(
+        "Registration Rejected",
+        `The registration request for <strong>${result.school_name}</strong> has been rejected.`,
+        false
+      ),
+      { status: 200, headers: { "Content-Type": "text/html" } }
+    );
   } catch (err: any) {
     console.error("Approval endpoint error:", err);
     return new NextResponse(renderHtml("Error", err.message || "An unexpected error occurred.", false), {
       status: 500,
-      headers: { "Content-Type": "text/html" }
+      headers: { "Content-Type": "text/html" },
     });
   }
 }

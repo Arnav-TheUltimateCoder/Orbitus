@@ -35,15 +35,16 @@ function StatRow({ label, value, icon: Icon }: { label: string, value: string, i
 }
 
 export default function ProfilePage() {
-  const { role, userId } = useCampusStore();
+  const { role, userId, currentSchool } = useCampusStore();
+  const [loading, setLoading] = useState(true);
 
   const [profile, setProfile] = useState({
-    fullName: "Loading...",
-    email: "Loading...",
-    phone: "Loading...",
-    address: "Loading...",
-    schoolBranch: "Loading...",
-    userId: userId || "Loading...",
+    fullName: "",
+    email: "",
+    phone: "",
+    address: "",
+    schoolBranch: "",
+    userId: userId || "",
     roleLabel: "ADMIN",
     clearanceLevel: "Level 4",
     isSuperAdmin: false,
@@ -56,7 +57,10 @@ export default function ProfilePage() {
       try {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
         const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-        if (!supabaseUrl || !supabaseAnonKey) return;
+        if (!supabaseUrl || !supabaseAnonKey) {
+          setLoading(false);
+          return;
+        }
         const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
 
         const { data: { user } } = await supabase.auth.getUser();
@@ -94,12 +98,43 @@ export default function ProfilePage() {
 
           const directSchool = directSchools?.[0];
 
-          const resolvedSchoolName = directSchool?.name || userSchoolFromRel?.name || (isSuper ? "Arnav Shesh Institution" : "Active Institution");
-          const resolvedAdminName = directSchool?.config?.admin_name || userRec?.full_name || metaName || (isSuper ? "Arnav Shesh" : userEmail.split("@")[0]);
-          const resolvedPhone = directSchool?.phone || userRec?.phone || user.user_metadata?.phone || "+91 (Verified)";
-          const resolvedCity = directSchool?.city || userSchoolFromRel?.city || "Main Sector";
-          const resolvedRole = isSuper ? "SUPER ADMIN" : ((userRec?.role || role || "admin").toUpperCase());
+          const resolvedSchoolName = 
+            directSchool?.name || 
+            userSchoolFromRel?.name || 
+            user.user_metadata?.school_name || 
+            (currentSchool?.name && currentSchool.name !== "MAD School" ? currentSchool.name : null) ||
+            (isSuper ? "Arnav Shesh Institution" : "Active Institution");
+
+          const resolvedAdminName = 
+            userRec?.full_name || 
+            directSchool?.config?.admin_name || 
+            metaName || 
+            (isSuper ? "Arnav Shesh" : userEmail.split("@")[0]);
+
+          const resolvedPhone = 
+            userRec?.phone || 
+            directSchool?.phone || 
+            user.user_metadata?.phone || 
+            "+91 (Verified)";
+
+          const resolvedCity = 
+            directSchool?.city || 
+            userSchoolFromRel?.city || 
+            "Main Sector";
+
+          const resolvedRole = isSuper 
+            ? "SUPER ADMIN" 
+            : ((userRec?.role || user.user_metadata?.role || role || "admin").toUpperCase());
+
           const resolvedAvatar = userRec?.avatar_url || metaAvatar;
+
+          const resolvedClearance = isSuper 
+            ? "Root Level" 
+            : resolvedRole === "ADMIN" 
+              ? "Level 4 (Principal)" 
+              : resolvedRole === "TEACHER" 
+                ? "Level 3 (Academic Staff)" 
+                : "Level 1 (Member)";
 
           setProfile({
             fullName: resolvedAdminName,
@@ -109,7 +144,7 @@ export default function ProfilePage() {
             schoolBranch: resolvedSchoolName,
             userId: user.id,
             roleLabel: resolvedRole,
-            clearanceLevel: isSuper ? "Root Level" : "Institutional Staff",
+            clearanceLevel: resolvedClearance,
             isSuperAdmin: isSuper,
             avatarUrl: resolvedAvatar,
             lastLogin: lastSignInText,
@@ -119,10 +154,10 @@ export default function ProfilePage() {
           const storedRole = localStorage.getItem("orbitus_mock_role") || "admin";
           setProfile({
             fullName: "Verified Member",
-            email: "member@orbitus.institution",
+            email: "member@orbitus.study",
             phone: "+91 98765 43210",
-            address: "Central Sector",
-            schoolBranch: "Active Institution",
+            address: currentSchool?.city || "Central Sector",
+            schoolBranch: currentSchool?.name || "Active Institution",
             userId: userId || "USR-MEMBER-01",
             roleLabel: storedRole.toUpperCase(),
             clearanceLevel: "Level 4",
@@ -133,11 +168,13 @@ export default function ProfilePage() {
         }
       } catch (err) {
         console.error("Profile fetch error:", err);
+      } finally {
+        setLoading(false);
       }
     }
 
     loadUserProfile();
-  }, [role, userId]);
+  }, [role, userId, currentSchool]);
 
   const handleLogout = async () => {
     try {
@@ -192,7 +229,7 @@ export default function ProfilePage() {
               <div className="absolute bottom-2 right-2 h-4 w-4 rounded-full border-2 border-[#050505] bg-emerald-500" />
             </div>
             
-            <h2 className="text-2xl font-light text-gray-900 dark:text-white mb-1">{profile.fullName}</h2>
+            <h2 className="text-2xl font-light text-gray-900 dark:text-white mb-1">{profile.fullName || (loading ? "..." : "Orbitus Member")}</h2>
             <p className="text-[10px] font-bold tracking-widest uppercase text-orbitus-gold/70 mb-8">{profile.roleLabel}</p>
             
             <div className="w-full h-[1px] bg-gray-200 dark:bg-white/5 mb-8" />
@@ -233,18 +270,18 @@ export default function ProfilePage() {
           <PremiumCard delay={0.15}>
             <h3 className="text-sm font-semibold uppercase tracking-widest text-gray-900 dark:text-white/80 mb-8">Personal Information</h3>
             <div className="flex flex-col">
-              <StatRow icon={User} label="Full Name" value={profile.fullName} />
-              <StatRow icon={Mail} label="Email Address" value={profile.email} />
-              <StatRow icon={Phone} label="Phone Number" value={profile.phone} />
-              <StatRow icon={MapPin} label="Location" value={profile.address} />
+              <StatRow icon={User} label="Full Name" value={profile.fullName || (loading ? "..." : "Not specified")} />
+              <StatRow icon={Mail} label="Email Address" value={profile.email || (loading ? "..." : "Not specified")} />
+              <StatRow icon={Phone} label="Phone Number" value={profile.phone || (loading ? "..." : "Not specified")} />
+              <StatRow icon={MapPin} label="Address" value={profile.address || (loading ? "..." : "Not specified")} />
             </div>
           </PremiumCard>
 
           <PremiumCard delay={0.25}>
             <h3 className="text-sm font-semibold uppercase tracking-widest text-gray-900 dark:text-white/80 mb-8">Institutional Data</h3>
             <div className="flex flex-col">
-              <StatRow icon={Building} label="School Branch" value={profile.schoolBranch} />
-              <StatRow icon={Key} label="User ID" value={profile.userId} />
+              <StatRow icon={Building} label="School Branch" value={profile.schoolBranch || (loading ? "..." : "Active Institution")} />
+              <StatRow icon={Key} label="User ID" value={profile.userId || (loading ? "..." : "USR-PENDING")} />
               <StatRow icon={Shield} label="Clearance Level" value={profile.clearanceLevel} />
             </div>
             

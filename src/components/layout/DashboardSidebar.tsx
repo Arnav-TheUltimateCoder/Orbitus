@@ -47,6 +47,34 @@ const NAV_MAP = {
     { icon: Users, label: "Students", href: "/students" },
     { icon: MessageSquare, label: "Staff Comms", href: "/chat" },
     { icon: BarChart, label: "Workspace", href: "/workspace" },
+  ],
+  receptionist: [
+    { icon: Home, label: "Home", href: "/dashboard" },
+    { icon: Users, label: "Admissions", href: "/students" },
+    { icon: Calendar, label: "Appointments", href: "/appointments" },
+    { icon: ShieldAlert, label: "Visitors", href: "/visitors" },
+    { icon: FileText, label: "Documents", href: "/vault" },
+    { icon: Briefcase, label: "Workspace", href: "/workspace" },
+  ],
+  admissions_officer: [
+    { icon: Home, label: "Home", href: "/dashboard" },
+    { icon: Users, label: "Admissions", href: "/students" },
+    { icon: Calendar, label: "Appointments", href: "/appointments" },
+    { icon: FileText, label: "Documents", href: "/vault" },
+    { icon: Briefcase, label: "Workspace", href: "/workspace" },
+  ],
+  accountant: [
+    { icon: Home, label: "Home", href: "/dashboard" },
+    { icon: BarChart, label: "Accounting", href: "/accounting" },
+    { icon: CreditCard, label: "Fees", href: "/fees" },
+    { icon: BarChart, label: "Reports", href: "/reports" },
+    { icon: FileSpreadsheet, label: "Workspace", href: "/workspace" },
+  ],
+  driver: [
+    { icon: Home, label: "Home", href: "/dashboard" },
+    { icon: Bus, label: "Driver", href: "/driver" },
+    { icon: ShieldAlert, label: "Safety", href: "/safety" },
+    { icon: Briefcase, label: "Workspace", href: "/workspace" },
   ]
 };
 

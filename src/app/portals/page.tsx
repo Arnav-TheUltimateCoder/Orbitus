@@ -3,12 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { isDevMode } from "@/lib/auth";
 import { OrbitusLogo } from "@/components/ui/OrbitusLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { 
   Shield, BookOpen, Users, GraduationCap, ArrowUpRight, 
   CheckCircle2, Sparkles, Bus, CreditCard, Bell, FileText,
-  Calendar, Lock, Laptop, ChevronRight, Zap, Download
+  Calendar, Lock, Laptop, ChevronRight, Zap, Download, ClipboardCheck, IndianRupee
 } from "lucide-react";
 import SmoothScroll from "@/components/landing/SmoothScroll";
 import ShinyText from "@/components/react-bits/ShinyText";
@@ -101,6 +102,38 @@ const PORTALS = [
     cta: "Launch Parent Demo"
   },
   {
+    id: "receptionist",
+    name: "Reception & Admissions Desk",
+    badge: "Front Desk",
+    icon: ClipboardCheck,
+    heroTitle: "Fast, Secure Front-Desk Operations",
+    summary: "Register students, create visitor passes, schedule appointments, and manage document handoffs from one reception workspace.",
+    features: [
+      { title: "Student Admission Entry", desc: "Capture student and guardian details, generate admission numbers, and route records for approval." },
+      { title: "Digital Visitor Passes", desc: "Pre-register guests and vendors, issue QR gate passes, and track check-in and check-out times." },
+      { title: "Appointment Scheduling", desc: "Schedule admissions and parent meetings with staff, dates, times, and arrival status." },
+      { title: "Document Collection Desk", desc: "Track transfer certificates, application papers, receipts, and document handoffs." }
+    ],
+    metric: { value: "One Desk", label: "Admissions & Visitors" },
+    cta: "Launch Reception Demo"
+  },
+  {
+    id: "accountant",
+    name: "Accounts & Finance Office",
+    badge: "Finance",
+    icon: IndianRupee,
+    heroTitle: "Clear Fees, Expenses, and Reconciliation",
+    summary: "Collect fees, generate receipts, reconcile payments, submit expenses, and monitor daily finance summaries.",
+    features: [
+      { title: "Fee Collection", desc: "Record UPI, cash, and bank-transfer collections against students and admission numbers." },
+      { title: "Bank Reconciliation", desc: "Review settlements and mark collections as collected or pending." },
+      { title: "Expense Entry", desc: "Submit office and school expenses for approval with category, amount, and date." },
+      { title: "Finance Reports", desc: "View collected totals, outstanding payments, and approved expenses." }
+    ],
+    metric: { value: "Daily", label: "Finance Visibility" },
+    cta: "Launch Accounts Demo"
+  },
+  {
     id: "student",
     name: "Students & Learners Hub",
     badge: "Student Success",
@@ -136,7 +169,13 @@ export default function PortalsPage() {
   const selectedPortal = PORTALS.find(p => p.id === activeTab) || PORTALS[0];
   const ActiveIcon = selectedPortal.icon;
 
+  const devSandbox = isDevMode();
+
   const handleLaunchDemo = (role: string) => {
+    if (!devSandbox) {
+      router.push("/auth/login");
+      return;
+    }
     document.cookie = `orbitus_demo_role=${role}; path=/; max-age=86400; SameSite=Lax`;
     localStorage.setItem("orbitus_mock_role", role);
     router.push("/dashboard");
@@ -277,7 +316,7 @@ export default function PortalsPage() {
                       onClick={() => handleLaunchDemo(selectedPortal.id)}
                       className="group flex items-center gap-3 rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 pl-6 pr-2 py-3 text-xs font-bold uppercase tracking-wider hover:opacity-90 active:scale-95 transition-all shadow-md whitespace-nowrap"
                     >
-                      <span>{selectedPortal.cta}</span>
+                      <span>{devSandbox ? selectedPortal.cta : "Sign In to Portal"}</span>
                       <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-zinc-950 dark:bg-black dark:text-white transition-transform group-hover:rotate-45">
                         <ArrowUpRight className="h-4 w-4" />
                       </div>
@@ -323,10 +362,12 @@ export default function PortalsPage() {
         <section className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 py-20 border-t border-black/[0.06] dark:border-white/10">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="text-3xl sm:text-4xl font-medium tracking-tight text-zinc-950 dark:text-white">
-              Instant 1-Tap Demo Access
+              {devSandbox ? "Instant 1-Tap Demo Access" : "Role-Dedicated School Portals"}
             </h2>
             <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-              Test any portal right now in your browser without entering passwords or creating an account.
+              {devSandbox
+                ? "Test any portal right now in your browser without entering passwords or creating an account."
+                : "Sign in with your assigned school account to open your dedicated portal."}
             </p>
           </div>
 
@@ -355,7 +396,7 @@ export default function PortalsPage() {
                       onClick={() => handleLaunchDemo(p.id)}
                       className="w-full flex items-center justify-between rounded-xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 px-4 py-2.5 text-xs font-bold uppercase tracking-wider hover:opacity-90 active:scale-[0.98] transition-all shadow-sm"
                     >
-                      <span>Try {p.badge}</span>
+                      <span>{devSandbox ? `Try ${p.badge}` : `Sign In (${p.badge})`}</span>
                       <ChevronRight className="h-3.5 w-3.5" />
                     </button>
                   </div>

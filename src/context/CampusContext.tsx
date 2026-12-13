@@ -78,19 +78,34 @@ interface CampusContextType {
 const CampusContext = createContext<CampusContextType | undefined>(undefined);
 
 export function CampusProvider({ children }: { children: React.ReactNode }) {
+  const devSandbox = isDevMode();
   const [role, setRoleState] = useState<ActiveRole>("landing");
-  const [schools, setSchools] = useState<SchoolInstitution[]>(DEMO_SCHOOLS);
-  const [currentSchool, setCurrentSchool] = useState<SchoolInstitution>(DEMO_SCHOOLS[0]); // MAD School default
+  const [schools, setSchools] = useState<SchoolInstitution[]>(devSandbox ? DEMO_SCHOOLS : []);
+  const [currentSchool, setCurrentSchool] = useState<SchoolInstitution>(
+    devSandbox
+      ? DEMO_SCHOOLS[0]
+      : {
+          id: "",
+          name: "Orbitus School",
+          slug: "orbitus",
+          type: "school",
+          city: "",
+          adminEmail: "",
+          adminPassword: "",
+          upiId: "",
+          tagline: "Verified School Workspace",
+        }
+  );
   const [userId, setUserId] = useState<string | null>(null);
-  const [schoolId, setSchoolId] = useState<string | null>(DEMO_SCHOOLS[0].id);
+  const [schoolId, setSchoolId] = useState<string | null>(devSandbox ? DEMO_SCHOOLS[0].id : null);
   const [authIntent, setAuthIntent] = useState<AppRole | null>(null);
   const [telemetry, setTelemetry] = useState<BusTelemetry>(INITIAL_TELEMETRY);
-  const [students, setStudents] = useState<StudentPassenger[]>(INITIAL_STUDENTS);
-  const [isSimulatorActive, setIsSimulatorActive] = useState<boolean>(true);
+  const [students, setStudents] = useState<StudentPassenger[]>(devSandbox ? INITIAL_STUDENTS : []);
+  const [isSimulatorActive, setIsSimulatorActive] = useState<boolean>(devSandbox);
   const [isRealGpsActive, setIsRealGpsActive] = useState<boolean>(false);
   const [feeState, setFeeState] = useState<FeeState>(INITIAL_FEE_STATE);
-  const [quizzes, setQuizzes] = useState<Quiz[]>(INITIAL_QUIZZES);
-  const [notices, setNotices] = useState<SchoolNotice[]>(INITIAL_NOTICES);
+  const [quizzes, setQuizzes] = useState<Quiz[]>(devSandbox ? INITIAL_QUIZZES : []);
+  const [notices, setNotices] = useState<SchoolNotice[]>(devSandbox ? INITIAL_NOTICES : []);
   const [timetable] = useState<TimetableEntry[]>(INITIAL_TIMETABLE);
   const [attendanceHistory, setAttendanceHistory] = useState<Record<string, Record<string, "present" | "absent" | "late">>>({});
 
@@ -183,43 +198,45 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // 2. Restore Role
-      const stored = localStorage.getItem("orbitus_mock_role");
-      if (stored && ["student", "teacher", "parent", "admin", "driver"].includes(stored)) {
-        setRoleState(stored as ActiveRole);
-      }
+      // 2. Restore Demo Role only in dev mode
+      if (isDevMode()) {
+        const stored = localStorage.getItem("orbitus_mock_role");
+        if (stored && ["student", "teacher", "parent", "admin", "driver", "receptionist", "accountant", "admissions_officer"].includes(stored)) {
+          setRoleState(stored as ActiveRole);
+        }
 
-      // 3. Restore Persistent Students
-      const storedStudents = localStorage.getItem("orbitus_students");
-      if (storedStudents) {
-        try {
-          const parsed = JSON.parse(storedStudents);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setStudents(parsed);
-          }
-        } catch {}
-      }
+        // 3. Restore Persistent Demo Students
+        const storedStudents = localStorage.getItem("orbitus_students");
+        if (storedStudents) {
+          try {
+            const parsed = JSON.parse(storedStudents);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setStudents(parsed);
+            }
+          } catch {}
+        }
 
-      // 4. Restore Persistent Notices
-      const storedNotices = localStorage.getItem("orbitus_notices");
-      if (storedNotices) {
-        try {
-          const parsed = JSON.parse(storedNotices);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setNotices(parsed);
-          }
-        } catch {}
-      }
+        // 4. Restore Persistent Demo Notices
+        const storedNotices = localStorage.getItem("orbitus_notices");
+        if (storedNotices) {
+          try {
+            const parsed = JSON.parse(storedNotices);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setNotices(parsed);
+            }
+          } catch {}
+        }
 
-      // 5. Restore Persistent Schools
-      const storedSchools = localStorage.getItem("orbitus_schools");
-      if (storedSchools) {
-        try {
-          const parsed = JSON.parse(storedSchools);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setSchools(parsed);
-          }
-        } catch {}
+        // 5. Restore Persistent Demo Schools
+        const storedSchools = localStorage.getItem("orbitus_schools");
+        if (storedSchools) {
+          try {
+            const parsed = JSON.parse(storedSchools);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setSchools(parsed);
+            }
+          } catch {}
+        }
       }
 
       // 6. Restore Persistent Attendance History
@@ -249,7 +266,56 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       try {
         const cleanEmail = userEmail ? userEmail.toLowerCase() : "";
         
-        // 1. Check if user is linked to a school via public.users
+        // 1. Check authoritative profile via /api/auth/me and hydrate live school state
+        const meRes = await fetch("/api/auth/me").catch(() => null);
+        if (meRes && meRes.ok) {
+          const meData = await meRes.json();
+          if (meData.role) setRoleState(meData.role as ActiveRole);
+          if (meData.schoolId) setSchoolId(meData.schoolId);
+        }
+
+        // Hydrate real notices & students if not demo mock account
+        const isDemoOrbitusEmail = cleanEmail.endsWith(".orbitus");
+        if (!isDemoOrbitusEmail) {
+          fetch("/api/notices")
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              if (d && Array.isArray(d.notices)) {
+                setNotices(
+                  d.notices.map((n: any) => ({
+                    id: n.id,
+                    title: n.title,
+                    category: n.category === "transport" ? "Transit" : n.category === "urgent" ? "Urgent" : n.category === "event" ? "Event" : "Academic",
+                    date: (n.published_at || n.created_at || "").slice(0, 10),
+                    priority: n.priority === "high" || n.priority === "urgent" || n.priority === "critical" ? "high" : "normal",
+                    content: n.content,
+                    author: n.publisher?.full_name || "School Administration",
+                  }))
+                );
+              }
+            })
+            .catch(() => {});
+
+          fetch("/api/students")
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              if (d && Array.isArray(d.students)) {
+                setStudents(
+                  d.students.map((s: any) => ({
+                    id: s.id,
+                    name: s.full_name,
+                    grade: s.grade || "Assigned",
+                    stopName: "School Route",
+                    status: "waiting" as const,
+                    guardianPhone: s.admission_no || "",
+                  }))
+                );
+              }
+            })
+            .catch(() => {});
+        }
+
+        // 2. Check if user is linked to a school via public.users
         if (authUserId || cleanEmail) {
           const filter = authUserId 
             ? `auth_id.eq.${authUserId},id.eq.${authUserId}${cleanEmail ? `,email.eq.${cleanEmail}` : ""}`
@@ -336,8 +402,8 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         syncUserSchool(session.user.email, session.user.id);
         return;
       }
-      const localRole = typeof window !== "undefined" ? localStorage.getItem("orbitus_mock_role") : null;
-      if (localRole && ["student", "teacher", "parent", "admin", "driver"].includes(localRole)) {
+      const localRole = isDevMode() && typeof window !== "undefined" ? localStorage.getItem("orbitus_mock_role") : null;
+      if (localRole && ["student", "teacher", "parent", "admin", "driver", "receptionist", "accountant", "admissions_officer"].includes(localRole)) {
         setRoleState(localRole as ActiveRole);
         return;
       }
@@ -358,7 +424,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       .channel(`bus-telemetry:${schoolId}`)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "bus_telemetry", filter: `school_id=eq.${schoolId}` },
+        { event: "*", schema: "public", table: "bus_telemetry" },
         (payload) => {
           const row = payload.new as Record<string, unknown>;
           if (!row.lat || !row.lng) return;

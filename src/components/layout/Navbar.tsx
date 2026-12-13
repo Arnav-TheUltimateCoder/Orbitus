@@ -13,6 +13,8 @@ import {
   Building2,
   School,
   Search,
+  ClipboardCheck,
+  IndianRupee,
 } from "lucide-react";
 import { OrbitusLogo } from "@/components/ui/OrbitusLogo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -65,6 +67,18 @@ export default function Navbar() {
       label: "Student Hub",
       sub: "Schedule & Tasks",
       icon: GraduationCap,
+    },
+    {
+      id: "receptionist",
+      label: "Reception Desk",
+      sub: "Admissions & Visitors",
+      icon: ClipboardCheck,
+    },
+    {
+      id: "accountant",
+      label: "Accounts Desk",
+      sub: "Fees & Reconciliation",
+      icon: IndianRupee,
     },
   ];
 

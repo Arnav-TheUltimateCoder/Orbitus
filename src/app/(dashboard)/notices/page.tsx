@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { 
   AlertTriangle, Pin, FileText, Download, Calendar, 
   Send, Plus, X, Search, CheckCircle2, Trash2, Tag, Shield
@@ -8,9 +8,11 @@ import {
 import { useCampusStore } from "@/context/CampusContext";
 import { motion, AnimatePresence } from "framer-motion";
 import type { SchoolNotice } from "@/types";
+import { queueMutation } from "@/lib/syncOutbox";
 
 export default function NoticesPage() {
-  const { role, notices: storeNotices, addNotice, deleteNotice } = useCampusStore();
+  const { role, schoolId, notices: storeNotices, addNotice, deleteNotice } = useCampusStore();
+  const [liveNotices, setLiveNotices] = useState<SchoolNotice[] | null>(null);
   
   // Filtering & Search
   const [searchQuery, setSearchQuery] = useState("");
@@ -25,11 +27,39 @@ export default function NoticesPage() {
   const [pubSubmitting, setPubSubmitting] = useState(false);
   const [successToast, setSuccessToast] = useState("");
 
-  const canPublish = role === "admin" || role === "teacher";
+  const canPublish = role === "admin" || role === "teacher" || role === "receptionist";
+  const activeNotices = liveNotices ?? storeNotices;
+
+  useEffect(() => {
+    fetch("/api/notices")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.notices)) {
+          setLiveNotices(
+            data.notices.map((n: any) => ({
+              id: n.id,
+              title: n.title,
+              category: n.category === "transport" ? "Transit" : n.category === "urgent" ? "Urgent" : n.category === "event" ? "Event" : "Academic",
+              date: (n.published_at || n.created_at || "").slice(0, 10),
+              priority: n.priority === "high" || n.priority === "urgent" || n.priority === "critical" ? "high" : "normal",
+              content: n.content,
+              author: n.publisher?.full_name || "School Administration",
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, [schoolId]);
+
+  const handleDeleteNotice = async (id: string) => {
+    deleteNotice(id);
+    setLiveNotices((prev) => (prev ? prev.filter((n) => n.id !== id) : null));
+    await fetch(`/api/notices?id=${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
+  };
 
   // Filtered Notices
   const filteredNotices = useMemo(() => {
-    return storeNotices.filter((n) => {
+    return activeNotices.filter((n) => {
       const matchesSearch = 
         n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         n.content.toLowerCase().includes(searchQuery.toLowerCase());
@@ -40,7 +70,7 @@ export default function NoticesPage() {
 
       return matchesSearch && matchesCategory;
     });
-  }, [storeNotices, searchQuery, activeCategory]);
+  }, [activeNotices, searchQuery, activeCategory]);
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,27 +79,49 @@ export default function NoticesPage() {
     setPubSubmitting(true);
 
     try {
-      addNotice({
+      const payload = {
         title: pubTitle.trim(),
         content: pubContent.trim(),
-        priority: pubPriority,
-        category: pubCategory,
-        author: role === "admin" ? "Principal's Office" : "Faculty Desk",
-      });
+        priority: pubPriority === "high" ? "urgent" : "normal",
+        target_audience: "all",
+        category: pubCategory.toLowerCase(),
+        ...(schoolId ? { school_id: schoolId } : {}),
+      };
 
-      // Also fire background sync if API is active
-      fetch("/api/notices", {
+      const res = await fetch("/api/notices", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: pubTitle,
-          content: pubContent,
+        body: JSON.stringify(payload),
+      }).catch(() => null);
+
+      if (res && res.ok) {
+        const data = await res.json();
+        const created = data.notice;
+        if (created) {
+          addNotice({
+            id: created.id,
+            title: created.title,
+            content: created.content,
+            priority: pubPriority,
+            category: pubCategory,
+            author: role === "admin" ? "Principal's Office" : "Staff Desk",
+          });
+        }
+      } else {
+        addNotice({
+          title: pubTitle.trim(),
+          content: pubContent.trim(),
+          priority: pubPriority,
+          category: pubCategory,
+          author: role === "admin" ? "Principal's Office" : "Staff Desk",
+        });
+        queueMutation("notice", {
+          title: pubTitle.trim(),
+          content: pubContent.trim(),
           priority: pubPriority === "high" ? "urgent" : "normal",
           target_audience: "all",
-          category: pubCategory.toLowerCase(),
-          school_id: "33333333-3333-4333-8333-333333333333"
-        })
-      }).catch(() => {});
+        });
+      }
 
       setShowPublisher(false);
       setPubTitle("");
@@ -338,7 +390,7 @@ export default function NoticesPage() {
                     
                     {canPublish && (
                       <button
-                        onClick={() => deleteNotice(notice.id)}
+                        onClick={() => handleDeleteNotice(notice.id)}
                         className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-zinc-500 hover:text-red-400 hover:border-red-500/30 hover:bg-red-500/10 transition-all"
                         title="Delete Notice"
                       >

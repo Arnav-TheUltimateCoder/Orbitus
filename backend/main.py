@@ -1,11 +1,18 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+import uuid
+import traceback
+import os
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
-from backend.core.config import ALLOWED_ORIGINS, logger, get_supabase
-from backend.api import telemetry, finance, reports, hr, library, operations, communications, academics, cms, platform
+from backend.core.config import ALLOWED_ORIGINS, logger, get_supabase, validate_production_config
+from backend.api import telemetry, finance, reports, hr, library, operations, communications, academics, cms, platform, admin, sync, reception, tenants
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    validate_production_config()
     logger.info("Orbitus Python Backend Modular initialized.")
     yield
     logger.info("Orbitus Python Backend shutting down.")
@@ -22,7 +29,7 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-School-ID", "X-Tenant-Slug", "X-Device-Fingerprint"],
 )
 
 app.include_router(telemetry.router, prefix="/api/v1/telemetry", tags=["Telemetry"])
@@ -35,6 +42,53 @@ app.include_router(communications.router, prefix="/api/v1/comms", tags=["Communi
 app.include_router(academics.router, prefix="/api/v1/academics", tags=["Academics"])
 app.include_router(cms.router, prefix="/api/v1/cms", tags=["School CMS"])
 app.include_router(platform.router, prefix="/api/v1/platform", tags=["Platform SuperAdmin"])
+app.include_router(admin.router, prefix="/api/v1/admin", tags=["Admin"])
+app.include_router(sync.router, prefix="/api/v1/sync", tags=["Offline Sync"])
+app.include_router(reception.router, prefix="/api/v1/reception", tags=["Reception"])
+app.include_router(reception.router, prefix="/api/reception", tags=["Reception"])
+app.include_router(tenants.public_router, prefix="/api/public", tags=["Public Tenant"])
+app.include_router(tenants.policy_router, prefix="/api/v1/admin", tags=["Tenant Policy"])
+app.include_router(tenants.policy_router, prefix="/api/admin", tags=["Tenant Policy"])
+app.include_router(tenants.superadmin_router, prefix="/api/superadmin", tags=["SuperAdmin Schools"])
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    request_id = uuid.uuid4().hex
+    logger.warning("Validation error request_id=%s path=%s", request_id, request.url.path)
+    return JSONResponse(
+        status_code=422,
+        content={"detail": "Invalid request", "request_id": request_id},
+    )
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    request_id = uuid.uuid4().hex
+    if exc.status_code >= 500:
+        logger.error("HTTP error request_id=%s path=%s status=%s", request_id, request.url.path, exc.status_code)
+    detail = exc.detail
+    if os.environ.get("ENV", "").lower() == "production" and exc.status_code >= 500:
+        detail = "Internal server error"
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": detail, "request_id": request_id},
+    )
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    request_id = uuid.uuid4().hex
+    logger.error(
+        "Unhandled exception request_id=%s path=%s traceback=%s",
+        request_id,
+        request.url.path,
+        traceback.format_exc(),
+    )
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "Internal server error",
+            "request_id": request_id,
+        },
+    )
 
 @app.get("/")
 def health_check():
@@ -49,6 +103,19 @@ def health_check():
         "service": "Orbitus Modular Backend",
         "version": "2.0.1",
         "database": db_status,
+    }
+
+@app.get("/api/health")
+def api_health_check():
+    try:
+        get_supabase()
+        database = "connected"
+    except Exception:
+        database = "not_configured"
+    return {
+        "status": "online",
+        "database": database,
+        "service": "orbitus-fastapi",
     }
 
 if __name__ == "__main__":

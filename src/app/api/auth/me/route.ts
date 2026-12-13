@@ -1,21 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyAuth } from "@/lib/api-auth";
+import { requireApiUser } from "@/lib/api/auth";
 
-/**
- * GET /api/auth/me
- * Returns the authenticated user's Orbitus profile.
- * Used by the frontend to verify session and load user context.
- */
 export async function GET(request: NextRequest) {
-  const { user, error } = await verifyAuth(request);
-  if (error) return error;
+  try {
+    const requestedSchool = request.headers.get("x-school-id");
+    const ctx = await requireApiUser(requestedSchool);
 
-  return NextResponse.json({
-    id: user!.userId,
-    authId: user!.authId,
-    schoolId: user!.schoolId,
-    role: user!.role,
-    email: user!.email,
-    fullName: user!.fullName,
-  });
+    return NextResponse.json({
+      id: ctx.dbUserId,
+      authId: ctx.user.id,
+      schoolId: ctx.schoolId,
+      role: ctx.role,
+      roles: ctx.roles,
+      email: ctx.user.email || "",
+      fullName: ctx.user.user_metadata?.full_name || ctx.user.email || "",
+      isSuperAdmin: ctx.isSuperAdmin,
+    });
+  } catch (err) {
+    const status = (err as { status?: number }).status === 401 ? 401 : 403;
+    return NextResponse.json(
+      { error: status === 401 ? "Unauthorized" : "Forbidden" },
+      { status }
+    );
+  }
 }

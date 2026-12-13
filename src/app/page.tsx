@@ -421,11 +421,14 @@ export default function LandingPage() {
               <span>All Systems Verified</span>
             </div>
 
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center justify-center gap-6">
               <a href="#features" className="hover:text-zinc-900 dark:hover:text-white transition-colors">Features</a>
               <Link href="/portals" className="hover:text-zinc-900 dark:hover:text-white transition-colors">Portals</Link>
               <Link href="/safety" className="hover:text-zinc-900 dark:hover:text-white transition-colors">Safety</Link>
               <Link href="/apps" className="hover:text-zinc-900 dark:hover:text-white transition-colors">Apps</Link>
+              <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-white transition-colors">Privacy</Link>
+              <Link href="/terms" className="hover:text-zinc-900 dark:hover:text-white transition-colors">Terms</Link>
+              <Link href="/support" className="hover:text-zinc-900 dark:hover:text-white transition-colors">Support</Link>
               <Link href="/auth/login" className="hover:text-zinc-900 dark:hover:text-white transition-colors">Sign In</Link>
               <Link href="/register" className="hover:text-zinc-900 dark:hover:text-white transition-colors">Register</Link>
             </div>

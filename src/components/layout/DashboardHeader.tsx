@@ -8,10 +8,12 @@ import Link from "next/link";
 import { HeaderAIChat } from "@/components/widgets/HeaderAIChat";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { CommandPalette } from "@/components/layout/CommandPalette";
+import { useConnectionStatus } from "@/hooks/useConnectionStatus";
 
 export function DashboardHeader() {
   const pathname = usePathname();
   const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const { status, queued } = useConnectionStatus();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -34,6 +36,17 @@ export function DashboardHeader() {
     <>
       <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-white/[0.08] bg-[#07070A]/85 px-6 backdrop-blur-2xl">
         <div className="flex items-center gap-4">
+          <span
+            className={`hidden items-center rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider lg:inline-flex ${
+              status === "Online · Synced"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                : queued > 0
+                  ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                  : "border-white/10 bg-white/[0.03] text-zinc-400"
+            }`}
+          >
+            {status}
+          </span>
           <h1 className="text-xl font-medium tracking-tight text-white">
             {getPageTitle()}
           </h1>
