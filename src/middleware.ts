@@ -276,17 +276,50 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL("/forbidden", request.url));
     }
 
-    if (
-      role === "teacher" &&
-      (pathname.startsWith("/accounting") ||
-        pathname.startsWith("/visitors") ||
-        pathname.startsWith("/appointments"))
-    ) {
+    const teacherRoutes = [
+      ...SHARED_AUTHENTICATED_ROUTES,
+      "/ai",
+      "/vault",
+      "/students",
+      "/academics",
+      "/assignments",
+      "/attendance",
+      "/classes",
+      "/exam-maker",
+      "/incidents",
+      "/ptm",
+      "/resources",
+      "/substitutes",
+      "/directory",
+    ];
+    const studentRoutes = [
+      ...SHARED_AUTHENTICATED_ROUTES,
+      "/ai",
+      "/study",
+      "/vault",
+      "/academics",
+      "/assignments",
+      "/attendance",
+      "/canteen",
+      "/clubs",
+      "/fees",
+      "/houses",
+      "/lost-found",
+      "/permission-slips",
+      "/resources",
+      "/safety",
+    ];
+
+    if (role === "teacher" && !matchesRouteList(pathname, teacherRoutes)) {
+      return NextResponse.redirect(new URL("/forbidden", request.url));
+    }
+
+    if (role === "student" && !matchesRouteList(pathname, studentRoutes)) {
       return NextResponse.redirect(new URL("/forbidden", request.url));
     }
 
     if (
-      (role === "student" || role === "parent") &&
+      role === "parent" &&
       (pathname.startsWith("/accounting") ||
         pathname.startsWith("/visitors") ||
         pathname.startsWith("/appointments") ||

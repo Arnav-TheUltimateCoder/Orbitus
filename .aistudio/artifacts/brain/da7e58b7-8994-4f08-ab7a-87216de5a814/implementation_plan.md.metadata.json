@@ -1,0 +1,6 @@
+{
+  "summary":  "Implementation plan for redesigning the Orbitus Mobile Android Login Screen pixel-for-pixel to match the attached obsidian auth card, wiring real Supabase Google and Microsoft OAuth via the custom orbitus://auth-callback deep link, gating the 2x2 Explore Sandbox Demo grid behind VITE_DEV_MODE with secret-backed Pilot School credentials, preserving Email OTP support, and linking registration to https://orbitus.study/register.",
+  "updatedAt":  "2026-12-12T12:26:10.224870433Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

@@ -29,21 +29,37 @@ async function syncMembership(supabase: any, userId: string, schoolId: string, r
   } catch {}
 }
 
+function getPublicOrigin(request: NextRequest, fallbackOrigin: string): string {
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+  if (forwardedHost) {
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+
+  const host = request.headers.get("host")?.trim();
+  if (host && !host.startsWith("localhost") && !host.startsWith("127.0.0.1") && !host.startsWith("0.0.0.0")) {
+    return `https://${host}`;
+  }
+
+  return process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || fallbackOrigin;
+}
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const requestUrl = new URL(request.url);
+  const origin = getPublicOrigin(request, requestUrl.origin);
   const code = requestUrl.searchParams.get("code");
   const error = requestUrl.searchParams.get("error");
   const errorDescription = requestUrl.searchParams.get("error_description");
   const flow = requestUrl.searchParams.get("flow");
 
   if (error) {
-    const errorRedirectUrl = new URL("/auth/login", requestUrl.origin);
+    const errorRedirectUrl = new URL("/auth/login", origin);
     errorRedirectUrl.searchParams.set("error", errorDescription || error);
     return NextResponse.redirect(errorRedirectUrl);
   }
 
   if (code) {
-    const response = NextResponse.redirect(new URL("/dashboard", requestUrl.origin));
+    const response = NextResponse.redirect(new URL("/dashboard", origin));
 
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL || "",
@@ -66,7 +82,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
 
     if (exchangeError) {
-      const errorRedirectUrl = new URL("/auth/login", requestUrl.origin);
+      const errorRedirectUrl = new URL("/auth/login", origin);
       errorRedirectUrl.searchParams.set("error", exchangeError.message);
       return NextResponse.redirect(errorRedirectUrl);
     }
@@ -77,7 +93,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const provider = (user?.app_metadata?.provider || "oauth") as string;
 
     if (flow === "signup") {
-      const regUrl = new URL("/register", requestUrl.origin);
+      const regUrl = new URL("/register", origin);
       if (userEmail) regUrl.searchParams.set("email", userEmail);
       if (userName) regUrl.searchParams.set("name", userName);
       regUrl.searchParams.set("provider", provider);
@@ -123,7 +139,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       if (schools && schools.length > 0) {
         const school = schools[0];
         if (!school.is_active) {
-          const pendingUrl = new URL("/approval-pending", requestUrl.origin);
+          const pendingUrl = new URL("/approval-pending", origin);
           pendingUrl.searchParams.set("school", school.name);
           pendingUrl.searchParams.set("email", userEmail);
           return NextResponse.redirect(pendingUrl);
@@ -158,7 +174,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       if (userRecords && userRecords.length > 0) {
         const userRec = userRecords[0];
         if (!userRec.is_active) {
-          const pendingUrl = new URL("/approval-pending", requestUrl.origin);
+          const pendingUrl = new URL("/approval-pending", origin);
           pendingUrl.searchParams.set("email", userEmail);
           return NextResponse.redirect(pendingUrl);
         }
@@ -169,7 +185,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         return response;
       }
 
-      const regUrl = new URL("/register", requestUrl.origin);
+      const regUrl = new URL("/register", origin);
       regUrl.searchParams.set("email", userEmail);
       if (userName) regUrl.searchParams.set("name", userName);
       regUrl.searchParams.set("provider", provider);
@@ -179,5 +195,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return response;
   }
 
-  return NextResponse.redirect(new URL("/auth/login", requestUrl.origin));
+  return NextResponse.redirect(new URL("/auth/login", origin));
 }

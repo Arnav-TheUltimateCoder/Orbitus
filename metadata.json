@@ -1,0 +1,6 @@
+{
+  "name": "Orbitus",
+  "description": "Mobile-first school management portal for Orbitus (orbitus.study) connecting to Supabase Auth and Orbitus REST APIs with offline-first outbox sync and 8 role-based dashboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,9 +1,14 @@
 import os
 import logging
+from pathlib import Path
 from dotenv import load_dotenv
 from supabase import create_client, Client
 
-load_dotenv()
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+for _env_file in (".env.local", ".env"):
+    _env_path = _PROJECT_ROOT / _env_file
+    if _env_path.is_file():
+        load_dotenv(_env_path)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("orbitus.core")

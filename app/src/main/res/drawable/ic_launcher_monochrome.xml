@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer cosmic halo ring within 66dp safe zone -->
+    <path
+        android:pathData="M54,25 A29,29 0 1,0 54,83 A29,29 0 1,0 54,25 Z"
+        android:strokeWidth="1.4"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeAlpha="0.65" />
+
+    <!-- Left interlocking orbital ring -->
+    <path
+        android:pathData="M45.5,38.5 A15.5,15.5 0 1,0 45.5,69.5 A15.5,15.5 0 1,0 45.5,38.5 Z"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFFFF" />
+
+    <!-- Right interlocking orbital ring -->
+    <path
+        android:pathData="M62.5,38.5 A15.5,15.5 0 1,0 62.5,69.5 A15.5,15.5 0 1,0 62.5,38.5 Z"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFFFF" />
+
+    <!-- Central glowing core sphere -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,48.4 A5.6,5.6 0 1,0 54,59.6 A5.6,5.6 0 1,0 54,48.4 Z" />
+
+    <!-- Tilted inner satellite orbit and orbiting nodes -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-30">
+        <path
+            android:pathData="M37.5,54 A16.5,5.5 0 1,0 70.5,54 A16.5,5.5 0 1,0 37.5,54 Z"
+            android:strokeWidth="1.2"
+            android:strokeColor="#FFFFFFFF" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M44,56.7 A1.8,1.8 0 1,0 44,60.3 A1.8,1.8 0 1,0 44,56.7 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M64.5,56.4 A1.8,1.8 0 1,0 64.5,60.0 A1.8,1.8 0 1,0 64.5,56.4 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M69.5,49.7 A1.8,1.8 0 1,0 69.5,53.3 A1.8,1.8 0 1,0 69.5,49.7 Z" />
+    </group>
+</vector>

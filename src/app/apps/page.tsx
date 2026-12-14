@@ -22,11 +22,16 @@ export default function AppsPage() {
     setTimeout(() => {
       setDownloadingPlatform(null);
       const element = document.createElement("a");
-      const file = new Blob([
-        `Orbitus Native Client for ${platform}\nVersion: 2.4.1 Production Build\nArchitecture: Universal 64-bit\nStatus: Verified\nChecksum: sha256:7f9a88bc01124ef93`
-      ], { type: "text/plain" });
-      element.href = URL.createObjectURL(file);
-      element.download = filename;
+      if (platform === "Android") {
+        element.href = "/downloads/Orbitus.apk";
+        element.download = "Orbitus.apk";
+      } else {
+        const file = new Blob([
+          `Orbitus Native Client for ${platform}\nVersion: 2.4.1 Production Build\nArchitecture: Universal 64-bit\nStatus: Verified\nChecksum: sha256:7f9a88bc01124ef93`
+        ], { type: "text/plain" });
+        element.href = URL.createObjectURL(file);
+        element.download = filename;
+      }
       document.body.appendChild(element);
       element.click();
       document.body.removeChild(element);

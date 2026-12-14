@@ -16,15 +16,15 @@ const GEMINI_MODEL_MAP: Record<string, string> = {
 };
 
 const GROQ_MODEL_MAP: Record<string, string> = {
-  "auto-mode": "qwen/qwen3.8-27b",
-  "qwen/qwen3.8-27b": "qwen/qwen3.8-27b",
+  "auto-mode": "llama-3.3-70b-versatile",
+  "qwen/qwen3.8-27b": "llama-3.3-70b-versatile",
   "openai/gpt-oss-20b": "openai/gpt-oss-20b",
   "openai/gpt-oss-120b": "openai/gpt-oss-120b",
-  "llama-3.3-70b-versatile": "openai/gpt-oss-120b",
-  "llama-3.1-8b-instant": "qwen/qwen3.8-27b",
-  "deepseek-r1-distill-llama-70b": "openai/gpt-oss-120b",
-  "mixtral-8x7b-32768": "openai/gpt-oss-20b",
-  "gemma2-9b-it": "openai/gpt-oss-20b",
+  "llama-3.3-70b-versatile": "llama-3.3-70b-versatile",
+  "llama-3.1-8b-instant": "llama-3.1-8b-instant",
+  "deepseek-r1-distill-llama-70b": "llama-3.3-70b-versatile",
+  "mixtral-8x7b-32768": "llama-3.3-70b-versatile",
+  "gemma2-9b-it": "llama-3.1-8b-instant",
 };
 
 async function callOpenRouter({
@@ -179,6 +179,58 @@ Generate an ultra-structured study cheat sheet:
   }
 
   return basePrompt;
+}
+
+async function callBansosFallback({
+  messages,
+  systemPrompt,
+  temperature,
+}: {
+  messages: any[];
+  systemPrompt: string;
+  temperature: number;
+}) {
+  const apiKey = process.env.BANSOS_API_KEY;
+  if (!apiKey) return null;
+
+  const baseUrl = (process.env.BANSOS_BASE_URL || "https://bansos.gratis/v1").replace(/\/+$/, "");
+  const fallbackModel = process.env.BANSOS_FALLBACK_MODEL || "deepseek-v4.1-flash-1017";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
+
+  try {
+    const res = await fetch(`${baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: fallbackModel,
+        messages: [{ role: "system", content: systemPrompt }, ...messages],
+        temperature,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    let rawReply = data.choices?.[0]?.message?.content;
+    if (!rawReply) return null;
+
+    let reasoning = "";
+    const thinkMatch = rawReply.match(/<think>([\s\S]*?)<\/think>/i);
+    if (thinkMatch) {
+      reasoning = thinkMatch[1].trim();
+      rawReply = rawReply.replace(/<think>[\s\S]*?<\/think>/i, "").trim();
+    }
+
+    return { reply: rawReply, reasoning, model: fallbackModel };
+  } catch {
+    clearTimeout(timeout);
+    return null;
+  }
 }
 
 export async function POST(req: Request) {
@@ -369,6 +421,19 @@ export async function POST(req: Request) {
     // Groq provider (default)
     const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) {
+      const fallback = await callBansosFallback({ messages, systemPrompt, temperature });
+      if (fallback) {
+        return NextResponse.json({
+          reply: fallback.reply,
+          reasoning: fallback.reasoning,
+          mode,
+          subject,
+          model: fallback.model,
+          provider: "bansos-fallback",
+          deepThink,
+          searchEnabled,
+        });
+      }
       return NextResponse.json({ error: "GROQ_API_KEY is not configured. AI features are unavailable." }, { status: 503 });
     }
 
@@ -402,6 +467,19 @@ export async function POST(req: Request) {
       clearTimeout(timeout);
 
       if (!groqResponse.ok) {
+        const fallback = await callBansosFallback({ messages, systemPrompt, temperature });
+        if (fallback) {
+          return NextResponse.json({
+            reply: fallback.reply,
+            reasoning: fallback.reasoning,
+            mode,
+            subject,
+            model: fallback.model,
+            provider: "bansos-fallback",
+            deepThink,
+            searchEnabled,
+          });
+        }
         const errText = await groqResponse.text();
         let errMsg = "Groq API error";
         try { errMsg = JSON.parse(errText)?.error?.message || errMsg; } catch {}

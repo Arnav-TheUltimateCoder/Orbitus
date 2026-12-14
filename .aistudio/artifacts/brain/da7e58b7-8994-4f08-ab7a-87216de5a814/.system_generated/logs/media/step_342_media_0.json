@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "124318616459",
+    "project_id": "orbitus-7cfd4",
+    "storage_bucket": "orbitus-7cfd4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:124318616459:android:0c301ade90897d2e3abd8e",
+        "android_client_info": {
+          "package_name": "com.underscore.orbitus"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "124318616459-28bj22gvshp7rbv3puq6ijb6p6m9dp5n.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.underscore.orbitus",
+            "certificate_hash": "2474a544b36434b8499373380d7dcfd5c4ed0850"
+          }
+        },
+        {
+          "client_id": "124318616459-8kmiq67n04q7v3crl4bed8jtvk2675th.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANP8gYyCURZeHZC6FWI1o4Jt9U2qCXIoc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "124318616459-7moqumtctrgcs6eoc58i1phv7l54j5ie.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

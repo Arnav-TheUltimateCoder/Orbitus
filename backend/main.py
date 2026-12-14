@@ -51,6 +51,12 @@ app.include_router(tenants.policy_router, prefix="/api/v1/admin", tags=["Tenant 
 app.include_router(tenants.policy_router, prefix="/api/admin", tags=["Tenant Policy"])
 app.include_router(tenants.superadmin_router, prefix="/api/superadmin", tags=["SuperAdmin Schools"])
 
+try:
+    from backend.mcp_server.server import mcp as orbitus_mcp
+    app.mount("/mcp", orbitus_mcp.streamable_http_app())
+except Exception as exc:
+    logger.warning("Orbitus MCP HTTP mount skipped: %s", exc)
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     request_id = uuid.uuid4().hex

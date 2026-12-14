@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "orbitus-stdio": {
+      "command": "python",
+      "args": ["-m", "backend.mcp_server.server"],
+      "cwd": "d:/Codes/Orbitus",
+      "env": {
+        "ORBITUS_API_TOKEN": "<YOUR_SUPABASE_USER_JWT>",
+        "ORBITUS_TENANT_SLUG": "<YOUR_SCHOOL_SLUG>"
+      }
+    },
+    "orbitus-http": {
+      "url": "http://localhost:8000/mcp"
+    }
+  }
+}

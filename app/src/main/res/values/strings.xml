@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Orbitus</string>
+    <string name="app_tagline">Unified School Operating System</string>
+    <string name="offline_banner_title">Offline Mode</string>
+    <string name="offline_banner_subtitle">Changes are queued locally and will auto-sync when connected.</string>
+    <string name="sign_in_password">Password</string>
+    <string name="sign_in_otp">Email OTP</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_sync_now">Sync Now</string>
+</resources>

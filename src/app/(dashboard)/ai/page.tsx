@@ -33,6 +33,7 @@ import { OrbAISubjectSelector } from "@/components/ai/OrbAISubjectSelector";
 import { OrbAIAttachModal } from "@/components/ai/OrbAIAttachModal";
 import { OrbAISessionSidebar, ChatSession } from "@/components/ai/OrbAISessionSidebar";
 import { OrbAIMessageRenderer } from "@/components/ai/OrbAIMessageRenderer";
+import { OrbAIWorkspacePanel } from "@/components/ai/OrbAIWorkspacePanel";
 import { OrbitusAnimatedLogo } from "@/components/ui/OrbitusAnimatedLogo";
 
 const SESSIONS_STORAGE_KEY = "orbitus_orbai_sessions_v3";
@@ -438,7 +439,7 @@ export default function OrbAIPage() {
                   : "text-zinc-400 hover:text-white"
               }`}
             >
-              Study Studio
+              AI Workspace
             </button>
           </div>
 
@@ -482,7 +483,14 @@ export default function OrbAIPage() {
         </header>
 
         {/* Hero Mode (Centered DeepSeek / ChatGPT Canvas when 0 messages) */}
-        {isHeroMode ? (
+        {topMode === "work" ? (
+          <OrbAIWorkspacePanel
+            provider={provider}
+            geminiModel={geminiModel}
+            groqModel={groqModel}
+            geminiApiKey={geminiApiKey}
+          />
+        ) : isHeroMode ? (
           <div className="flex flex-1 flex-col items-center justify-center px-4 pb-12 overflow-y-auto hide-scrollbar">
             
             {/* Centered Logo & Title */}
