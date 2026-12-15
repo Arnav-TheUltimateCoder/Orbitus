@@ -5,6 +5,7 @@ import { requireApiRole } from "@/lib/api/auth";
 import { apiError } from "@/lib/api/errors";
 import { rateLimit } from "@/lib/api/rateLimit";
 import { quizGenerateSchema } from "@/lib/api/schemas";
+import { scrubPII } from "@/lib/security/piiScrubber";
 
 export async function POST(req: NextRequest) {
   try {
@@ -53,7 +54,7 @@ Schema:
         const parts: Array<string | { inlineData: { data: string; mimeType: string } }> = [systemPrompt];
 
         if (text) {
-          parts.push(`Curriculum text excerpt:\n"""\n${text}\n"""`);
+          parts.push(`Curriculum text excerpt:\n"""\n${scrubPII(text)}\n"""`);
         }
 
         if (imageBase64) {
@@ -93,7 +94,7 @@ Schema:
         const groqPrompt = `You are an expert CBSE/ICSE curriculum educator and exam creator.
 Analyze the provided topic (${subject}: ${topic}) and content excerpt:
 """
-${text || topic}
+${scrubPII(text || topic)}
 """
 Generate exactly 3 high-quality multiple-choice questions testing conceptual understanding.
 Respond ONLY with a valid JSON array of objects with keys: id (string like "q1"), question (string), options (array of 4 strings), correctAnswer (0-indexed integer 0 to 3), explanation (string), bloomsTaxonomy ("Recall" | "Comprehension" | "Application" | "Analysis").

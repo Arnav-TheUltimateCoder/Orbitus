@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { User } from "@supabase/supabase-js";
+import { checkAntiLeech, applyNoStoreSecurityHeaders } from "@/lib/security/antiLeech";
 
 const PUBLIC_API = new Set([
   "/api/health",
@@ -64,6 +65,11 @@ export async function middleware(request: NextRequest) {
 
   const isApi = pathname.startsWith("/api/");
   const isPublicApi = PUBLIC_API.has(pathname);
+
+  const leechBlock = checkAntiLeech(request, pathname);
+  if (leechBlock) {
+    return applyNoStoreSecurityHeaders(leechBlock, pathname);
+  }
 
   const PUBLIC_ROUTES = [
     "/",
@@ -409,7 +415,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  return response;
+  return applyNoStoreSecurityHeaders(response, pathname);
 }
 
 export const config = {

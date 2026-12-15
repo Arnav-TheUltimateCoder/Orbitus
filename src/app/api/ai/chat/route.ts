@@ -1,30 +1,34 @@
 import { NextResponse } from "next/server";
+import { scrubMessagesPII, scrubPII } from "@/lib/security/piiScrubber";
 
 const GEMINI_MODEL_MAP: Record<string, string> = {
-  "gemini-3.8-flash": "gemini-3.8-flash",
-  "gemini-4-argon": "gemini-4-argon",
-  "gemini-3.5-flash-lite": "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite": "gemini-3.1-flash-lite",
-  "gemma-4-31b-it": "gemma-4-31b-it",
-  "gemma-4-26b-a4b-it": "gemma-4-26b-a4b-it",
+  "gemini-3.8-flash": "gemini-4-hydrogen",
+  "gemini-4-argon": "gemini-4-neon",
+  "gemini-4-hydrogen": "gemini-4-hydrogen",
+  "gemini-4-neon": "gemini-4-neon",
+  "gemini-4-carbon": "gemini-4-carbon",
+  "gemini-3.5-flash-lite": "gemini-4-hydrogen",
+  "gemini-3.1-flash-lite": "gemini-4-hydrogen",
+  "gemma-4-31b-it": "gemini-4-hydrogen",
+  "gemma-4-26b-a4b-it": "gemini-4-hydrogen",
   // Legacy deprecation fallbacks per guidelines
-  "gemini-2.5-flash": "gemini-3.8-flash",
-  "gemini-2.5-pro": "gemini-4-argon",
-  "gemini-2.0-flash": "gemini-3.8-flash",
-  "gemini-1.5-flash": "gemini-3.8-flash",
-  "gemini-1.5-pro": "gemini-4-argon",
+  "gemini-2.5-flash": "gemini-4-hydrogen",
+  "gemini-2.5-pro": "gemini-4-neon",
+  "gemini-2.0-flash": "gemini-4-hydrogen",
+  "gemini-1.5-flash": "gemini-4-hydrogen",
+  "gemini-1.5-pro": "gemini-4-neon",
 };
 
 const GROQ_MODEL_MAP: Record<string, string> = {
-  "auto-mode": "llama-3.3-70b-versatile",
-  "qwen/qwen3.8-27b": "llama-3.3-70b-versatile",
+  "auto-mode": "qwen/qwen3.8-27b",
+  "qwen/qwen3.8-27b": "qwen/qwen3.8-27b",
   "openai/gpt-oss-20b": "openai/gpt-oss-20b",
   "openai/gpt-oss-120b": "openai/gpt-oss-120b",
-  "llama-3.3-70b-versatile": "llama-3.3-70b-versatile",
-  "llama-3.1-8b-instant": "llama-3.1-8b-instant",
-  "deepseek-r1-distill-llama-70b": "llama-3.3-70b-versatile",
-  "mixtral-8x7b-32768": "llama-3.3-70b-versatile",
-  "gemma2-9b-it": "llama-3.1-8b-instant",
+  "llama-3.3-70b-versatile": "qwen/qwen3.8-27b",
+  "llama-3.1-8b-instant": "qwen/qwen3.8-27b",
+  "deepseek-r1-distill-llama-70b": "qwen/qwen3.8-27b",
+  "mixtral-8x7b-32768": "openai/gpt-oss-20b",
+  "gemma2-9b-it": "openai/gpt-oss-20b",
 };
 
 async function callOpenRouter({
@@ -260,7 +264,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Messages array is required and must not be empty" }, { status: 400 });
     }
 
-    let systemPrompt = getSystemPrompt(mode, subject, attachedContext);
+    const sanitizedMessages = scrubMessagesPII(messages);
+    const sanitizedContext = scrubPII(attachedContext);
+
+    let systemPrompt = getSystemPrompt(mode, subject, sanitizedContext);
 
     if (deepThink) {
       systemPrompt += `\n\nDEEPTHINK REASONING ACTIVATED: You must engage in deep, rigorous, multi-step critical thinking. Enclose your step-by-step exploratory reasoning, formula checks, alternative hypotheses, and verification inside <think>...</think> tags, followed by your polished and helpful final answer.`;
@@ -309,38 +316,34 @@ export async function POST(req: Request) {
         const orResult = await callOpenRouter({
           apiKey: orKey,
           model: orModel,
-          messages,
+          messages: sanitizedMessages,
           systemPrompt,
           temperature,
         });
 
         if (orResult.error) {
-          return NextResponse.json({ error: orResult.error, model: orModel }, { status: orResult.status });
+          console.warn("[OrbAI] OpenRouter failed, falling back to Groq/Bansos:", orResult.error);
+        } else {
+          return NextResponse.json({
+            reply: orResult.reply,
+            reasoning: orResult.reasoning,
+            mode,
+            subject,
+            model: orModel,
+            provider: "openrouter",
+            deepThink,
+            searchEnabled
+          });
         }
-
-        return NextResponse.json({
-          reply: orResult.reply,
-          reasoning: orResult.reasoning,
-          mode,
-          subject,
-          model: orModel,
-          provider: "openrouter",
-          deepThink,
-          searchEnabled
-        });
       }
 
       const apiKey = directGeminiKey;
 
       if (!apiKey || !apiKey.trim()) {
-        return NextResponse.json({ 
-          error: "Google Gemini API key is not configured. Please add GEMINI_API_KEY or OPENROUTER_API_KEY to .env.local or select a Groq model.",
-          isKeyMissing: true,
-          provider: "gemini" 
-        }, { status: 503 });
-      }
+        console.warn("[OrbAI] Gemini key missing, falling back to Groq/Bansos");
+      } else {
 
-      const geminiMessages = messages.map((m: any) => ({
+      const geminiMessages = sanitizedMessages.map((m: any) => ({
         role: m.role === "assistant" ? "model" : "user",
         parts: [{ text: m.content }],
       }));
@@ -374,54 +377,52 @@ export async function POST(req: Request) {
             const parsed = JSON.parse(errText);
             errMsg = parsed?.error?.message || errMsg; 
           } catch {}
-          return NextResponse.json({ error: errMsg, model: actualGeminiModel }, { status: geminiResponse.status });
-        }
+          console.warn("[OrbAI] Gemini failed, falling back to Groq/Bansos:", errMsg);
+        } else {
+          const data = await geminiResponse.json();
+          const candidateParts = data.candidates?.[0]?.content?.parts || [];
+          
+          let reasoning = "";
+          const textSegments: string[] = [];
 
-        const data = await geminiResponse.json();
-        const candidateParts = data.candidates?.[0]?.content?.parts || [];
-        
-        let reasoning = "";
-        const textSegments: string[] = [];
-
-        for (const part of candidateParts) {
-          if (part.thought) {
-            reasoning += (reasoning ? "\n\n" : "") + part.text;
-          } else if (part.text) {
-            textSegments.push(part.text);
+          for (const part of candidateParts) {
+            if (part.thought) {
+              reasoning += (reasoning ? "\n\n" : "") + part.text;
+            } else if (part.text) {
+              textSegments.push(part.text);
+            }
           }
-        }
 
-        let rawReply = textSegments.join("\n").trim() || (candidateParts[0]?.text || "Sorry, I couldn't generate a response.");
-        
-        const thinkMatch = rawReply.match(/<think>([\s\S]*?)<\/think>/i);
-        if (thinkMatch) {
-          if (!reasoning) reasoning = thinkMatch[1].trim();
-          rawReply = rawReply.replace(/<think>[\s\S]*?<\/think>/i, "").trim();
-        }
+          let rawReply = textSegments.join("\n").trim() || (candidateParts[0]?.text || "Sorry, I couldn't generate a response.");
+          
+          const thinkMatch = rawReply.match(/<think>([\s\S]*?)<\/think>/i);
+          if (thinkMatch) {
+            if (!reasoning) reasoning = thinkMatch[1].trim();
+            rawReply = rawReply.replace(/<think>[\s\S]*?<\/think>/i, "").trim();
+          }
 
-        return NextResponse.json({ 
-          reply: rawReply, 
-          reasoning, 
-          mode, 
-          subject, 
-          model: actualGeminiModel,
-          provider: "gemini",
-          deepThink, 
-          searchEnabled 
-        });
+          return NextResponse.json({ 
+            reply: rawReply, 
+            reasoning, 
+            mode, 
+            subject, 
+            model: actualGeminiModel,
+            provider: "gemini",
+            deepThink, 
+            searchEnabled 
+          });
+        }
       } catch (err: any) {
         clearTimeout(timeout);
-        if (err.name === "AbortError") {
-          return NextResponse.json({ error: "Gemini request timed out. Please try again." }, { status: 504 });
-        }
-        throw err;
+        console.warn("[OrbAI] Gemini exception, falling back to Groq/Bansos:", err?.message || err);
+      }
       }
     }
 
     // Groq provider (default)
     const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) {
-      const fallback = await callBansosFallback({ messages, systemPrompt, temperature });
+      const fallback = await callBansosFallback({ messages: sanitizedMessages, systemPrompt, temperature });
       if (fallback) {
         return NextResponse.json({
           reply: fallback.reply,
@@ -441,7 +442,7 @@ export async function POST(req: Request) {
     const targetGroqModel = (model && !model.startsWith("gemini-") && !model.startsWith("gemma-")) ? model : groqModel;
     let actualModel = "qwen/qwen3.8-27b";
     if (deepThink) {
-      actualModel = "deepseek-r1-distill-llama-70b";
+      actualModel = "qwen/qwen3.8-27b";
     } else {
       const cleanedModel = targetGroqModel.replace("-tools", "");
       actualModel = GROQ_MODEL_MAP[cleanedModel] || "qwen/qwen3.8-27b";
@@ -459,7 +460,7 @@ export async function POST(req: Request) {
         },
         body: JSON.stringify({
           model: actualModel,
-          messages: [{ role: "system", content: systemPrompt }, ...messages],
+          messages: [{ role: "system", content: systemPrompt }, ...sanitizedMessages],
           temperature,
         }),
         signal: controller.signal,
@@ -467,7 +468,7 @@ export async function POST(req: Request) {
       clearTimeout(timeout);
 
       if (!groqResponse.ok) {
-        const fallback = await callBansosFallback({ messages, systemPrompt, temperature });
+        const fallback = await callBansosFallback({ messages: sanitizedMessages, systemPrompt, temperature });
         if (fallback) {
           return NextResponse.json({
             reply: fallback.reply,
@@ -510,6 +511,19 @@ export async function POST(req: Request) {
       });
     } catch (err: any) {
       clearTimeout(timeout);
+      const fallback = await callBansosFallback({ messages: sanitizedMessages, systemPrompt, temperature });
+      if (fallback) {
+        return NextResponse.json({
+          reply: fallback.reply,
+          reasoning: fallback.reasoning,
+          mode,
+          subject,
+          model: fallback.model,
+          provider: "bansos-fallback",
+          deepThink,
+          searchEnabled,
+        });
+      }
       if (err.name === "AbortError") {
         return NextResponse.json({ error: "Request timed out. Please try again." }, { status: 504 });
       }

@@ -316,8 +316,14 @@ export default function OrbAIPage() {
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Unable to reach OrbAI API");
+      const rawText = await res.text();
+      let data: any = null;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(`OrbAI returned an unexpected response (${res.status}). Please refresh or try again.`);
+      }
+      if (!res.ok) throw new Error(data?.error || "Unable to reach OrbAI API");
 
       const assistantMessage: MessageItem = {
         role: "assistant",

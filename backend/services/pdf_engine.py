@@ -1,6 +1,12 @@
 import io
-from fpdf import FPDF
 from datetime import datetime
+
+try:
+    from fpdf import FPDF
+except ImportError:
+    class FPDF:  # type: ignore[no-redef]
+        def __init__(self, *args, **kwargs):
+            raise RuntimeError("fpdf2 is required for PDF generation. Run: pip install fpdf2")
 
 class OrbitusPDF(FPDF):
     def __init__(self, title, school_name="CampusOS Digital School", school_code="ORG"):
