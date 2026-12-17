@@ -1,159 +1,425 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { useCampusStore } from "@/context/CampusContext";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
-  FileText,
+  ArrowUpRight,
   BookOpen,
-  Calendar,
-  FileSpreadsheet,
-  Bell,
-  LayoutGrid,
-  ChevronRight,
+  BookOpenCheck,
+  Bot,
+  Building2,
   Bus,
+  Calendar,
+  CheckSquare,
   CreditCard,
-  Users,
-  ShieldCheck,
-  IndianRupee,
-  ClipboardCheck,
+  HardDrive,
+  GraduationCap,
+  Megaphone,
+  MessageSquare,
+  Pin,
+  QrCode,
+  Search,
+  ShieldAlert,
+  Star,
+  UserPlus,
   Vault,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useCampusStore } from "@/context/CampusContext";
+import {
+  ALLORBIT_APPS,
+  AllOrbitApp,
+  AllOrbitCategory,
+} from "@/lib/allorbit/registry";
 
-function ResourceCard({
-  icon: Icon,
-  title,
-  description,
-  href,
-  delay,
-}: {
-  icon: any;
-  title: string;
-  description: string;
-  href: string;
-  delay: number;
-}) {
-  const router = useRouter();
+const ICON_MAP: Record<string, typeof Building2> = {
+  Building2,
+  BookOpenCheck,
+  UserPlus,
+  CreditCard,
+  HardDrive,
+  CheckSquare,
+  Calendar,
+  GraduationCap,
+  Bot,
+  Megaphone,
+  Bus,
+  QrCode,
+  ShieldAlert,
+};
 
-  return (
-    <motion.button
-      onClick={() => router.push(href)}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay, ease: [0.21, 0.47, 0.32, 0.98] }}
-      className="group relative flex w-full items-center justify-between overflow-hidden rounded-[1.5rem] border border-gray-200 dark:border-white/5 bg-gray-50/50 dark:bg-[#0a0a0a]/50 p-6 text-left transition-all duration-500 hover:-translate-y-1 hover:border-orbitus-gold/30 hover:shadow-[0_0_20px_-5px_rgba(212,175,55,0.15)]"
-    >
-      <div className="absolute -right-12 -top-12 h-32 w-32 rounded-full bg-orbitus-gold/10 blur-[40px] opacity-0 transition-opacity duration-500 group-hover:opacity-100 pointer-events-none" />
+const CATEGORIES: ("All" | AllOrbitCategory)[] = [
+  "All",
+  "Core & Governance",
+  "Finance & Commerce",
+  "Academics & People",
+  "Operations & Safety",
+  "Productivity & Web",
+];
 
-      <div className="flex items-center gap-5">
-        <div className="flex h-12 w-12 items-center justify-center rounded-[1rem] border border-gray-200 dark:border-white/10 bg-white dark:bg-[#050505] transition-colors duration-500 group-hover:border-orbitus-gold/30 group-hover:text-orbitus-gold">
-          <Icon className="h-5 w-5 text-gray-500 dark:text-white/50 group-hover:text-orbitus-gold" strokeWidth={1.5} />
-        </div>
-        <div>
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{title}</h3>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-gray-500 dark:text-white/40">
-            {description}
-          </p>
-        </div>
-      </div>
-
-      <ChevronRight
-        className="h-4 w-4 text-gray-400 dark:text-white/30 transition-transform duration-500 group-hover:translate-x-1 group-hover:text-orbitus-gold"
-        strokeWidth={1.5}
-      />
-    </motion.button>
-  );
-}
+const STUDENT_PARENT_CARDS = [
+  {
+    title: "OrbAI Studio",
+    desc: "Socratic study companion and concept explanations.",
+    href: "/ai",
+    icon: Bot,
+    roles: ["student", "parent"],
+  },
+  {
+    title: "Study Studio",
+    desc: "Daily timetable, assignments, and exam preparation.",
+    href: "/study",
+    icon: BookOpen,
+    roles: ["student"],
+  },
+  {
+    title: "Digital Vault",
+    desc: "Report cards, circulars, and verified school documents.",
+    href: "/vault",
+    icon: Vault,
+    roles: ["student", "parent"],
+  },
+  {
+    title: "Fee Portal",
+    desc: "Zero-fee Bharat UPI tuition payments and PDF receipts.",
+    href: "/fees",
+    icon: CreditCard,
+    roles: ["student", "parent"],
+  },
+  {
+    title: "School Notices",
+    desc: "Official bulletins, circular updates, and announcements.",
+    href: "/notices",
+    icon: Megaphone,
+    roles: ["student", "parent"],
+  },
+  {
+    title: "Messages & Comms",
+    desc: "Direct teacher and school community communication.",
+    href: "/chat",
+    icon: MessageSquare,
+    roles: ["student", "parent"],
+  },
+];
 
 export default function WorkspacePage() {
   const { role } = useCampusStore();
+  const normalizedRole = (role || "admin").toLowerCase();
+  const isStudentOrParent = normalizedRole === "student" || normalizedRole === "parent";
+  const isAdmin = normalizedRole === "admin";
+
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState<"All" | AllOrbitCategory>("All");
+  const [rolePreview, setRolePreview] = useState<string>("self");
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [pinned, setPinned] = useState<string[]>([]);
+  const [disabledApps, setDisabledApps] = useState<string[]>([]);
+  const [depWarning, setDepWarning] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isStudentOrParent) return;
+    try {
+      const fav = JSON.parse(localStorage.getItem("allorbit_favorites") || "[]");
+      const pin = JSON.parse(localStorage.getItem("allorbit_pinned") || "[]");
+      const dis = JSON.parse(localStorage.getItem("allorbit_disabled") || "[]");
+      if (Array.isArray(fav)) setFavorites(fav);
+      if (Array.isArray(pin)) setPinned(pin);
+      if (Array.isArray(dis)) setDisabledApps(dis);
+    } catch {}
+
+    fetch("/api/allorbit/config")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (payload?.success && Array.isArray(payload.data?.disabledApps)) {
+          setDisabledApps(payload.data.disabledApps);
+          try {
+            localStorage.setItem("allorbit_disabled", JSON.stringify(payload.data.disabledApps));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  }, [isStudentOrParent]);
+
+  const toggleList = (
+    key: string,
+    id: string,
+    setter: React.Dispatch<React.SetStateAction<string[]>>
+  ) => {
+    setter((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const toggleAppEnabled = async (app: AllOrbitApp) => {
+    setDepWarning(null);
+    const isCurrentlyDisabled = disabledApps.includes(app.id);
+    const nextEnabled = isCurrentlyDisabled;
+    if (!nextEnabled) {
+      const dependents = ALLORBIT_APPS.filter(
+        (other) => !disabledApps.includes(other.id) && other.dependencies.includes(app.id)
+      );
+      if (dependents.length > 0) {
+        setDepWarning(
+          `Cannot disable ${app.name}: required by ${dependents.map((d) => d.shortName).join(", ")}.`
+        );
+        return;
+      }
+    }
+
+    toggleList("allorbit_disabled", app.id, setDisabledApps);
+
+    try {
+      const res = await fetch("/api/allorbit/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ appId: app.id, isEnabled: nextEnabled }),
+      });
+      if (!res.ok) {
+        const errPayload = await res.json().catch(() => null);
+        if (res.status === 409 && errPayload?.error) {
+          setDepWarning(errPayload.error);
+          toggleList("allorbit_disabled", app.id, setDisabledApps);
+        }
+      }
+    } catch {}
+  };
+
+  const effectiveRole = isAdmin && rolePreview !== "self" ? rolePreview : normalizedRole;
+  const isEffectiveAdmin = effectiveRole === "admin";
+
+  const visibleApps = useMemo(() => {
+    if (isStudentOrParent) return [];
+    const q = search.trim().toLowerCase();
+    return ALLORBIT_APPS.filter((app) => {
+      const roleAllowed = isEffectiveAdmin || app.allowedRoles.includes(effectiveRole);
+      if (!roleAllowed) return false;
+      if (!isEffectiveAdmin && disabledApps.includes(app.id)) return false;
+      if (category !== "All" && app.category !== category) return false;
+      if (!q) return true;
+      return (
+        app.name.toLowerCase().includes(q) ||
+        app.description.toLowerCase().includes(q) ||
+        app.category.toLowerCase().includes(q)
+      );
+    }).sort((a, b) => {
+      const aPin = pinned.includes(a.id) ? 1 : 0;
+      const bPin = pinned.includes(b.id) ? 1 : 0;
+      return bPin - aPin;
+    });
+  }, [isStudentOrParent, effectiveRole, isEffectiveAdmin, disabledApps, category, search, pinned]);
+
+  if (isStudentOrParent) {
+    const cards = STUDENT_PARENT_CARDS.filter((c) => c.roles.includes(normalizedRole));
+    return (
+      <div className="max-w-6xl mx-auto space-y-6">
+        <div className="rounded-3xl border border-white/[0.08] bg-[#0A0A0E] p-6 sm:p-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-orbitus-gold/30 bg-orbitus-gold/10 px-3 py-1 text-[11px] font-mono uppercase tracking-widest text-orbitus-gold mb-3">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span>{normalizedRole === "parent" ? "Parent Workspace" : "Student Workspace"}</span>
+          </div>
+          <h1 className="text-3xl font-semibold tracking-tight text-white">
+            Quick{" "}
+            <span className="italic font-serif font-light text-orbitus-gold">Tools</span>
+          </h1>
+          <p className="mt-2 text-sm text-zinc-400">
+            Access your daily academics, notices, documents, and fee receipts in one place.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {cards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <Link
+                key={card.title}
+                href={card.href}
+                className="group rounded-2xl border border-white/[0.08] bg-[#0A0A0E] p-5 flex flex-col justify-between hover:border-orbitus-gold/40 transition-all active:scale-[0.98]"
+              >
+                <div>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#111116] text-orbitus-gold mb-4">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h2 className="text-base font-semibold text-white">{card.title}</h2>
+                  <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">{card.desc}</p>
+                </div>
+                <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs font-semibold text-orbitus-gold">
+                  <span>Open</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-12 pb-24 pt-4">
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: [0.21, 0.47, 0.32, 0.98] }}
-        className="flex flex-col gap-4"
-      >
-        <div className="flex items-center gap-3">
-          <span className="flex h-3 w-3 rounded-full bg-orbitus-gold animate-pulse shadow-[0_0_10px_rgba(212,175,55,0.8)]"></span>
-          <span className="text-[11px] font-bold uppercase tracking-widest text-orbitus-gold">Central Hub</span>
-        </div>
-        <h1 className="text-4xl font-normal tracking-tighter text-gray-900 md:text-5xl lg:text-6xl dark:text-white flex items-center gap-4">
-          Orbitus <span className="text-orbitus-gold italic font-light">Workspace</span>
-          <LayoutGrid className="h-10 w-10 text-orbitus-gold" strokeWidth={1} />
-        </h1>
-        <p className="max-w-xl text-lg text-gray-500 dark:text-white/60 font-light mt-4">
-          Access all your core tools, resources, and institutional modules in one interface.
-        </p>
-      </motion.div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {role === "teacher" && (
-          <>
-            <ResourceCard delay={0.1} icon={ClipboardCheck} title="Attendance Register" description="Mark daily roll call" href="/attendance" />
-            <ResourceCard delay={0.15} icon={BookOpen} title="Academics & Syllabus" description="Classes and curriculum" href="/academics" />
-            <ResourceCard delay={0.2} icon={FileSpreadsheet} title="AI Exam Maker" description="Question papers & quizzes" href="/exam-maker" />
-            <ResourceCard delay={0.25} icon={FileText} title="Assignments" description="Publish class tasks" href="/assignments" />
-            <ResourceCard delay={0.3} icon={Bell} title="School Circulars" description="Publish notices" href="/notices" />
-          </>
-        )}
-
-        {role === "student" && (
-          <>
-            <ResourceCard delay={0.1} icon={BookOpen} title="Study Studio" description="Quizzes and revision" href="/study" />
-            <ResourceCard delay={0.15} icon={FileText} title="Assignments" description="Deadlines & homework" href="/assignments" />
-            <ResourceCard delay={0.2} icon={Bell} title="Notices" description="School circulars" href="/notices" />
-            <ResourceCard delay={0.25} icon={Vault} title="Document Vault" description="Transcripts and passes" href="/vault" />
-          </>
-        )}
-
-        {role === "parent" && (
-          <>
-            <ResourceCard delay={0.1} icon={CreditCard} title="Fee Payment" description="UPI settlement & receipts" href="/fees" />
-            <ResourceCard delay={0.15} icon={Bus} title="Live Bus Tracker" description="Route map & stops" href="/safety" />
-            <ResourceCard delay={0.2} icon={FileText} title="Permission Slips" description="Consent forms" href="/permission-slips" />
-            <ResourceCard delay={0.25} icon={Bell} title="School Notices" description="Official circulars" href="/notices" />
-          </>
-        )}
-
-        {role === "admin" && (
-          <>
-            <ResourceCard delay={0.1} icon={Users} title="Student Directory" description="Admissions, transfers & CSV import" href="/students" />
-            <ResourceCard delay={0.15} icon={IndianRupee} title="Accounting Control Desk" description="Collections, reconciliation & expenses" href="/accounting" />
-            <ResourceCard delay={0.2} icon={ShieldCheck} title="Visitor Gate Passes" description="Check-in and gate passes" href="/visitors" />
-            <ResourceCard delay={0.25} icon={Calendar} title="Appointments" description="Reception meetings" href="/appointments" />
-            <ResourceCard delay={0.3} icon={Bell} title="Notice Broadcaster" description="Publish school alerts" href="/notices" />
-            <ResourceCard delay={0.35} icon={ClipboardCheck} title="Attendance & Substitutes" description="Registers & teacher cover" href="/substitutes" />
-          </>
-        )}
-
-        {(role === "receptionist" || role === "admissions_officer") && (
-          <>
-            <ResourceCard delay={0.1} icon={Users} title="Student Admissions" description="Register, transfer, withdraw & CSV import" href="/students" />
-            {role === "receptionist" && (
-              <ResourceCard delay={0.15} icon={ShieldCheck} title="Visitor Passes" description="Check-in & gate passes" href="/visitors" />
+    <div className="max-w-7xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="rounded-3xl border border-white/[0.08] bg-[#0A0A0E] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-orbitus-gold/30 bg-orbitus-gold/10 px-3 py-1 text-[11px] font-mono uppercase tracking-widest text-orbitus-gold mb-3">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span>Orbitus Unified Workspace</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+            Staff{" "}
+            <span className="italic font-serif font-light text-orbitus-gold">
+              Workspace
+            </span>
+          </h1>
+          <p className="mt-2 text-sm text-zinc-400 max-w-2xl">
+            Launch your role-authorized institutional tools—powered by single-tenant RLS and unified identity.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-mono text-zinc-400">
+            <span className="rounded-full border border-white/10 bg-[#050507] px-3 py-1">
+              Active Role: <strong className="text-orbitus-gold uppercase">{effectiveRole}</strong>
+            </span>
+            <span className="rounded-full border border-white/10 bg-[#050507] px-3 py-1">
+              {visibleApps.length} Live Tools
+            </span>
+            {isAdmin && (
+              <select
+                value={rolePreview}
+                onChange={(e) => setRolePreview(e.target.value)}
+                aria-label="Preview Workspace by Staff Role"
+                className="rounded-full border border-white/10 bg-[#050507] px-3 py-1 text-xs text-white focus:outline-none focus:border-orbitus-gold/50"
+              >
+                <option value="self">Role View: Admin (All)</option>
+                <option value="teacher">Role View: Teacher</option>
+                <option value="accountant">Role View: Accountant</option>
+                <option value="receptionist">Role View: Receptionist</option>
+                <option value="admissions_officer">Role View: Admissions Officer</option>
+                <option value="driver">Role View: Driver</option>
+              </select>
             )}
-            <ResourceCard delay={0.2} icon={Calendar} title="Appointments" description="Manage desk schedule" href="/appointments" />
-            <ResourceCard delay={0.25} icon={Vault} title="Document Vault" description="Collect & issue records" href="/vault" />
-          </>
-        )}
+          </div>
+        </div>
 
-        {role === "accountant" && (
-          <>
-            <ResourceCard delay={0.1} icon={IndianRupee} title="Accounting Desk" description="Collections & expenses" href="/accounting" />
-            <ResourceCard delay={0.15} icon={CreditCard} title="Fee Invoices" description="Invoice verification" href="/fees" />
-            <ResourceCard delay={0.2} icon={FileSpreadsheet} title="Finance Reports" description="Ledger summaries" href="/reports" />
-          </>
-        )}
+        <div className="w-full lg:w-80 relative">
+          <Search className="h-4 w-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search workspace tools..."
+            className="w-full rounded-full border border-white/10 bg-[#050507] pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-orbitus-gold/50"
+          />
+        </div>
+      </div>
 
-        {role === "driver" && (
-          <>
-            <ResourceCard delay={0.1} icon={Bus} title="Driver Console" description="Live route navigation" href="/driver" />
-            <ResourceCard delay={0.15} icon={ShieldCheck} title="Safety & Alerts" description="Emergency & route tools" href="/safety" />
-          </>
-        )}
+      {/* Category Pills */}
+      <div className="flex flex-wrap items-center gap-2">
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            onClick={() => setCategory(cat)}
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide transition-all active:scale-95 ${
+              category === cat
+                ? "bg-white text-black"
+                : "border border-white/10 bg-[#0A0A0E] text-zinc-400 hover:text-white"
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      {depWarning && (
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">
+          {depWarning}
+        </div>
+      )}
+
+      {/* App Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {visibleApps.map((app) => {
+          const Icon = ICON_MAP[app.iconName] || Building2;
+          const isFav = favorites.includes(app.id);
+          const isPinned = pinned.includes(app.id);
+          const isDisabled = disabledApps.includes(app.id);
+
+          return (
+            <div
+              key={app.id}
+              className={`rounded-2xl border border-white/[0.08] bg-[#0A0A0E] p-5 flex flex-col justify-between transition-all ${
+                isDisabled ? "opacity-50" : "hover:border-orbitus-gold/30"
+              }`}
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#111116] text-orbitus-gold">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-semibold text-white">{app.name}</h2>
+                      <span className="text-[11px] text-zinc-500">{app.category}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleList("allorbit_pinned", app.id, setPinned)}
+                      title="Pin tool"
+                      className={`p-1.5 rounded-lg transition-colors ${
+                        isPinned ? "text-orbitus-gold bg-orbitus-gold/10" : "text-zinc-500 hover:text-white"
+                      }`}
+                    >
+                      <Pin className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleList("allorbit_favorites", app.id, setFavorites)}
+                      title="Favorite tool"
+                      className={`p-1.5 rounded-lg transition-colors ${
+                        isFav ? "text-amber-400 bg-amber-400/10" : "text-zinc-500 hover:text-white"
+                      }`}
+                    >
+                      <Star className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <p className="mt-3 text-xs text-zinc-400 leading-relaxed">{app.description}</p>
+              </div>
+
+              <div className="mt-5 pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-mono">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span className="text-emerald-400">Live</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => toggleAppEnabled(app)}
+                      className="rounded-full border border-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 hover:text-white"
+                    >
+                      {isDisabled ? "Enable" : "Disable"}
+                    </button>
+                  )}
+                  {!isDisabled && (
+                    <Link
+                      href={app.href}
+                      className="inline-flex items-center gap-1 rounded-full bg-white text-black px-3 py-1 text-[11px] font-bold uppercase tracking-wider hover:opacity-90 active:scale-95 transition-all"
+                    >
+                      <span>Open</span>
+                      <ArrowUpRight className="h-3 w-3" />
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

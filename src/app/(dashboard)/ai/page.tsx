@@ -307,6 +307,7 @@ export default function OrbAIPage() {
           model: activeModelId,
           geminiModel,
           groqModel,
+          workMode: topMode === "work",
           geminiApiKey,
           mode: selectedPersona,
           subject: selectedSubject,

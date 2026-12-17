@@ -249,6 +249,7 @@ export async function middleware(request: NextRequest) {
 
     const receptionistRoutes = [
       ...SHARED_AUTHENTICATED_ROUTES,
+      "/allorbit",
       "/students",
       "/visitors",
       "/appointments",
@@ -257,6 +258,7 @@ export async function middleware(request: NextRequest) {
     ];
     const admissionsRoutes = [
       ...SHARED_AUTHENTICATED_ROUTES,
+      "/allorbit",
       "/students",
       "/appointments",
       "/vault",
@@ -264,6 +266,7 @@ export async function middleware(request: NextRequest) {
     ];
     const accountantRoutes = [
       ...SHARED_AUTHENTICATED_ROUTES,
+      "/allorbit",
       "/accounting",
       "/fees",
       "/reports",
@@ -284,6 +287,7 @@ export async function middleware(request: NextRequest) {
 
     const teacherRoutes = [
       ...SHARED_AUTHENTICATED_ROUTES,
+      "/allorbit",
       "/ai",
       "/vault",
       "/students",

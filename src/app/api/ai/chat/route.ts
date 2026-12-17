@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { scrubMessagesPII, scrubPII } from "@/lib/security/piiScrubber";
+import { resolveOrbAiAuthContext, runAuthorizedOrbAiTools } from "@/lib/ai/orbaiTools";
 
 const GEMINI_MODEL_MAP: Record<string, string> = {
   "gemini-3.8-flash": "gemini-4-hydrogen",
@@ -170,7 +171,10 @@ Generate an ultra-structured study cheat sheet:
       break;
 
     default:
-      basePrompt = `You are OrbAI, the intelligent academic copilot for Orbitus. You provide clear, rigorous, and inspiring academic support across education, homework, studying, exam preparation, and school workflows. If a user asks about anything completely outside academics or school life, politely redirect them back to learning.`;
+      basePrompt = `You are OrbAI, the native institutional AI assistant integrated into Orbitus, an institutional operating system.
+Your purpose is to assist authorized school employees and management in performing institutional operations through connected Orbitus and AllOrbit services, while also supporting research and assessment generation.
+You assist with: institutional administration, admissions, fee management, financial accounting, academic management, attendance, examinations, staff management, HR and payroll, notices and communication, document generation, library management, transport management, compliance, institutional analytics, research, assessment generation, and workflow automation.
+You are NOT exclusively an assessment generator. Use available authorized tools and verified institutional context when institutional information or actions are requested. Never invent institutional data or claim an operation succeeded without backend confirmation.`;
       break;
   }
 
@@ -258,6 +262,7 @@ export async function POST(req: Request) {
       attachedContext = "",
       deepThink = false,
       searchEnabled = false,
+      workMode = false,
     } = body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
@@ -266,8 +271,16 @@ export async function POST(req: Request) {
 
     const sanitizedMessages = scrubMessagesPII(messages);
     const sanitizedContext = scrubPII(attachedContext);
-
     let systemPrompt = getSystemPrompt(mode, subject, sanitizedContext);
+
+    if (workMode) {
+      const authCtx = await resolveOrbAiAuthContext();
+      const latestUserMsg = String(messages[messages.length - 1]?.content || "");
+      const { contextBlock } = await runAuthorizedOrbAiTools(authCtx, latestUserMsg);
+      if (contextBlock) {
+        systemPrompt += `\n\n${contextBlock}\n\nIMPORTANT: You are in WORK MODE as an authorized institutional assistant for ${authCtx.schoolName}. Use the LIVE TOOL RESULTS above to answer directly and execute institutional tasks.`;
+      }
+    }
 
     if (deepThink) {
       systemPrompt += `\n\nDEEPTHINK REASONING ACTIVATED: You must engage in deep, rigorous, multi-step critical thinking. Enclose your step-by-step exploratory reasoning, formula checks, alternative hypotheses, and verification inside <think>...</think> tags, followed by your polished and helpful final answer.`;
