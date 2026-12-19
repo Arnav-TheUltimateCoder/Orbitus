@@ -7,16 +7,27 @@ from datetime import datetime
 router = APIRouter()
 
 @router.get("/print/invoice/{invoice_id}")
-def print_invoice(invoice_id: str, student_name: str = "Student", amount: int = 15000, context=Depends(require_tenant_context("admin","accountant","parent","student"))):
+def print_invoice(invoice_id: str, context=Depends(require_tenant_context("admin","accountant","parent","student"))):
     try:
-        invoice = get_supabase().table("invoices").select("id").eq("id", invoice_id).eq("school_id", context.school_id).limit(1).execute()
+        invoice = (
+            get_supabase()
+            .table("invoices")
+            .select("id, invoice_no, total_amount, students(full_name)")
+            .eq("id", invoice_id)
+            .eq("school_id", context.school_id)
+            .limit(1)
+            .execute()
+        )
         if not invoice.data:
             raise HTTPException(status_code=404, detail="Invoice not found")
+        row = invoice.data[0]
+        db_student_name = (row.get("students") or {}).get("full_name") or "Student"
+        db_amount = row.get("total_amount") or 0
         date_str = datetime.now().strftime("%Y-%m-%d")
         pdf_bytes = generate_invoice_pdf(
-            student_name=student_name,
-            amount=amount,
-            invoice_id=invoice_id,
+            student_name=db_student_name,
+            amount=db_amount,
+            invoice_id=row.get("invoice_no") or invoice_id,
             date=date_str
         )
         return Response(
@@ -26,6 +37,8 @@ def print_invoice(invoice_id: str, student_name: str = "Student", amount: int = 
                 "Content-Disposition": f"inline; filename=invoice_{invoice_id}.pdf"
             }
         )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

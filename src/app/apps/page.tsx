@@ -149,12 +149,12 @@ export default function AppsPage() {
 
               <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-white/5">
                 <button
-                  onClick={() => handleDownload("macOS", "Orbitus-Mac-v2.4.1.dmg")}
-                  disabled={downloadingPlatform === "macOS"}
-                  className="w-full flex items-center justify-between rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 pl-6 pr-2 py-2.5 text-xs font-bold tracking-wider uppercase hover:opacity-90 active:scale-[0.98] transition-all shadow-sm"
+                  type="button"
+                  disabled
+                  className="w-full flex items-center justify-between rounded-full bg-zinc-200 text-zinc-500 dark:bg-white/10 dark:text-zinc-400 pl-6 pr-2 py-2.5 text-xs font-bold tracking-wider uppercase cursor-not-allowed"
                 >
-                  <span>{downloadingPlatform === "macOS" ? "Downloading..." : "Download .dmg Installer"}</span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-zinc-950 dark:bg-black dark:text-white">
+                  <span>Coming Soon (.dmg)</span>
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-zinc-400 dark:bg-black/40">
                     <Download className="h-4 w-4" />
                   </div>
                 </button>
@@ -192,12 +192,12 @@ export default function AppsPage() {
 
               <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-white/5">
                 <button
-                  onClick={() => handleDownload("Windows", "Orbitus-Setup-Windows-v2.4.1.exe")}
-                  disabled={downloadingPlatform === "Windows"}
-                  className="w-full flex items-center justify-between rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 pl-6 pr-2 py-2.5 text-xs font-bold tracking-wider uppercase hover:opacity-90 active:scale-[0.98] transition-all shadow-sm"
+                  type="button"
+                  disabled
+                  className="w-full flex items-center justify-between rounded-full bg-zinc-200 text-zinc-500 dark:bg-white/10 dark:text-zinc-400 pl-6 pr-2 py-2.5 text-xs font-bold tracking-wider uppercase cursor-not-allowed"
                 >
-                  <span>{downloadingPlatform === "Windows" ? "Downloading..." : "Download .exe Installer"}</span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-zinc-950 dark:bg-black dark:text-white">
+                  <span>Coming Soon (.exe)</span>
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-zinc-400 dark:bg-black/40">
                     <Download className="h-4 w-4" />
                   </div>
                 </button>

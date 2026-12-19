@@ -152,7 +152,10 @@ body {
 html:not(.dark) .bg-\[\#050507\],
 html:not(.dark) .bg-\[\#07070A\],
 html:not(.dark) .bg-\[\#08080A\],
-html:not(.dark) .bg-\[\#09090B\] {
+html:not(.dark) .bg-\[\#09090B\],
+html:not(.dark) .bg-\[\#0a0a0c\],
+html:not(.dark) .bg-\[\#101014\],
+html:not(.dark) .bg-\[\#0e0e12\]\/60 {
   background-color: #F6F1E7;
 }
 
@@ -160,7 +163,9 @@ html:not(.dark) .bg-\[\#0A0A0E\],
 html:not(.dark) .bg-\[\#0B0B0F\],
 html:not(.dark) .bg-\[\#0D0D12\],
 html:not(.dark) .bg-\[\#111116\],
-html:not(.dark) .bg-\[\#121216\] {
+html:not(.dark) .bg-\[\#121216\],
+html:not(.dark) .bg-\[\#141418\],
+html:not(.dark) .bg-\[\#16161c\] {
   background-color: #FFFDF8;
   border-color: #E6DEC8;
 }

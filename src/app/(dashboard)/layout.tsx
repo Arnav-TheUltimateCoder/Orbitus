@@ -1,6 +1,7 @@
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { StaffIdleLock } from "@/components/security/StaffIdleLock";
+import { PageTransition } from "@/components/layout/PageTransition";
 
 export default function DashboardLayout({
   children,
@@ -29,7 +30,7 @@ export default function DashboardLayout({
       <div className="flex flex-1 flex-col pl-0 pb-16 md:pl-[5.5rem] md:pb-0 relative z-10">
         <DashboardHeader />
         <main className="flex-1 p-6 pb-24 md:pb-6">
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
       </div>
     </div>

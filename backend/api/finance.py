@@ -3,6 +3,7 @@ from backend.core.config import get_supabase, logger
 from backend.models.schemas import WebhookPayload
 import os
 import hmac
+from decimal import Decimal, InvalidOperation
 
 router = APIRouter()
 
@@ -22,8 +23,14 @@ def npci_webhook(payload: WebhookPayload, x_npci_secret: str = Header(None, alia
         if not invoice.data:
             raise HTTPException(status_code=404, detail="Invoice not found")
         
-        if invoice.data["total_amount"] != payload.amount:
-            logger.warning(f"Payment amount mismatch: expected={invoice.data['total_amount']}, received={payload.amount}")
+        try:
+            expected_amt = Decimal(str(invoice.data["total_amount"])).quantize(Decimal("0.01"))
+            received_amt = Decimal(str(payload.amount)).quantize(Decimal("0.01"))
+        except (InvalidOperation, TypeError):
+            raise HTTPException(status_code=400, detail="Invalid payment amount format")
+
+        if expected_amt != received_amt:
+            logger.warning(f"Payment amount mismatch: expected={expected_amt}, received={received_amt}")
             raise HTTPException(status_code=400, detail="Amount mismatch")
         
         supabase.table("payments").update({

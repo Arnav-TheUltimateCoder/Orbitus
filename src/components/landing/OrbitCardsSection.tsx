@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { ShieldCheck, Zap, BookOpen, Building2 } from "lucide-react";
 
 const CAPABILITIES = [
@@ -42,30 +43,35 @@ export default function OrbitCardsSection() {
   return (
     <section className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 py-20 border-t border-black/[0.06] dark:border-white/10">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-        {CAPABILITIES.map((item) => {
+        {CAPABILITIES.map((item, idx) => {
           const Icon = item.icon;
           return (
-            <div
+            <motion.div
               key={item.title}
-              className="rounded-3xl border border-black/[0.06] dark:border-white/[0.08] bg-white/80 dark:bg-[#0A0A0E] p-7 sm:p-8 flex flex-col justify-between transition-colors hover:border-amber-600/30 dark:hover:border-orbitus-gold/30"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+              whileHover={{ y: -4 }}
+              className="group rounded-3xl border border-[#E6DEC8] dark:border-white/[0.08] bg-[#FFFDF8] dark:bg-[#0A0A0E] p-7 sm:p-8 flex flex-col justify-between shadow-sm hover:shadow-md transition-all hover:border-amber-600/35 dark:hover:border-orbitus-gold/30"
             >
               <div>
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-black/[0.06] dark:border-white/10 bg-zinc-50 dark:bg-[#111116] text-[#946E1E] dark:text-orbitus-gold mb-6">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#E6DEC8] dark:border-white/10 bg-[#F6F1E7] dark:bg-[#111116] text-[#8C6214] dark:text-orbitus-gold mb-6 transition-transform duration-300 group-hover:scale-105">
                   <Icon className="h-5 w-5" strokeWidth={1.6} />
                 </div>
-                <h3 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+                <h3 className="text-xl font-semibold tracking-tight text-[#1C1917] dark:text-white">
                   {item.title}
                 </h3>
-                <p className="mt-2.5 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                <p className="mt-2.5 text-sm text-[#57534E] dark:text-zinc-400 leading-relaxed">
                   {item.description}
                 </p>
               </div>
 
-              <div className="mt-8 pt-4 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-xs font-mono text-zinc-500 dark:text-zinc-400">
+              <div className="mt-8 pt-4 border-t border-[#E6DEC8] dark:border-white/[0.06] flex items-center justify-between text-xs font-mono text-[#57534E] dark:text-zinc-400">
                 <span>{item.footerLeft}</span>
-                <span className="text-zinc-700 dark:text-zinc-300">{item.footerRight}</span>
+                <span className="text-[#1C1917] dark:text-zinc-300 font-medium">{item.footerRight}</span>
               </div>
-            </div>
+            </motion.div>
           );
         })}
       </div>

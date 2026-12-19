@@ -62,7 +62,7 @@ export default function LoginPage() {
       });
       if (otpErr) throw new Error(otpErr.message);
       setOtpSent(true);
-      setInfoNotice("A 6-digit verification code has been sent to your email via Supabase.");
+      setInfoNotice("A 6-digit verification code has been sent to your email.");
     } catch (err: any) {
       setError(err?.message || "Could not send OTP");
     } finally {
