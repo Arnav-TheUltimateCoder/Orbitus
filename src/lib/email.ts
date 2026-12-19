@@ -742,3 +742,177 @@ export async function sendPasswordResetEmail(payload: {
     channel: "auth",
   });
 }
+
+// ===========================================================================
+// SUBSCRIPTION LIFECYCLE EMAILS (noreply@orbitus.study)
+// ===========================================================================
+
+export type SubscriptionEmailStage =
+  | "renewal_window"
+  | "grace_period"
+  | "read_only"
+  | "suspended"
+  | "archive_notice";
+
+export interface SubscriptionLifecycleEmailPayload {
+  to: string;
+  schoolName: string;
+  stage: SubscriptionEmailStage;
+  planName: string;
+  studentCount: number;
+  annualCampusFee: number;
+  perStudentAnnualFee: number;
+  studentLicenceCharge: number;
+  totalAnnualFee: number;
+  periodEnd: string;
+  daysLabel: string;
+  manageUrl?: string;
+  isTest?: boolean;
+}
+
+const STAGE_EMAIL_META: Record<
+  SubscriptionEmailStage,
+  { badge: string; accent: string; heading: string; subjectPrefix: string; body: string }
+> = {
+  renewal_window: {
+    badge: "Renewal Window Open",
+    accent: "#D4AF37",
+    heading: "Your Annual Licence Is Ready to Renew",
+    subjectPrefix: "Renewal Reminder",
+    body: "Your current annual term is approaching expiry. Review your itemized renewal quote below to continue with zero downtime.",
+  },
+  grace_period: {
+    badge: "Grace Period Active",
+    accent: "#F59E0B",
+    heading: "Renewal Past Due — Full Access Continues",
+    subjectPrefix: "Grace Period Notice",
+    body: "Your annual licence has passed its renewal date. Full campus access remains enabled through day 30 so exams and attendance are never disrupted.",
+  },
+  read_only: {
+    badge: "Read-Only Mode",
+    accent: "#EF4444",
+    heading: "Account Switched to Read-Only Mode",
+    subjectPrefix: "Action Required — Read-Only",
+    body: "Your subscription is more than 30 days past due. Staff can still view and export existing records, while new entries and OrbAI Work Mode are paused until renewal.",
+  },
+  suspended: {
+    badge: "Subscription Suspended",
+    accent: "#DC2626",
+    heading: "Staff Access Paused — Renewal Required",
+    subjectPrefix: "Urgent — Account Suspended",
+    body: "Your subscription is more than 60 days past due. Only the School Owner, Principal, or Accountant can sign in to renew or download a full institutional archive. No records have been deleted.",
+  },
+  archive_notice: {
+    badge: "Retention Notice",
+    accent: "#9CA3AF",
+    heading: "Institutional Data Retention & Export Notice",
+    subjectPrefix: "Archive & Retention Notice",
+    body: "Your school records remain safely stored in encrypted retention with zero silent deletion. You may download your full archive or reactivate your licence at any time.",
+  },
+};
+
+export async function sendSubscriptionLifecycleEmail(
+  payload: SubscriptionLifecycleEmailPayload
+): Promise<SendEmailResult> {
+  const {
+    to,
+    schoolName,
+    stage,
+    planName,
+    studentCount,
+    annualCampusFee,
+    perStudentAnnualFee,
+    studentLicenceCharge,
+    totalAnnualFee,
+    periodEnd,
+    daysLabel,
+    manageUrl = "https://orbitus.study/manage",
+    isTest = false,
+  } = payload;
+
+  const meta = STAGE_EMAIL_META[stage];
+  const testPrefix = isTest ? "[TEST] " : "";
+  const fmt = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+  const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>${meta.heading}</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #FAF7F0; color: #18181B; padding: 32px 16px; margin: 0;">
+  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E7E2D6; border-radius: 20px; overflow: hidden;">
+    <tr>
+      <td style="padding: 28px 32px 22px; border-bottom: 1px solid #F0ECE1;">
+        <span style="display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: ${meta.accent};">
+          ${testPrefix}${meta.badge}
+        </span>
+        <h1 style="font-size: 22px; font-weight: 600; margin: 8px 0 0; color: #18181B;">${meta.heading}</h1>
+        <p style="font-size: 13px; color: #52525B; margin: 6px 0 0;">${schoolName} • ${daysLabel}</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 28px 32px;">
+        <p style="font-size: 14px; line-height: 1.6; color: #3F3F46; margin: 0 0 22px;">
+          ${meta.body}
+        </p>
+
+        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #FAF7F0; border: 1px solid #E7E2D6; border-radius: 14px; margin-bottom: 24px;">
+          <tr>
+            <td style="padding: 12px 18px; border-bottom: 1px solid #ECE7DA; font-size: 12px; color: #52525B;">Selected Plan</td>
+            <td style="padding: 12px 18px; border-bottom: 1px solid #ECE7DA; font-size: 12px; font-weight: 600; color: #18181B; text-align: right;">${planName}</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 18px; border-bottom: 1px solid #ECE7DA; font-size: 12px; color: #52525B;">Enrolled Students</td>
+            <td style="padding: 12px 18px; border-bottom: 1px solid #ECE7DA; font-size: 12px; font-family: monospace; font-weight: 600; color: #18181B; text-align: right;">${studentCount.toLocaleString("en-IN")}</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 18px; border-bottom: 1px solid #ECE7DA; font-size: 12px; color: #52525B;">Annual Campus Fee</td>
+            <td style="padding: 12px 18px; border-bottom: 1px solid #ECE7DA; font-size: 12px; font-family: monospace; color: #18181B; text-align: right;">${fmt(annualCampusFee)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 18px; border-bottom: 1px solid #ECE7DA; font-size: 12px; color: #52525B;">Student Licence (${fmt(perStudentAnnualFee)} × ${studentCount.toLocaleString("en-IN")})</td>
+            <td style="padding: 12px 18px; border-bottom: 1px solid #ECE7DA; font-size: 12px; font-family: monospace; color: #18181B; text-align: right;">${fmt(studentLicenceCharge)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 18px; border-bottom: 1px solid #ECE7DA; font-size: 12px; color: #52525B;">Term End Date</td>
+            <td style="padding: 12px 18px; border-bottom: 1px solid #ECE7DA; font-size: 12px; font-family: monospace; color: #18181B; text-align: right;">${periodEnd}</td>
+          </tr>
+          <tr>
+            <td style="padding: 14px 18px; font-size: 13px; font-weight: 700; color: #18181B;">Annual Renewal Total</td>
+            <td style="padding: 14px 18px; font-size: 15px; font-family: monospace; font-weight: 700; color: #946E1E; text-align: right;">${fmt(totalAnnualFee)}</td>
+          </tr>
+        </table>
+
+        <table width="100%" border="0" cellspacing="0" cellpadding="0">
+          <tr>
+            <td align="center">
+              <a href="${manageUrl}" style="display: inline-block; background-color: #18181B; color: #FFFFFF; font-weight: 600; text-decoration: none; padding: 13px 28px; border-radius: 999px; font-size: 13px;">
+                Open Subscription Portal →
+              </a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 18px 32px; background-color: #FAF7F0; border-top: 1px solid #ECE7DA; text-align: center; font-size: 11px; color: #71717A;">
+        Orbitus Institutional Licensing • orbitus.study/manage • noreply@orbitus.study
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`;
+
+  const textContent = `${testPrefix}${meta.heading}\n${schoolName} (${daysLabel})\n\n${meta.body}\n\nPlan: ${planName}\nStudents: ${studentCount}\nAnnual Campus Fee: ${fmt(annualCampusFee)}\nStudent Licence: ${fmt(studentLicenceCharge)}\nAnnual Total: ${fmt(totalAnnualFee)}\nTerm End: ${periodEnd}\n\nManage: ${manageUrl}`;
+
+  return sendEmail({
+    to,
+    subject: `${testPrefix}${meta.subjectPrefix}: ${schoolName} (${planName} — ${fmt(totalAnnualFee)}/yr)`,
+    html: htmlContent,
+    text: textContent,
+    channel: "transactional",
+  });
+}

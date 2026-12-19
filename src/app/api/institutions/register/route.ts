@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendSchoolRegistrationNotification } from "@/lib/email";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { calculatePlanQuote } from "@/lib/billing/plans";
 import crypto from "crypto";
 
 export async function POST(request: NextRequest) {
@@ -13,7 +14,9 @@ export async function POST(request: NextRequest) {
       adminEmail,
       adminPhone,
       board = "CBSE",
-      studentCount = 500,
+      planId,
+      plan,
+      studentCount,
       city = "",
       password,
       authId,
@@ -25,6 +28,14 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Always validate plan & student count and recalculate total server-side.
+    // Any client-provided total, annualCampusFee, or studentLicenceCharge is ignored.
+    const quoteResult = calculatePlanQuote(planId ?? plan, studentCount);
+    if (!quoteResult.ok) {
+      return NextResponse.json({ error: quoteResult.error }, { status: 400 });
+    }
+    const quote = quoteResult.quote;
 
     const cleanEmail = adminEmail.trim().toLowerCase();
     const appUrl = request.nextUrl.origin;
@@ -82,7 +93,14 @@ export async function POST(request: NextRequest) {
         approval_token: approvalToken,
         admin_name: adminName.trim(),
         admin_email: cleanEmail,
-        student_count: studentCount,
+        plan_id: quote.planId,
+        plan_name: quote.planName,
+        student_count: quote.studentCount,
+        annual_campus_fee: quote.annualCampusFee,
+        per_student_annual_fee: quote.perStudentAnnualFee,
+        student_licence_charge: quote.studentLicenceCharge,
+        total_annual_fee: quote.totalAnnualFee,
+        pricing_status: quote.pricingStatus,
         requested_at: new Date().toISOString(),
       },
     };
@@ -150,7 +168,7 @@ export async function POST(request: NextRequest) {
       adminEmail: cleanEmail,
       adminPhone: adminPhone || "",
       board,
-      studentCount,
+      studentCount: quote.studentCount,
       city: city || "",
       approvalToken,
       appUrl,
@@ -160,6 +178,7 @@ export async function POST(request: NextRequest) {
       success: true,
       status: "pending_approval",
       schoolId,
+      quote,
       redirect: `/approval-pending?school=${encodeURIComponent(schoolName.trim())}&email=${encodeURIComponent(cleanEmail)}`,
     });
   } catch (error: any) {

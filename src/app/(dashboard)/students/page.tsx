@@ -53,6 +53,15 @@ export default function StudentsPage() {
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [bulkFile, setBulkFile] = useState<File | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkReport, setBulkReport] = useState<{
+    dryRun: boolean;
+    totalRows: number;
+    validCount?: number;
+    importedCount?: number;
+    skippedCount: number;
+    errorCount: number;
+    errorCsv?: string;
+  } | null>(null);
   const [selectedReportStudent, setSelectedReportStudent] = useState<StudentData | null>(null);
   const [selectedIdCardStudent, setSelectedIdCardStudent] = useState<DirectoryStudent | null>(null);
   const [selectedTransferStudent, setSelectedTransferStudent] = useState<StudentData | null>(null);
@@ -183,7 +192,7 @@ export default function StudentsPage() {
     }
   };
 
-  const handleBulkSubmit = async () => {
+  const handleBulkSubmit = async (dryRun = false) => {
     if (!bulkFile) return;
     if (!bulkFile.name.toLowerCase().endsWith(".csv") && !bulkFile.name.toLowerCase().endsWith(".txt")) {
       setBanner("Please upload a CSV (.csv) file.");
@@ -195,20 +204,47 @@ export default function StudentsPage() {
       const res = await fetch("/api/students/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ csv: csvText }),
+        body: JSON.stringify({ csv: csvText, dryRun }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Import failed");
-      const importedTotal = json.importedCount ?? (Array.isArray(json.imported) ? json.imported.length : 0);
-      setBanner(`Imported ${importedTotal} students from ${bulkFile.name}.`);
-      setBulkFile(null);
-      setIsBulkModalOpen(false);
-      await loadDirectory();
+      setBulkReport({
+        dryRun: Boolean(json.dryRun),
+        totalRows: json.totalRows ?? 0,
+        validCount: json.validCount,
+        importedCount: json.importedCount,
+        skippedCount: json.skippedCount ?? 0,
+        errorCount: json.errorCount ?? 0,
+        errorCsv: json.errorCsv || "",
+      });
+      if (!dryRun) {
+        const importedTotal = json.importedCount ?? (Array.isArray(json.imported) ? json.imported.length : 0);
+        setBanner(`Imported ${importedTotal} students from ${bulkFile.name}.`);
+        if ((json.errorCount ?? 0) === 0 && (json.skippedCount ?? 0) === 0) {
+          setBulkFile(null);
+          setIsBulkModalOpen(false);
+          setBulkReport(null);
+        }
+        await loadDirectory();
+      }
     } catch (err) {
       setBanner(err instanceof Error ? err.message : "CSV import failed");
     } finally {
       setBulkBusy(false);
     }
+  };
+
+  const downloadBulkErrorCsv = () => {
+    if (!bulkReport?.errorCsv) return;
+    const blob = new Blob([bulkReport.errorCsv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "orbitus_student_import_errors.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleRemoveStudent = async (student: DirectoryStudent) => {
@@ -622,16 +658,62 @@ export default function StudentsPage() {
               <input
                 type="file"
                 accept=".csv,.txt"
-                onChange={(e) => setBulkFile(e.target.files?.[0] || null)}
+                onChange={(e) => {
+                  setBulkFile(e.target.files?.[0] || null);
+                  setBulkReport(null);
+                }}
                 className="w-full text-xs text-zinc-300"
               />
-              <button
-                onClick={handleBulkSubmit}
-                disabled={!bulkFile || bulkBusy}
-                className="w-full rounded-full bg-orbitus-gold py-2.5 text-xs font-bold uppercase tracking-wider text-black disabled:opacity-50"
-              >
-                {bulkBusy ? "Importing..." : "Upload & Import"}
-              </button>
+              {bulkReport && (
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs space-y-2">
+                  <div className="flex items-center justify-between text-zinc-300">
+                    <span>{bulkReport.dryRun ? "Dry-Run Validation" : "Import Result"}</span>
+                    <span className="font-mono">{bulkReport.totalRows} rows</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-lg bg-emerald-500/10 py-1.5 text-emerald-300 font-mono">
+                      {bulkReport.dryRun ? bulkReport.validCount ?? 0 : bulkReport.importedCount ?? 0}{" "}
+                      <span className="block text-[10px] font-sans uppercase opacity-80">
+                        {bulkReport.dryRun ? "Valid" : "Imported"}
+                      </span>
+                    </div>
+                    <div className="rounded-lg bg-amber-500/10 py-1.5 text-amber-300 font-mono">
+                      {bulkReport.skippedCount}
+                      <span className="block text-[10px] font-sans uppercase opacity-80">Duplicates</span>
+                    </div>
+                    <div className="rounded-lg bg-rose-500/10 py-1.5 text-rose-300 font-mono">
+                      {bulkReport.errorCount}
+                      <span className="block text-[10px] font-sans uppercase opacity-80">Errors</span>
+                    </div>
+                  </div>
+                  {bulkReport.errorCsv && (bulkReport.errorCount > 0 || bulkReport.skippedCount > 0) && (
+                    <button
+                      type="button"
+                      onClick={downloadBulkErrorCsv}
+                      className="w-full flex items-center justify-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 py-2 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download Error CSV
+                    </button>
+                  )}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => handleBulkSubmit(true)}
+                  disabled={!bulkFile || bulkBusy}
+                  className="w-full rounded-full border border-white/15 bg-white/[0.04] py-2.5 text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
+                >
+                  {bulkBusy ? "Checking..." : "Validate"}
+                </button>
+                <button
+                  onClick={() => handleBulkSubmit(false)}
+                  disabled={!bulkFile || bulkBusy}
+                  className="w-full rounded-full bg-orbitus-gold py-2.5 text-xs font-bold uppercase tracking-wider text-black disabled:opacity-50"
+                >
+                  {bulkBusy ? "Importing..." : "Import Valid"}
+                </button>
+              </div>
             </div>
           </div>
         )}

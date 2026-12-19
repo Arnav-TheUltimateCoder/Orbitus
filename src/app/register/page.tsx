@@ -8,6 +8,13 @@ import { User, School, CheckCircle2, ChevronRight, ArrowRight, ArrowUpRight, Shi
 import Magnet from "@/components/react-bits/Magnet";
 import OAuthButtons from "@/components/auth/OAuthButtons";
 import { createBrowserClient } from "@supabase/ssr";
+import {
+  getOrbitusPlans,
+  calculatePlanQuote,
+  formatInrAmount,
+  parseStudentCount,
+  type PlanId,
+} from "@/lib/billing/plans";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -20,15 +27,20 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [authId, setAuthId] = useState<string | null>(null);
 
+  const plans = getOrbitusPlans();
+
   const [formData, setFormData] = useState({
     adminName: "",
     adminEmail: "",
     adminPhone: "",
     schoolName: "",
     board: "CBSE",
-    studentCount: "500",
+    planId: "" as "" | PlanId,
+    studentCount: "",
     city: ""
   });
+
+  const liveQuote = calculatePlanQuote(formData.planId, formData.studentCount);
 
   // Safely parse URL params and check active Supabase session post-mount
   useEffect(() => {
@@ -93,21 +105,53 @@ export default function RegisterPage() {
       setError("Please provide a password of at least 6 characters for your administrator login.");
       return;
     }
+    if (step === 2) {
+      if (!formData.planId) {
+        setError("Please select an annual plan (Essential, Plus, or Pro) to continue.");
+        return;
+      }
+      if (parseStudentCount(formData.studentCount) === null) {
+        setError("Please enter a valid positive whole-number student count (1 or more).");
+        return;
+      }
+      if (!liveQuote.ok) {
+        setError(liveQuote.error);
+        return;
+      }
+    }
     setStep((s) => Math.min(s + 1, 3));
   };
   
   const handleComplete = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+
+    const validatedCount = parseStudentCount(formData.studentCount);
+    if (!formData.planId || validatedCount === null || !liveQuote.ok) {
+      setError(
+        !formData.planId
+          ? "Please select an annual plan (Essential, Plus, or Pro)."
+          : "Please enter a valid positive whole-number student count (1 or more)."
+      );
+      setStep(2);
+      return;
+    }
+
+    setLoading(true);
 
     try {
       const res = await fetch("/api/institutions/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...formData,
-          studentCount: parseInt(formData.studentCount) || 500,
+          adminName: formData.adminName,
+          adminEmail: formData.adminEmail,
+          adminPhone: formData.adminPhone,
+          schoolName: formData.schoolName,
+          board: formData.board,
+          city: formData.city,
+          planId: formData.planId,
+          studentCount: validatedCount,
           password: password || undefined,
           authId: authId || undefined,
         })
@@ -368,16 +412,99 @@ export default function RegisterPage() {
                     </div>
 
                     <div className="space-y-1.5 sm:col-span-1">
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Approx. Student Count</label>
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Student Count</label>
                       <input 
                         type="number" 
                         required
+                        min={1}
+                        step={1}
+                        inputMode="numeric"
                         value={formData.studentCount}
                         onChange={(e) => setFormData({...formData, studentCount: e.target.value})}
-                        placeholder="e.g. 1200"
+                        placeholder="e.g. 200"
                         className="w-full rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.03] px-4 py-3 text-xs font-medium text-zinc-900 dark:text-white outline-none focus:border-[#946E1E] dark:focus:border-orbitus-gold transition-colors"
                       />
                     </div>
+
+                    <div className="space-y-2.5 sm:col-span-2 pt-2">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">
+                        Select Annual Plan *
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {plans.map((plan) => {
+                          const selected = formData.planId === plan.id;
+                          return (
+                            <button
+                              key={plan.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => {
+                                setFormData({ ...formData, planId: plan.id });
+                                setError(null);
+                              }}
+                              className={`text-left rounded-2xl border p-3.5 transition-all ${
+                                selected
+                                  ? "border-[#946E1E] dark:border-orbitus-gold bg-[#FDF8ED] dark:bg-orbitus-gold/10 shadow-sm"
+                                  : "border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.02] hover:border-amber-500/40"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-zinc-950 dark:text-white">
+                                  {plan.name}
+                                </span>
+                                {selected && (
+                                  <CheckCircle2 className="h-3.5 w-3.5 text-[#946E1E] dark:text-orbitus-gold shrink-0" />
+                                )}
+                              </div>
+                              <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug">
+                                {plan.tagline}
+                              </p>
+                              <p className="mt-2 text-[10px] font-mono text-[#946E1E] dark:text-orbitus-gold">
+                                {plan.pricingApproved
+                                  ? `${formatInrAmount(plan.annualCampusFee)}/yr + ${formatInrAmount(plan.perStudentAnnualFee)}/student`
+                                  : "Pending approved pricing"}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {liveQuote.ok && (
+                      <div className="sm:col-span-2 rounded-2xl border border-zinc-200/80 dark:border-white/10 bg-zinc-50/70 dark:bg-white/[0.02] p-4 space-y-1.5 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-zinc-500">Annual Campus Fee ({liveQuote.quote.planName}):</span>
+                          <span className="font-mono font-semibold text-zinc-900 dark:text-white">
+                            {formatInrAmount(liveQuote.quote.annualCampusFee)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-zinc-500">
+                            Student Licence Charge ({liveQuote.quote.studentCount} students
+                            {liveQuote.quote.perStudentAnnualFee !== null
+                              ? ` × ${formatInrAmount(liveQuote.quote.perStudentAnnualFee)}`
+                              : ""}
+                            ):
+                          </span>
+                          <span className="font-mono font-semibold text-zinc-900 dark:text-white">
+                            {formatInrAmount(liveQuote.quote.studentLicenceCharge)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between pt-1.5 border-t border-zinc-200/70 dark:border-white/10">
+                          <span className="font-semibold text-zinc-900 dark:text-white">Estimated Annual Total:</span>
+                          <span className="font-mono font-bold text-[#946E1E] dark:text-orbitus-gold">
+                            {formatInrAmount(liveQuote.quote.totalAnnualFee)}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {error && (
+                      <div className="sm:col-span-2 flex items-center gap-2 text-rose-600 dark:text-rose-400 text-xs bg-rose-50 dark:bg-rose-950/40 p-3 rounded-xl border border-rose-200 dark:border-rose-900">
+                        <ShieldAlert className="h-4 w-4 shrink-0" />
+                        <span>{error}</span>
+                      </div>
+                    )}
 
                     <div className="space-y-1.5 sm:col-span-2">
                       <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">City / Location</label>
@@ -445,6 +572,43 @@ export default function RegisterPage() {
                       <span className="text-zinc-500">Board:</span>
                       <span className="font-semibold text-zinc-900 dark:text-white">{formData.board}</span>
                     </div>
+                    <div className="pt-2 mt-2 border-t border-zinc-200/80 dark:border-white/10 space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">Selected Plan:</span>
+                        <span className="font-semibold text-zinc-900 dark:text-white">
+                          {liveQuote.ok ? liveQuote.quote.planName : "Not selected"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">Student Count:</span>
+                        <span className="font-mono font-semibold text-zinc-900 dark:text-white">
+                          {liveQuote.ok ? liveQuote.quote.studentCount : "Invalid"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">Annual Campus Fee:</span>
+                        <span className="font-mono font-semibold text-zinc-900 dark:text-white">
+                          {liveQuote.ok ? formatInrAmount(liveQuote.quote.annualCampusFee) : "—"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-zinc-500">Student Licence Charge:</span>
+                        <span className="font-mono font-semibold text-zinc-900 dark:text-white">
+                          {liveQuote.ok ? formatInrAmount(liveQuote.quote.studentLicenceCharge) : "—"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between pt-2 border-t border-zinc-200/80 dark:border-white/10">
+                        <span className="font-bold text-zinc-950 dark:text-white">Annual Total:</span>
+                        <span className="font-mono font-bold text-[#946E1E] dark:text-orbitus-gold">
+                          {liveQuote.ok ? formatInrAmount(liveQuote.quote.totalAnnualFee) : "—"}
+                        </span>
+                      </div>
+                    </div>
+                    {liveQuote.ok && !liveQuote.quote.pricingApproved && (
+                      <p className="pt-2 text-[11px] text-amber-700 dark:text-amber-300">
+                        Approved plan pricing is not yet configured in this environment. No draft prices are published as final; your final invoice will be confirmed on approval.
+                      </p>
+                    )}
                   </div>
 
                   {error && (
@@ -485,7 +649,7 @@ export default function RegisterPage() {
 
       {/* Clean Bottom Note */}
       <footer className="relative z-50 text-center py-6 text-xs text-zinc-400 dark:text-zinc-500">
-        Orbitus • Modern School Platform • Zero Setup Fees
+        Orbitus • Modern School Platform • Annual Institutional Licensing
       </footer>
 
     </main>

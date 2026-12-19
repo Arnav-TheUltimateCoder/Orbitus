@@ -15,6 +15,7 @@ import { QRCodeSVG } from "qrcode.react";
 import SmoothScroll from "@/components/landing/SmoothScroll";
 import LivePlatformStage from "@/components/landing/LivePlatformStage";
 import OrbitCardsSection from "@/components/landing/OrbitCardsSection";
+import SampleFeesDemo from "@/components/landing/SampleFeesDemo";
 import ShinyText from "@/components/react-bits/ShinyText";
 import Magnet from "@/components/react-bits/Magnet";
 import SpotlightCard from "@/components/react-bits/SpotlightCard";
@@ -173,6 +174,11 @@ export default function LandingPage() {
             </div>
 
           </section>
+
+          {/* ========================================================================= */}
+          {/* INTERACTIVE SAMPLE SCHOOL FEES DEMO */}
+          {/* ========================================================================= */}
+          <SampleFeesDemo />
 
           {/* ========================================================================= */}
           {/* MINIMAL INSTITUTIONAL PILLARS */}

@@ -270,6 +270,7 @@ export async function middleware(request: NextRequest) {
       "/accounting",
       "/fees",
       "/reports",
+      "/manage",
       "/directory",
     ];
 
