@@ -15,7 +15,7 @@ interface PublicInfoShellProps {
 export function PublicInfoShell({ activePath, children }: PublicInfoShellProps) {
   return (
     <SmoothScroll>
-      <main className="overflow-x-hidden w-full max-w-full min-h-[100dvh] bg-[#FAFBFD] dark:bg-orbitus-dark text-zinc-950 dark:text-white transition-colors duration-500 font-sans relative selection:bg-orbitus-gold selection:text-white">
+      <main className="overflow-x-hidden w-full max-w-full min-h-[100dvh] bg-[#F6F1E7] dark:bg-orbitus-dark text-[#1C1917] dark:text-white transition-colors duration-500 font-sans relative selection:bg-orbitus-gold selection:text-white">
         {/* Ambient Radial Background Aura */}
         <div className="pointer-events-none fixed -top-[20%] left-1/2 -translate-x-1/2 w-[900px] h-[900px] rounded-full bg-amber-500/[0.07] dark:bg-orbitus-gold/[0.04] blur-[140px]" />
         <div className="pointer-events-none fixed bottom-0 right-0 w-[600px] h-[600px] rounded-full bg-emerald-500/[0.03] dark:bg-emerald-500/[0.02] blur-[120px]" />

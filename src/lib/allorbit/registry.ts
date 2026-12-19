@@ -142,18 +142,6 @@ export const ALLORBIT_APPS: AllOrbitApp[] = [
     iconName: "Megaphone",
   },
   {
-    id: "orbit-fleet",
-    name: "Orbit Fleet",
-    shortName: "Fleet",
-    description: "Live bus GPS telemetry, route management, driver console, and boarding logs.",
-    category: "Operations & Safety",
-    href: "/driver",
-    status: "implemented",
-    allowedRoles: ["admin", "driver"],
-    dependencies: ["orbit-erp"],
-    iconName: "Bus",
-  },
-  {
     id: "orbit-pay",
     name: "Orbit Pay",
     shortName: "Pay",

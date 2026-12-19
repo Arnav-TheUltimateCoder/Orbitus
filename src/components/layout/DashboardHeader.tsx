@@ -34,20 +34,9 @@ export function DashboardHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-white/[0.08] bg-[#07070A]/85 px-6 backdrop-blur-2xl">
+      <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-[#E6DEC8] dark:border-white/[0.08] bg-[#FBF7EE]/90 dark:bg-[#07070A]/85 px-6 backdrop-blur-2xl transition-colors">
         <div className="flex items-center gap-4">
-          <span
-            className={`hidden items-center rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider lg:inline-flex ${
-              status === "Online · Synced"
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                : queued > 0
-                  ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
-                  : "border-white/10 bg-white/[0.03] text-zinc-400"
-            }`}
-          >
-            {status}
-          </span>
-          <h1 className="text-xl font-medium tracking-tight text-white">
+          <h1 className="text-xl font-medium tracking-tight text-[#1C1917] dark:text-white">
             {getPageTitle()}
           </h1>
         </div>
@@ -74,7 +63,7 @@ export function DashboardHeader() {
           <ThemeToggle />
 
           {/* Notifications */}
-          <Link href="/notices" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-white/70 transition-all hover:bg-white/10 hover:text-white hover:border-orbitus-gold/40 shadow-sm">
+          <Link href="/notices" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#E6DEC8] dark:border-white/10 bg-[#FFFDF8] dark:bg-white/[0.03] text-[#57534E] dark:text-white/70 transition-all hover:bg-[#F4EAD2] dark:hover:bg-white/10 hover:text-[#1C1917] dark:hover:text-white hover:border-orbitus-gold/40 shadow-sm">
             <Bell className="h-4 w-4" />
             <span className="absolute right-2 top-2 flex h-2 w-2 rounded-full bg-orbitus-gold shadow-[0_0_8px_rgba(212,175,55,1)]"></span>
           </Link>

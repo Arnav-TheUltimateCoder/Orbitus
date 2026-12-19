@@ -3,7 +3,6 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { CampusProvider } from "@/context/CampusContext";
-import HealthManager from "@/components/widgets/HealthManager";
 
 import { ThemeProvider } from "@/components/ThemeProvider";
 
@@ -45,7 +44,6 @@ export default function RootLayout({
       <body className="antialiased bg-[#050507] text-white min-h-[100dvh] selection:bg-orbitus-gold selection:text-white transition-colors duration-500">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
           <CampusProvider>
-            <HealthManager />
             {children}
           </CampusProvider>
         </ThemeProvider>

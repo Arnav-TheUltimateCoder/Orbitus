@@ -164,13 +164,12 @@ export default function DashboardPage() {
         className="flex flex-col sm:flex-row sm:items-end sm:justify-between border-b border-white/[0.08] pb-6 gap-4"
       >
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-orbitus-gold/30 bg-orbitus-gold/10 px-3.5 py-1 text-[11px] font-semibold tracking-widest uppercase text-orbitus-gold mb-3 shadow-[0_0_20px_rgba(212,175,55,0.15)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <span>{currentSchool.name} • Session 2026-27</span>
-          </div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-white leading-[0.95]">
+          <p className="text-xs font-mono uppercase tracking-[0.18em] text-zinc-400 mb-2">
+            {currentSchool.name} • Session 2026–27
+          </p>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-zinc-950 dark:text-white leading-[0.95]">
             Welcome back, <br className="hidden sm:inline" />
-            <span className="italic font-serif font-light text-orbitus-gold">
+            <span className="italic font-serif font-light text-[#946E1E] dark:text-orbitus-gold">
               {roleLabels[role] || "School User"}.
             </span>
           </h1>

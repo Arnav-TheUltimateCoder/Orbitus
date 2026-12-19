@@ -139,10 +139,6 @@ export default function SafetyPage() {
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-900 dark:text-white shadow-sm">
                     <Bus className="h-6 w-6 text-[#946E1E] dark:text-orbitus-gold" strokeWidth={1.5} />
                   </div>
-                  <span className="rounded-full bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Sub-Second GPS
-                  </span>
                 </div>
 
                 <h3 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
@@ -187,9 +183,6 @@ export default function SafetyPage() {
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-900 dark:text-white shadow-sm">
                     <Shield className="h-6 w-6 text-[#946E1E] dark:text-orbitus-gold" strokeWidth={1.5} />
                   </div>
-                  <span className="rounded-full bg-zinc-100 dark:bg-white/10 border border-zinc-200/60 dark:border-white/10 px-3 py-1 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
-                    Offline Caching
-                  </span>
                 </div>
 
                 <h3 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
@@ -224,9 +217,6 @@ export default function SafetyPage() {
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-900 dark:text-white shadow-sm">
                     <Lock className="h-6 w-6 text-[#946E1E] dark:text-orbitus-gold" strokeWidth={1.5} />
                   </div>
-                  <span className="rounded-full bg-amber-500/10 border border-amber-500/25 px-3 py-1 text-[11px] font-semibold text-[#946E1E] dark:text-orbitus-gold">
-                    Dismissal Security
-                  </span>
                 </div>
 
                 <h3 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
@@ -264,9 +254,6 @@ export default function SafetyPage() {
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5 text-zinc-900 dark:text-white shadow-sm">
                     <AlertTriangle className="h-6 w-6 text-[#946E1E] dark:text-orbitus-gold" strokeWidth={1.5} />
                   </div>
-                  <span className="rounded-full bg-rose-500/10 border border-rose-500/25 px-3 py-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-                    Emergency Alert
-                  </span>
                 </div>
 
                 <h3 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">

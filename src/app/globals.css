@@ -5,11 +5,11 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 250, 250, 252;
-  --background-rgb: 7, 8, 11;
-  --card-rgb: 12, 13, 18;
-  --border-rgb: 255, 255, 255;
-  --border-opacity: 0.08;
+  --foreground-rgb: 28, 25, 23;
+  --background-rgb: 246, 241, 231;
+  --card-rgb: 255, 253, 248;
+  --border-rgb: 230, 222, 200;
+  --border-opacity: 0.9;
 }
 
 .dark {
@@ -146,4 +146,37 @@ body {
     box-shadow: none;
     border: none;
   }
+}
+
+/* Cream Mode (Light Mode) overrides for dashboard surfaces — Dark Mode (.dark) remains untouched */
+html:not(.dark) .bg-\[\#050507\],
+html:not(.dark) .bg-\[\#07070A\],
+html:not(.dark) .bg-\[\#08080A\],
+html:not(.dark) .bg-\[\#09090B\] {
+  background-color: #F6F1E7;
+}
+
+html:not(.dark) .bg-\[\#0A0A0E\],
+html:not(.dark) .bg-\[\#0B0B0F\],
+html:not(.dark) .bg-\[\#0D0D12\],
+html:not(.dark) .bg-\[\#111116\],
+html:not(.dark) .bg-\[\#121216\] {
+  background-color: #FFFDF8;
+  border-color: #E6DEC8;
+}
+
+html:not(.dark) main .text-white {
+  color: #1C1917;
+}
+
+html:not(.dark) main .bg-black .text-white,
+html:not(.dark) main .bg-black.text-white,
+html:not(.dark) main .bg-zinc-950.text-white,
+html:not(.dark) main .bg-zinc-900.text-white,
+html:not(.dark) main .bg-\[\#1C1917\].text-white {
+  color: #FFFDF8;
+}
+
+html:not(.dark) main .text-zinc-400 {
+  color: #57534E;
 }

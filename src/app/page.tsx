@@ -127,7 +127,7 @@ export default function LandingPage() {
             {/* Simple Pill Badge */}
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-600/20 bg-[#FDF8ED] dark:bg-orbitus-gold/10 px-4 py-1.5 text-xs font-semibold tracking-widest uppercase text-[#946E1E] dark:text-orbitus-gold mb-8 shadow-sm">
               <Sparkles className="h-3.5 w-3.5" />
-              <ShinyText text="ALL-IN-ONE SCHOOL PLATFORM" speed={3.2} />
+              <span className="text-[#7A520E] dark:text-orbitus-gold font-semibold">ALL-IN-ONE SCHOOL PLATFORM</span>
             </div>
 
             {/* Clear Headline - Strict 2-Line Iron Rule */}
@@ -175,9 +175,47 @@ export default function LandingPage() {
           </section>
 
           {/* ========================================================================= */}
-          {/* LIVE PLATFORM STAGE (Interactive Hardware & Software Showcase) */}
+          {/* MINIMAL INSTITUTIONAL PILLARS */}
           {/* ========================================================================= */}
-          <LivePlatformStage />
+          <section className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 pb-20">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <SpotlightCard className="p-6 sm:p-7">
+                <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#946E1E] dark:text-orbitus-gold mb-2">
+                  01 · Operations
+                </p>
+                <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+                  Unified School Workspace
+                </h3>
+                <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  Admissions, attendance, timetables, and gate security organized by staff role with strict tenant isolation.
+                </p>
+              </SpotlightCard>
+
+              <SpotlightCard className="p-6 sm:p-7">
+                <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#946E1E] dark:text-orbitus-gold mb-2">
+                  02 · Finance
+                </p>
+                <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+                  Direct Bharat UPI Settlement
+                </h3>
+                <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  Zero-surcharge tuition collections settling directly to your school account with instant digital receipts.
+                </p>
+              </SpotlightCard>
+
+              <SpotlightCard className="p-6 sm:p-7">
+                <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#946E1E] dark:text-orbitus-gold mb-2">
+                  03 · Intelligence
+                </p>
+                <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+                  OrbAI &amp; Exam Studio
+                </h3>
+                <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  Role-aware institutional assistant for staff operations, Socratic tutoring, and curriculum-aligned assessments.
+                </p>
+              </SpotlightCard>
+            </div>
+          </section>
 
           {/* ========================================================================= */}
           {/* CORE CAPABILITIES BENTO (Matching prompt image 4-Card Doppelrand) */}

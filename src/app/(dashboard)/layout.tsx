@@ -8,7 +8,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen w-full bg-[#050507] relative text-white selection:bg-orbitus-gold selection:text-white">
+    <div className="flex min-h-screen w-full bg-[#F6F1E7] dark:bg-[#050507] relative text-[#1C1917] dark:text-white transition-colors duration-300 selection:bg-orbitus-gold selection:text-white">
       {/* Ambient Lighting Auroras */}
       <div className="pointer-events-none fixed -top-24 left-1/2 -translate-x-1/2 w-[800px] h-[450px] rounded-full bg-orbitus-gold/[0.05] blur-[150px] z-0" />
       <div className="pointer-events-none fixed bottom-0 right-0 w-[550px] h-[350px] rounded-full bg-emerald-500/[0.025] blur-[140px] z-0" />

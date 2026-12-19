@@ -15,6 +15,9 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [authMethod, setAuthMethod] = useState<"password" | "otp">("password");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [selectedDemoRole, setSelectedDemoRole] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +46,52 @@ export default function LoginPage() {
       }
     }
   }, []);
+
+  const handleSendOtp = async () => {
+    setLoading(true);
+    setError(null);
+    setInfoNotice(null);
+    try {
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+      );
+      const { error: otpErr } = await supabase.auth.signInWithOtp({
+        email: email.trim().toLowerCase(),
+        options: { shouldCreateUser: false },
+      });
+      if (otpErr) throw new Error(otpErr.message);
+      setOtpSent(true);
+      setInfoNotice("A 6-digit verification code has been sent to your email via Supabase.");
+    } catch (err: any) {
+      setError(err?.message || "Could not send OTP");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+      );
+      const { error: verifyErr } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: otpCode.trim(),
+        type: "email",
+      });
+      if (verifyErr) throw new Error(verifyErr.message);
+      setIsExiting(true);
+      setTimeout(() => router.push("/dashboard"), 400);
+    } catch (err: any) {
+      setError(err?.message || "OTP verification failed");
+      setLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -273,7 +322,87 @@ export default function LoginPage() {
                 </div>
               )}
 
+              {/* Auth Method Toggle: Password | Email OTP */}
+              <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/70 dark:bg-white/[0.02] p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMethod("password");
+                    setError(null);
+                  }}
+                  className={`rounded-xl py-2 text-[11px] font-bold uppercase tracking-wider transition-all ${
+                    authMethod === "password"
+                      ? "bg-zinc-950 text-white dark:bg-white dark:text-black shadow-sm"
+                      : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                  }`}
+                >
+                  Password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMethod("otp");
+                    setError(null);
+                  }}
+                  className={`rounded-xl py-2 text-[11px] font-bold uppercase tracking-wider transition-all ${
+                    authMethod === "otp"
+                      ? "bg-zinc-950 text-white dark:bg-white dark:text-black shadow-sm"
+                      : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                  }`}
+                >
+                  Email OTP
+                </button>
+              </div>
+
               {/* Login Form */}
+              {authMethod === "otp" ? (
+                <form
+                  onSubmit={(e) => {
+                    if (!otpSent) {
+                      e.preventDefault();
+                      handleSendOtp();
+                    } else {
+                      handleVerifyOtp(e);
+                    }
+                  }}
+                  className="space-y-4"
+                >
+                  <div className="relative group">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 dark:text-zinc-500" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="School Official Email"
+                      className="w-full rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.03] py-3.5 pl-11 pr-4 text-xs font-medium text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none transition-all focus:border-[#946E1E] dark:focus:border-orbitus-gold focus:ring-2 focus:ring-amber-500/20"
+                    />
+                  </div>
+                  {otpSent && (
+                    <div className="relative group">
+                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 dark:text-zinc-500" />
+                      <input
+                        type="text"
+                        required
+                        maxLength={6}
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value)}
+                        placeholder="Enter 6-digit Email OTP"
+                        className="w-full rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-white/[0.03] py-3.5 pl-11 pr-4 text-xs font-mono tracking-widest text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none transition-all focus:border-[#946E1E] dark:focus:border-orbitus-gold focus:ring-2 focus:ring-amber-500/20"
+                      />
+                    </div>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full flex items-center justify-center gap-2 rounded-2xl bg-zinc-950 text-white dark:bg-white dark:text-black py-3.5 text-xs font-bold uppercase tracking-wider hover:opacity-90 active:scale-[0.98] transition-all"
+                  >
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    <span>{otpSent ? "Verify & Sign In" : "Send 6-Digit OTP"}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+              ) : (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <div className="relative group">
@@ -325,6 +454,7 @@ export default function LoginPage() {
                   )}
                 </button>
               </form>
+              )}
 
               {/* Instant 1-Tap Sandbox Role Demos (only when NEXT_PUBLIC_DEV_MODE === "true") */}
               {isDevMode() && (

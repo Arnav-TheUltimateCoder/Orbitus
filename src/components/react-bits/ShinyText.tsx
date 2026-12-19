@@ -22,7 +22,7 @@ export function ShinyText({
       className={`inline-block bg-clip-text ${
         disabled
           ? "text-zinc-400 dark:text-zinc-500"
-          : "text-transparent bg-[linear-gradient(110deg,#ffffff,45%,#d4af37,55%,#ffffff)] bg-[length:250%_100%] animate-[shine_linear_infinite]"
+          : "text-[#7A520E] dark:text-transparent dark:bg-[linear-gradient(110deg,#ffffff,45%,#d4af37,55%,#ffffff)] dark:bg-[length:250%_100%] dark:animate-[shine_linear_infinite]"
       } ${className}`}
       style={
         {

@@ -109,7 +109,7 @@ export default function LivingSchoolHeartbeat({ role = "student" }: LivingSchool
       {/* ========================================================================= */}
       {/* 1. TACTILE TIME PHASE SCRUBBER (Interactive School Day Rhythm Bar) */}
       {/* ========================================================================= */}
-      <div className="rounded-3xl border border-white/[0.08] bg-[#0A0A0E] p-3 sm:p-4 backdrop-blur-2xl shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+      <div className="rounded-3xl border border-[#E6DEC8] dark:border-white/[0.08] bg-[#FFFDF8] dark:bg-[#0A0A0E] p-3 sm:p-4 backdrop-blur-2xl shadow-sm dark:shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           
           {/* Left: Mode Title & Real-Time Indicator */}
@@ -119,14 +119,14 @@ export default function LivingSchoolHeartbeat({ role = "student" }: LivingSchool
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-white">Living School Heartbeat</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-[#1C1917] dark:text-white">Today&apos;s Schedule</span>
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 <span className="font-mono text-[10px] text-zinc-400">
-                  {isAutoTime ? "Live Clock Mode" : "Interactive Simulation Mode"}
+                  {isAutoTime ? "Live" : "Preview"}
                 </span>
               </div>
               <p className="text-[11px] text-zinc-400 mt-0.5">
-                The interface dynamically adapts to the rhythm of the school day.
+                Updates automatically as the school day moves forward.
               </p>
             </div>
           </div>
@@ -180,21 +180,21 @@ export default function LivingSchoolHeartbeat({ role = "student" }: LivingSchool
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -15 }}
           transition={{ duration: 0.35, ease: [0.21, 0.47, 0.32, 0.98] }}
-          className="rounded-[2.5rem] border border-white/[0.08] bg-white/[0.02] p-2 backdrop-blur-3xl shadow-[0_25px_60px_rgba(0,0,0,0.6)]"
+          className="rounded-[2.5rem] border border-[#E6DEC8] dark:border-white/[0.08] bg-[#EFE8D8]/60 dark:bg-white/[0.02] p-2 backdrop-blur-3xl shadow-sm dark:shadow-[0_25px_60px_rgba(0,0,0,0.6)]"
         >
-          <div className="rounded-[calc(2.5rem-0.5rem)] border border-white/[0.06] bg-[#0A0A0E] p-6 sm:p-8 lg:p-10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
+          <div className="rounded-[calc(2.5rem-0.5rem)] border border-[#EAE2D0] dark:border-white/[0.06] bg-[#FFFDF8] dark:bg-[#0A0A0E] p-6 sm:p-8 lg:p-10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
             
             {/* Header Strip of the Active Phase */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-white/[0.06] mb-8 gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-[#E6DEC8] dark:border-white/[0.06] mb-8 gap-4">
               <div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-orbitus-gold/25 bg-orbitus-gold/10 px-3 py-0.5 text-[10px] font-mono uppercase tracking-widest text-orbitus-gold mb-2 shadow-sm">
+                <div className="inline-flex items-center gap-2 rounded-full border border-orbitus-gold/25 bg-orbitus-gold/10 px-3 py-0.5 text-[10px] font-mono uppercase tracking-widest text-[#8C6214] dark:text-orbitus-gold mb-2 shadow-sm">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                   <span>Phase: {currentPhaseConfig.timeRange} • {currentPhaseConfig.badge}</span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-white">
+                <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-[#1C1917] dark:text-white">
                   {currentPhaseConfig.label}
                 </h2>
-                <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-xl">
+                <p className="text-xs sm:text-sm text-[#57534E] dark:text-zinc-400 mt-1 max-w-xl">
                   {currentPhaseConfig.shortDesc}
                 </p>
               </div>

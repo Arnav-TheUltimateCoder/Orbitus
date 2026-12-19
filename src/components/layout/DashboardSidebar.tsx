@@ -109,12 +109,12 @@ export function DashboardSidebar() {
   const navItems = NAV_MAP[role as keyof typeof NAV_MAP] || NAV_MAP.student;
 
   return (
-    <aside className="fixed bottom-0 left-0 z-50 flex h-16 w-full flex-row items-center justify-between border-t border-white/[0.08] bg-[#07070A]/95 backdrop-blur-2xl px-4 md:absolute md:h-full md:w-[5.5rem] md:flex-col md:justify-start md:border-r md:border-t-0 md:px-0 md:py-8 shadow-[10px_0_40px_rgba(0,0,0,0.5)] transition-colors duration-500">
+    <aside className="fixed bottom-0 left-0 z-50 flex h-16 w-full flex-row items-center justify-between border-t border-[#E6DEC8] dark:border-white/[0.08] bg-[#FBF7EE]/95 dark:bg-[#07070A]/95 backdrop-blur-2xl px-4 md:absolute md:h-full md:w-[5.5rem] md:flex-col md:justify-start md:border-r md:border-t-0 md:px-0 md:py-8 shadow-sm dark:shadow-[10px_0_40px_rgba(0,0,0,0.5)] transition-colors duration-500">
       
       {/* Brand Icon */}
-      <div className="hidden md:flex w-full justify-center pb-8 border-b border-white/[0.08] mb-6">
-        <Link href="/" className="group flex h-[44px] w-[44px] items-center justify-center rounded-[1rem] border border-white/10 bg-white/[0.03] transition-all duration-500 hover:scale-105 active:scale-95 hover:border-orbitus-gold/40 shadow-sm">
-          <OrbitusAnimatedLogo className="h-8 w-8 text-white transition-transform duration-500 group-hover:scale-110" />
+      <div className="hidden md:flex w-full justify-center pb-8 border-b border-[#E6DEC8] dark:border-white/[0.08] mb-6">
+        <Link href="/" className="group flex h-[44px] w-[44px] items-center justify-center overflow-hidden rounded-full border border-[#E6DEC8] dark:border-white/10 transition-all duration-500 hover:scale-105 active:scale-95 hover:border-orbitus-gold/40 shadow-sm">
+          <img src="/orbitus-icon.jpg" alt="Orbitus" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
         </Link>
       </div>
 
@@ -132,7 +132,7 @@ export function DashboardSidebar() {
                 "group relative flex flex-col md:h-[48px] md:w-[48px] items-center justify-center rounded-xl md:rounded-[1.2rem] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]",
                 isActive 
                   ? "text-orbitus-gold border border-orbitus-gold/30 bg-orbitus-gold/10 shadow-[0_0_25px_rgba(212,175,55,0.2)]" 
-                  : "text-white/40 hover:text-white hover:bg-white/[0.04] border border-transparent"
+                  : "text-[#57534E] dark:text-white/40 hover:text-[#1C1917] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent"
               )}
               title={item.label}
             >
@@ -163,7 +163,7 @@ export function DashboardSidebar() {
             "group relative flex h-[46px] w-[46px] items-center justify-center rounded-[1rem] transition-all duration-500",
             pathname === "/profile" 
               ? "text-orbitus-gold border border-orbitus-gold/30 bg-orbitus-gold/10 shadow-[0_0_20px_rgba(212,175,55,0.2)]" 
-              : "text-white/40 hover:text-white hover:bg-white/[0.04] border border-transparent"
+              : "text-[#57534E] dark:text-white/40 hover:text-[#1C1917] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent"
           )}
         >
           <User strokeWidth={pathname === "/profile" ? 1.75 : 1.25} className="h-[22px] w-[22px] transition-transform duration-500 group-hover:scale-110" />
@@ -183,7 +183,7 @@ export function DashboardSidebar() {
             "group relative flex h-[46px] w-[46px] items-center justify-center rounded-[1rem] transition-all duration-500",
             pathname === "/settings" 
               ? "text-orbitus-gold border border-orbitus-gold/30 bg-orbitus-gold/10 shadow-[0_0_20px_rgba(212,175,55,0.2)]" 
-              : "text-white/40 hover:text-white hover:bg-white/[0.04] border border-transparent"
+              : "text-[#57534E] dark:text-white/40 hover:text-[#1C1917] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent"
           )}
         >
           <Settings strokeWidth={pathname === "/settings" ? 1.75 : 1.25} className="h-[22px] w-[22px] transition-transform duration-500 group-hover:rotate-90" />
@@ -199,7 +199,7 @@ export function DashboardSidebar() {
         {/* Logout Link */}
         <button
           onClick={handleLogout}
-          className="group flex h-[46px] w-[46px] items-center justify-center rounded-[1rem] border border-transparent text-white/40 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20 transition-all duration-500"
+          className="group flex h-[46px] w-[46px] items-center justify-center rounded-[1rem] border border-transparent text-[#57534E] dark:text-white/40 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 hover:border-red-500/20 transition-all duration-500"
           title="Sign out"
         >
           <LogOut strokeWidth={1.25} className="h-[22px] w-[22px] transition-transform duration-500 group-hover:-translate-x-0.5" />
